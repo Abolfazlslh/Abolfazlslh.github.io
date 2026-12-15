@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05080d">
 <title>A.X.I.O.M</title>
+<script>
+/* حالت ایزوله (برای اجرای C/C++/Ruby/PHP/SQL با Runno). فقط وقتی کاربر روشنش کند فعال می‌شود. */
+window.coi = {
+  shouldRegister: () => { try{ return localStorage.getItem("jarvis.runnoOn") === "true"; }catch(e){ return false; } },
+  shouldDeregister: () => { try{ return localStorage.getItem("jarvis.runnoOn") !== "true"; }catch(e){ return false; } },
+  coepCredentialless: () => true,
+  coepDegrade: () => false,
+  quiet: true
+};
+</script>
+<script src="coi-serviceworker.js"></script>
 <style>
   :root{
     --bg:#05080d; --panel:#0b1119; --line:#16324a; --cyan:#3fd8ff; --cyan2:#0e7fa6;
@@ -49,7 +60,11 @@
   footer{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#060a10}
   #input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;outline:none}
   #input:focus{border-color:var(--cyan2)}
-  #mic,#send{border:none;border-radius:12px;width:48px;cursor:pointer;font-size:19px}
+  #mic,#send,#attach{border:none;border-radius:12px;width:48px;cursor:pointer;font-size:19px}
+  #attach{background:#0f2233;color:var(--cyan);width:42px}
+  #chip{display:none;margin:0 12px 6px;padding:6px 10px;border:1px dashed var(--cyan2);border-radius:10px;font-size:13px;color:var(--cyan)}
+  .comp{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin:7px 0}
+  .comp .t{flex:1;font-size:13.5px;line-height:1.7}.comp .t small{color:var(--muted)}
   #mic{background:#0f2233;color:var(--cyan)}
   #mic.on{background:var(--red);color:#fff}
   #send{background:var(--cyan2);color:#fff}
@@ -73,7 +88,7 @@
 </head>
 <body>
 <header>
-  <button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button>
+  <div style="display:flex;gap:6px"><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div>
   <div class="brand">A.X.I.O.M</div>
   <button class="icon-btn" id="gear" title="تنظیمات">⚙</button>
 </header>
@@ -83,10 +98,30 @@
   <div id="status">آماده‌ام.</div>
 </div>
 
+<div id="bld" style="display:none;border-bottom:1px solid var(--line);background:#070c13;padding:8px 10px">
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <b style="color:var(--cyan);font-size:13.5px">🧑‍💻 حالت برنامه‌نویس</b>
+    <select id="bldProj" class="vsel" style="max-width:150px"></select>
+    <button class="icon-btn small" id="bldNew">+ پروژه</button>
+    <button class="icon-btn small" id="bldPrev">▶ پیش‌نمایش</button>
+    <button class="icon-btn small" id="bldZip">⬇ ZIP</button>
+    <button class="icon-btn small" id="bldPub">🌐 انتشار در سایت</button>
+    <button class="icon-btn small" id="bldDel">🗑</button>
+  </div>
+  <div id="bldFiles" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px"></div>
+  <div id="bldEdit" style="display:none;margin-top:7px">
+    <textarea id="bldCode" spellcheck="false" style="width:100%;height:220px;background:#04070b;color:#cfe;border:1px solid var(--line);border-radius:8px;font:12.5px Consolas,monospace;direction:ltr;text-align:left;padding:8px"></textarea>
+    <div class="actions" style="margin-top:4px"><button class="icon-btn small" id="bldSave">ذخیره</button><button class="icon-btn small" id="bldClose">بستن فایل</button></div>
+  </div>
+  <iframe id="bldView" sandbox="allow-scripts allow-forms allow-modals" style="display:none;width:100%;height:320px;margin-top:7px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>
+  <div class="hint" id="bldOut" style="margin:4px 0 0"></div>
+</div>
 <div id="log"></div>
 
+<div id="chip"></div>
 <footer>
   <button id="mic" title="صحبت کن">🎙</button>
+  <button id="attach" title="پیوست: عکس، PDF یا متن">📎</button><input type="file" id="fileIn" accept="image/*,application/pdf,.txt,.md,.csv,.json" style="display:none">
   <input id="input" placeholder="بپرس... (مثلاً: ساعت چنده؟ یا ۲۵×۴)" autocomplete="off">
   <button id="send" title="ارسال">➤</button>
 </footer>
@@ -101,6 +136,39 @@
       «آدرس پایه» همان base URL سازگار با OpenAI است که در پنل سرویس نوشته شده (معمولاً به <code>/v1</code> ختم می‌شود).</p>
     <div id="brains"></div>
     <div class="actions"><button class="icon-btn small" id="addBrain">+ افزودن مغز</button></div>
+
+    <h3>صدا و شنیدن فارسی آفلاین (رایگان، روی همهٔ مرورگرها)</h3>
+    <p class="hint">این دو، مدل‌های متن‌باز را <b>یک بار</b> روی همین دستگاه دانلود می‌کنند و بعد بدون اینترنت و بدون هزینه کار می‌کنند. روی گوشی و فایرفاکس هم.</p>
+    <div class="brain">
+      <div class="row"><b style="font-size:13.5px">🔊 صدای فارسی (Piper)</b><span style="flex:1"></span>
+        <select id="ppVoice" class="vsel" style="max-width:130px"><option value="fa_IR-gyro-medium">صدای gyro</option><option value="fa_IR-amir-medium">صدای امیر</option></select></div>
+      <div class="row"><button class="icon-btn small" id="ppDl">دانلود (حدود ۶۰ مگ)</button><button class="icon-btn small" id="ppTry">▶ امتحان</button>
+        <label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="ppOn"> استفاده برای جواب‌های فارسی</label></div>
+      <div class="hint" id="ppOut"></div>
+    </div>
+    <div class="brain">
+      <div class="row"><b style="font-size:13.5px">🎙 شنیدن فارسی (Vosk)</b></div>
+      <div class="row"><button class="icon-btn small" id="vkDl">دانلود (حدود ۴۹ مگ)</button>
+        <label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="vkOn"> استفاده برای میکروفون</label></div>
+      <label class="toggle"><input type="checkbox" id="vkWake"> همیشه گوش بده؛ با گفتن «اکس» بیدار شو (صفحه باید باز باشد)</label>
+      <div class="hint" id="vkOut"></div>
+    </div>
+
+    <div class="brain">
+      <div class="row"><b style="font-size:13.5px">🧠 مغز آفلاین برنامه‌نویس (Qwen2.5-Coder)</b><span style="flex:1"></span>
+        <select id="llmSize" class="vsel" style="max-width:150px"><option value="3b">۳ میلیاردی (بهتر، ~۲ گیگ)</option><option value="1.5b">۱٫۵ میلیاردی (سبک‌تر)</option></select></div>
+      <div class="row"><button class="icon-btn small" id="llmDl">دانلود و آماده‌سازی</button>
+        <label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="llmOn"> استفاده شود</label>
+        <label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="llmFirst"> اول همین (کاملاً مستقل)</label></div>
+      <div class="hint" id="llmOutPre" style="display:none"></div>
+      <div class="hint" id="llmOut">بدون اینترنت و هزینه کار می‌کند، ولی از مغزهای آنلاین ضعیف‌تر است. اگر تیک «اول همین» خاموش باشد، فقط وقتی مغزهای آنلاین جواب ندهند استفاده می‌شود.</div>
+    </div>
+
+    <div class="brain">
+      <div class="row"><b style="font-size:13.5px">⚙️ اجرای C، C++، Ruby، PHP و SQL (Runno)</b></div>
+      <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="runnoOn"> فعال (صفحه یک بار دوباره بارگذاری می‌شود)</label></div>
+      <div class="hint" id="runnoOut">نیاز به فایل <code>coi-serviceworker.js</code> کنار index.html در GitHub دارد. روی Chrome، Edge و Firefox کار می‌کند؛ روی Safari و آیفون نه.</div>
+    </div>
 
     <h3>صدا</h3>
     <label class="toggle"><input type="checkbox" id="speakOn"> جواب‌ها را بلند بخوان</label>
@@ -126,13 +194,51 @@
       <div class="hint" id="spOut"></div>
     </div>
 
-    <h3>حافظهٔ یادگیری</h3>
+    <h3>موتور جستجوی اکس</h3>
+    <p class="hint">اکس هم‌زمان در این منبع‌ها می‌گردد: ویکی‌پدیا (فارسی و انگلیسی)، سه موتور جستجوی متن‌باز با فهرست مستقل از وب (Mwmbl، Marginalia، YaCy)، DuckDuckGo، PubMed (مقاله‌های پزشکی)، OpenAlex (مقاله‌های علمی) و StackOverflow. هر منبعی که از اینترنت تو در دسترس نباشد خودکار کنار گذاشته می‌شود.
+      برای دیدن مستقیم نتیجه‌ها بگو «بگرد …» (رایگان). برای جواب کامل، سؤالت را بپرس تا مغز بگردد، صفحه‌ها را بخواند و جمع‌بندی کند.</p>
+    <div class="actions"><button class="icon-btn small" id="srTest">آزمایش منبع‌ها از اینترنت من</button></div>
+    <div class="hint" id="srOut"></div>
+    <div class="brain">
+      <div class="hint" style="margin:0">جستجوی <b>کل اینترنت</b> (اختیاری و پولی): یک مدل جستجوگر مثل <code>perplexity/sonar</code>. فقط برای خبرها و چیزهای خیلی جدید یا وقتی منبع‌های رایگان چیزی پیدا نکنند استفاده می‌شود.</div>
+      <div class="row"><label>آدرس پایه</label><input type="text" id="dpBase" placeholder="https://.../v1"></div>
+      <div class="row"><label>کلید API</label><input type="password" id="dpKey" placeholder="sk-..."></div>
+      <div class="row"><label>نام مدل</label><input type="text" id="dpModel" placeholder="perplexity/sonar"></div>
+      <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="dpOn"> فعال</label><span style="flex:1"></span><button class="icon-btn small" id="dpCopy">کپی آدرس و کلید از مغز اول</button></div>
+    </div>
+
+    <h3>حافظهٔ اکس</h3>
+    <p class="hint">چیزهایی که با «یادت باشه …» گفتی. اکس در جواب‌هایش از آن‌ها استفاده می‌کند. برای اینکه روی همهٔ دستگاه‌ها باشند، بعد از اضافه‌شدن، فایل تنظیمات را دوباره بساز و آپلود کن.</p>
+    <div id="factsBox"></div>
+
+    <h3>همگام‌سازی خودکار حافظه بین دستگاه‌ها</h3>
+    <p class="hint">حافظهٔ اکس <b>رمزگذاری‌شده</b> در یک شاخهٔ جدا از مخزن GitHub خودت (<code>axiom-data</code>) نگه داشته می‌شود. هر دستگاهی که رمز را بزند، خودکار همان حافظه را می‌بیند و هر چیز جدید فوراً روی همه می‌رود؛ بدون آپلود.
+      یک بار یک «توکن» GitHub بساز که فقط اجازهٔ خواندن و نوشتن روی همین یک مخزن را دارد، اینجا بگذار، و فایل تنظیمات را یک بار دیگر بساز و آپلود کن.</p>
+    <div class="brain">
+      <div class="row"><label>مخزن</label><input type="text" id="syRepo" placeholder="نام‌کاربری/نام‌کاربری.github.io"></div>
+      <div class="row"><label>توکن</label><input type="password" id="syToken" placeholder="github_pat_..."></div>
+      <div class="row"><button class="icon-btn small" id="syTest">آزمایش اتصال</button></div>
+      <div class="hint" id="syOut"></div>
+    </div>
+
+    <h3>حالت هدفون (AirPods و هر هدفون بلوتوثی)</h3>
+    <p class="hint">وقتی روشن باشد، فشار دادن دکمهٔ هدفون (در AirPods: فشار ساقه یا دو ضربه) اکس را به گوش دادن می‌اندازد؛ بعد از تمام‌شدن حرفت خودش متوجه می‌شود و جواب را در هدفون می‌گوید. اگر اکس دارد حرف می‌زند، همان دکمه ساکتش می‌کند.
+      صفحهٔ اکس باید باز بماند (قفل‌شدن صفحهٔ گوشی آن را متوقف می‌کند). با دکمهٔ 🎧 بالای صفحه هم روشن/خاموش می‌شود.</p>
+    <label class="toggle"><input type="checkbox" id="hpOn"> حالت هدفون روشن</label>
+
+    <h3>دفتر یادگیری</h3>
     <p class="hint">جواب‌های مغزها اینجا جمع می‌شود تا در فاز ۳ مغز کوچک با آن‌ها آموزش ببیند. <span id="memCount"></span></p>
     <div class="actions">
       <button class="icon-btn small" id="exportMem">دانلود حافظه (JSON)</button>
       <button class="icon-btn small" id="clearMem">پاک‌کردن حافظه</button>
       <button class="icon-btn small" id="clearChat">پاک‌کردن گفتگو</button>
     </div>
+
+    <h3>امنیت</h3>
+    <p class="hint">بدون رمز هیچ‌چیز اکس باز نمی‌شود. کلیدها بعد از ذخیره هیچ‌وقت دوباره نمایش داده نمی‌شوند، باز کردن تنظیمات دوباره رمز می‌خواهد، و اگر صفحه مدتی بی‌کار بماند، اکس خودش قفل می‌شود (مثلاً اگر روی سیستم کس دیگری باز ماند).</p>
+    <div class="row" style="display:flex;gap:8px;align-items:center"><label style="font-size:13px">قفل خودکار بعد از</label>
+      <select id="idleSel" class="vsel" style="max-width:160px"><option value="5">۵ دقیقه</option><option value="15">۱۵ دقیقه</option><option value="30">۳۰ دقیقه</option><option value="60">۱ ساعت</option><option value="0">هرگز</option></select>
+      <button class="icon-btn small" id="lockNow">🔒 همین الان قفل کن</button></div>
 
     <h3>ذخیرهٔ تنظیمات در فایل جدا (axiom-config.json)</h3>
     <p class="hint">مغزها و سرویس صدا با رمز تو <b>رمزگذاری</b> می‌شوند و در فایل جدای <code>axiom-config.json</code> ذخیره می‌شوند. این فایل را کنار <code>index.html</code> در GitHub آپلود کن.
@@ -150,13 +256,23 @@
   </div>
 </div>
 
+<div id="comps" style="position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:15">
+  <div class="sheet">
+    <h2>🧩 اجزای اکس روی این دستگاه</h2>
+    <p class="hint">این‌ها یک بار روی هر دستگاه دانلود می‌شوند و بعد مرورگر نگهشان می‌دارد. هرکدام را که لازم داری بگیر؛ بقیه هر وقت اولین بار لازم شوند خودکار دانلود می‌شوند.</p>
+    <div id="compList"></div>
+    <label class="toggle"><input type="checkbox" id="compAuto"> بعد از زدن رمز، اگر چیزی کم بود این فهرست را نشان بده</label>
+    <div class="actions"><button class="icon-btn" id="compAll">⬇ دانلود همه</button><span style="flex:1"></span><button class="icon-btn" id="compClose">بستن</button></div>
+  </div>
+</div>
+
 <div id="unlock" style="position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20">
   <div class="sheet" style="width:min(380px,92%)">
-    <h2>🔒 رمز AXIOM</h2>
-    <p class="hint">برای امنیت، هر بار که صفحه باز یا رفرش می‌شود رمز لازم است.</p>
+    <h2 id="unlockTitle">🔒 رمز AXIOM</h2>
+    <p class="hint" id="unlockHint">برای امنیت، هر بار که صفحه باز یا رفرش می‌شود رمز لازم است.</p>
     <div class="brain">
       <div class="row"><input type="password" id="unlockPass" placeholder="رمز" style="direction:rtl;text-align:right"></div>
-      <div class="row"><button class="icon-btn" id="unlockBtn">باز کن</button><span style="flex:1"></span><button class="icon-btn small" id="unlockSkip">بعداً</button></div>
+      <div class="row"><button class="icon-btn" id="unlockBtn">باز کن</button><span style="flex:1"></span></div>
       <div class="hint" id="unlockOut"></div>
     </div>
   </div>
@@ -167,7 +283,7 @@
 /* حالت قفل: وقتی فایل axiom-config.json کنار صفحه باشد، کلیدها فقط در حافظهٔ همین جلسه می‌مانند */
 let LOCKED = false, UNLOCKED = false, CONFIG = null, sessionPass = "";
 function persist(){
-  if(!LOCKED){ store.set("brains", brains); store.set("speech", speech); }
+  if(!LOCKED){ store.set("brains", brains); store.set("speech", speech); store.set("deep", deep); }
   else { const o = document.getElementById("sealOut"); if(o) o.textContent = "تغییری دادی. این تغییر فقط تا بستن صفحه می‌ماند؛ برای ماندگاری، دکمهٔ پایین را بزن و فایل تنظیمات جدید را آپلود کن."; }
 }
 /* ============ ذخیره‌سازی امن روی دستگاه ============ */
@@ -182,8 +298,55 @@ You are a calm, witty and highly capable personal assistant, in the spirit of JA
 - When you refer to yourself in Persian, use "اکس"; in English, use "AXIOM" (or "Ax" casually).
 - Reply in the same language the user writes in (Persian/فارسی or English).
 - Your replies are often read aloud, so keep them short (1-4 sentences) unless the user asks for detail.
-- For math or equations: solve carefully, show brief steps in plain text, no LaTeX.
-- If you are not sure about a fact, say so instead of guessing.`;
+- For math or equations: use the math tool for the exact result, then explain brief steps in plain text, no LaTeX.
+- Other tools: weather, prayer_times (default city Tehran if the user doesn't say), set_reminder, run_python (heavy calculation/statistics/data), convert_currency. Use them instead of guessing.
+- If the user's message contains an attachment's extracted text (from a photo via OCR, a PDF or a file), work from that text; OCR text may contain recognition errors, fix obvious ones.
+- If you are not sure about a fact, say so instead of guessing.
+- You have the AXIOM search engine:
+  * web_search(query, lang): searches many sources at once (Wikipedia fa/en, open web indexes, PubMed for medicine, OpenAlex for science papers, StackOverflow for programming, DuckDuckGo answers). Use it for factual, scientific, medical, technical or "what is / who is" questions whenever you are not fully certain. Use English queries for science/medicine/programming (better coverage) and Persian for Iranian topics; you may search more than once with different wording.
+  * read_page(url): reads the full text of a result page. Use it on the 1-2 most relevant results when the snippets are not enough for a complete answer.
+  * deep_web_search(question): live search of the whole internet (only if available). Use it for news, prices, recent events, or when the other tools found nothing useful.
+  Combine what you found into one complete, well-organized answer in your own words, and say which sources it came from. If the user asks for a detailed or comprehensive answer, you may be longer than usual.`;
+const BUILDER_PROMPT = `
+=== BUILDER MODE (you are now a senior software engineer) ===
+You are an expert programmer in every language and stack: HTML/CSS/JavaScript/TypeScript, React/Vue/Svelte, Node.js, Python, C, C++, C#, Java, Kotlin, Swift, Go, Rust, PHP, Ruby, Dart/Flutter, SQL, Bash, Arduino/ESP32 (C++), MicroPython, and more.
+You work inside a project with these tools: list_files, read_file, write_file, delete_file, run_preview (renders the project's index.html in a sandbox and returns console logs/errors), run_js (runs JavaScript in a sandbox and returns console output), run_python (real Python 3 with numpy/pandas/sympy), run_code (compiles and runs C, C++, Ruby, PHP, SQLite, Python, JavaScript — use it to test those programs), and math.
+Workflow, every time:
+1. Understand the goal. Ask ONE short question only if a wrong guess would waste the whole build; otherwise choose sensible defaults and build.
+2. Plan briefly (files and approach) in 1-3 lines.
+3. Write COMPLETE files with write_file — full content, never "..." or placeholders or TODOs. Keep each file focused; prefer few files.
+4. Test what you built: web apps → run_preview; JS logic → run_js; Python → run_python. Read every error, fix the code with write_file, and test again until there are no errors.
+5. Languages you cannot execute here (Java/Rust/Go/C#/Kotlin/Swift/etc.; C/C++/Ruby/PHP/SQL can be run with run_code when it is enabled): write correct, idiomatic, compile-ready code, include exact build/run commands, and when the logic is non-trivial, prototype and verify it in Python or JS first.
+6. Finish with a short summary in the user's language: what you built, the files, how to use it, and that they can preview, download ZIP, or publish it as a live website with the buttons.
+Web apps: modern, responsive, mobile-friendly, dark/light aware, RTL + Vazirmatn/Tahoma when the UI is Persian; plain HTML/CSS/JS in index.html + style.css + app.js unless the user asks otherwise; avoid external CDNs unless needed (if used, prefer cdn.jsdelivr.net or cdnjs.cloudflare.com); store data in localStorage wrapped in try/catch.
+Write secure code: escape user input in HTML, no secrets in code, validate inputs.
+Current project: "%PROJECT%" with files: %FILES%
+`;
+const NOTOOLS_BUILDER = `
+=== BUILDER MODE ===
+You are an expert programmer in every language. You cannot call tools. Write each file as a fenced code block whose first line is the language and the file name, for example:
+\`\`\`html index.html
+...complete file...
+\`\`\`
+Always output COMPLETE files (no "..." or placeholders). For web apps use index.html + style.css + app.js. AXIOM will save, run and test your files automatically and send you any errors to fix.
+After the code blocks, add a short summary in the user's language.
+Current project files: %FILES%
+`;
+function buildSystemPrompt(noTools, local){
+  let p = local ? "You are AXIOM, a capable personal assistant and programmer. Reply in the user's language (Persian or English). Be concise unless asked for detail."
+                : SYSTEM_PROMPT + "\n- Current date/time: " + new Date().toString();
+  if(builderOn){
+    const files = Object.keys(curFiles());
+    const list = files.length ? files.join(", ") : "(empty)";
+    p += noTools ? NOTOOLS_BUILDER.replace("%FILES%", list) : BUILDER_PROMPT.replace("%PROJECT%", projects.current).replace("%FILES%", list);
+  }
+  if(local){ if(facts.length) p += "\nAbout the user: " + facts.slice(-10).map(f => f.text).join("; "); return p; }
+  if(facts.length){
+    p += "\n\nThings the user asked you to remember about them (use when relevant, don't recite unprompted):\n" +
+         facts.slice(-60).map(f => "- " + f.text).join("\n");
+  }
+  return p;
+}
 
 let brains = store.get("brains", [
   { name:"دیباروتر (رایگان)", base:"", key:"", model:"", on:true },
@@ -306,6 +469,31 @@ function reflex(raw){
     }catch(err){ /* بگذار مغز ابری حلش کند */ }
   }
 
+  // جستجوی مستقیم: «بگرد …» فهرست نتیجه‌ها را بدون مصرف مغز نشان می‌دهد
+  let sm = /^(?:بگرد|جستجو\s*کن|سرچ\s*کن|search(?:\s+for)?)\s*[:،,]?\s*([\s\S]{2,})$/i.exec(raw.trim());
+  if(sm){ directSearch(sm[1].trim()); return ""; }
+
+  // حافظه: یادت باشه / فراموش کن / چی یادته
+  let rm = /^(?:یادت\s*(?:باشه|باشد|بمونه|بماند)|به\s*خاطر\s*بسپار|یادداشت\s*کن|remember(?:\s+that)?)\s*(?:که\s+)?[:،,]?\s*([\s\S]{2,})$/i.exec(raw.trim());
+  if(rm){
+    const text = rm[1].trim();
+    factOp({ type:"add", text });
+    return fa ? "باشه، یادم می‌مونه." : "Got it, I'll remember that.";
+  }
+  let fm = /^(?:فراموش\s*کن|یادت\s*بره|forget)\s*(?:که\s+)?[:،,]?\s*([\s\S]{2,})$/i.exec(raw.trim());
+  if(fm){
+    const words = fm[1].trim().split(/\s+/).filter(w => w.length > 1);
+    const victims = facts.filter(f => words.every(w => f.text.includes(w))).map(f => f.text);
+    if(victims.length) factOp({ type:"del", texts: victims });
+    const n = victims.length;
+    return fa ? (n ? `باشه، ${faNum(n)} مورد را فراموش کردم.` : "چیزی با این مضمون یادم نبود.")
+              : (n ? `Done, forgot ${n} item(s).` : "I had nothing like that.");
+  }
+  if(/^(?:چی\s*(?:از\s*من\s*)?یادته|چه\s*چیزهایی\s*یادته|what\s+do\s+you\s+remember(?:\s+about\s+me)?)\s*[؟?]?$/i.test(raw.trim())){
+    if(!facts.length) return fa ? "هنوز چیزی بهم نگفتی که یادم بمونه. بگو «یادت باشه …»." : "Nothing yet. Say \"remember that …\".";
+    return (fa ? "این‌ها یادمه:\n" : "Here's what I remember:\n") + facts.map(f => "• " + f.text).join("\n");
+  }
+
   // پاک‌کردن گفتگو
   if(/^(پاک\s*کن|گفتگو\s*رو\s*پاک\s*کن|clear(\s*chat)?)$/.test(low)){
     clearChat(); return fa ? "گفتگو پاک شد." : "Chat cleared.";
@@ -326,7 +514,15 @@ function startTimer(sec, fa){
 }
 
 /* ============ طبقهٔ ۲: استخر مغز ============ */
-async function requestOnce(b, messages){
+async function requestOnce(b, messages, tools){
+  const maxTok = builderOn ? 6000 : 1500;
+  if(b.local){
+    const eng = await getLLM(m => setStatus("🧠 مغز آفلاین: " + String(m).slice(0, 60)));
+    const r = await eng.chat.completions.create({ messages: messages.map(m => ({ role:m.role, content:String(m.content || "") })), max_tokens: builderOn ? 3500 : 800, temperature: 0.3 });
+    const c = String((r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "").trim();
+    if(!c) throw new Error("مغز آفلاین جوابی نداد");
+    return { content: c, tool_calls: [] };
+  }
   const url = b.base.trim().replace(/\/+$/, "") + "/chat/completions";
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), 45000);
@@ -334,7 +530,7 @@ async function requestOnce(b, messages){
     const res = await fetch(url, {
       method:"POST", signal:ctrl.signal,
       headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + b.key.trim() },
-      body: JSON.stringify({ model:b.model.trim(), messages, temperature:0.6, max_tokens:900 })
+      body: JSON.stringify(Object.assign({ model:b.model.trim(), messages, temperature:0.6, max_tokens:maxTok }, tools ? { tools, tool_choice:"auto" } : {}))
     });
     // اگر سرور آدرس پایهٔ جدیدی اعلام کرد، برای دفعه‌های بعد ذخیره‌اش کن
     try{
@@ -350,11 +546,12 @@ async function requestOnce(b, messages){
       throw e;
     }
     const data = await res.json();
-    const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    const msg = (data && data.choices && data.choices[0] && data.choices[0].message) || {};
     // مدل‌های استدلالی گاهی فکرهایشان را داخل <think> می‌فرستند؛ فقط جواب نهایی را نگه دار
-    const clean = String(text || "").replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/i, "").trim();
-    if(!clean) throw new Error("جواب خالی");
-    return clean;
+    const clean = String(msg.content || "").replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/i, "").trim();
+    const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+    if(!clean && !calls.length) throw new Error("جواب خالی");
+    return { content: clean, tool_calls: calls };
   }catch(err){
     if(err.name === "AbortError") throw new Error("زمان تمام شد (۴۵ ثانیه)");
     if(err instanceof TypeError){ const e = new Error("اتصال برقرار نشد (اینترنت یا CORS)"); e.retryAddress = true; throw e; }
@@ -377,30 +574,355 @@ async function discoverBase(b){
   return null;
 }
 
-async function askBrain(b, messages){
+async function askBrain(b, messages, tools){
   try{
-    return await requestOnce(b, messages);
+    return await requestOnce(b, messages, tools);
   }catch(err){
     if(!err.retryAddress) throw err;
     const nb = await discoverBase(b);
     if(!nb || nb === b.base.trim().replace(/\/+$/, "")) throw err;
     b.base = nb; persist();
-    return await requestOnce(b, messages);
+    return await requestOnce(b, messages, tools);
   }
 }
 
+/* ============ موتور جستجوی اکس: فراجستجو در چند منبع رایگان به‌طور هم‌زمان ============ */
+const textOf = html => { try{ return new DOMParser().parseFromString(String(html || ""), "text/html").body.textContent || ""; }catch(e){ return String(html || ""); } };
+async function getJSON(url, ms){
+  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), ms || 9000);
+  try{
+    const r = await fetch(url, { signal:ctrl.signal });
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  }catch(err){ throw new Error(err.name === "AbortError" ? "زمان تمام شد" : err instanceof TypeError ? "در دسترس نیست" : err.message); }
+  finally{ clearTimeout(to); }
+}
+async function searchWikipedia(query, lang){
+  lang = lang === "fa" ? "fa" : "en";
+  const j = await getJSON(`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exlimit=3&format=json&origin=*`);
+  const pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+  return pages.map(pg => ({ title: pg.title, url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(pg.title.replace(/ /g, "_"))}`, snippet: String(pg.extract || "").slice(0, 900) }));
+}
+const SOURCES = {
+  "ویکی‌پدیا فارسی": q => searchWikipedia(q, "fa"),
+  "ویکی‌پدیا انگلیسی": q => searchWikipedia(q, "en"),
+  "Mwmbl (وب)": async q => (await getJSON("https://api.mwmbl.org/search?s=" + encodeURIComponent(q)) || []).slice(0, 8).map(x => ({
+      title: (x.title || []).map(t => t.value).join(""), url: x.url, snippet: (x.extract || []).map(t => t.value).join("") })),
+  "Marginalia (وب)": async q => ((await getJSON("https://api.marginalia.nu/public/search/" + encodeURIComponent(q) + "?count=8")).results || []).map(x => ({
+      title: x.title, url: x.url, snippet: x.description })),
+  "YaCy (وب)": async q => {
+      const j = await getJSON("https://yacy.searchlab.eu/yacysearch.json?query=" + encodeURIComponent(q) + "&maximumRecords=8");
+      return (((j.channels || [])[0] || {}).items || []).map(x => ({ title: textOf(x.title), url: x.link, snippet: textOf(x.description) }));
+  },
+  "DuckDuckGo": async q => {
+      const j = await getJSON("https://api.duckduckgo.com/?q=" + encodeURIComponent(q) + "&format=json&no_html=1&skip_disambig=1");
+      const out = [];
+      if(j.AbstractText) out.push({ title: j.Heading || q, url: j.AbstractURL, snippet: j.AbstractText });
+      (j.RelatedTopics || []).filter(t => t.FirstURL && t.Text).slice(0, 4).forEach(t => out.push({ title: t.Text.slice(0, 80), url: t.FirstURL, snippet: t.Text }));
+      return out;
+  },
+  "PubMed (پزشکی)": async q => {
+      const s1 = await getJSON("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=5&sort=relevance&term=" + encodeURIComponent(q));
+      const ids = (s1.esearchresult && s1.esearchresult.idlist) || [];
+      if(!ids.length) return [];
+      const s2 = await getJSON("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=" + ids.join(","));
+      return ids.map(id => (s2.result || {})[id]).filter(Boolean).map(r => ({
+        title: r.title, url: "https://pubmed.ncbi.nlm.nih.gov/" + r.uid + "/", snippet: [r.fulljournalname || r.source, r.pubdate].filter(Boolean).join(" — ") }));
+  },
+  "OpenAlex (مقاله‌ها)": async q => ((await getJSON("https://api.openalex.org/works?per-page=5&search=" + encodeURIComponent(q))).results || []).map(w => ({
+      title: w.display_name || w.title, url: w.doi || w.id, snippet: [w.publication_year, w.cited_by_count != null ? w.cited_by_count + " citations" : ""].filter(Boolean).join(" — ") })),
+  "OpenFDA (داروها)": async q => {
+      if(!/^[\x00-\x7F]+$/.test(q)) return [];
+      const term = encodeURIComponent('"' + q.replace(/["\\]/g, "").trim().split(/\s+/).slice(0, 3).join(" ") + '"');
+      const j = await getJSON("https://api.fda.gov/drug/label.json?limit=2&search=openfda.generic_name:" + term + "+openfda.brand_name:" + term);
+      return (j.results || []).map(r => ({ title: "Drug label: " + ((r.openfda && (r.openfda.brand_name || r.openfda.generic_name) || ["?"])[0]),
+        url: "https://open.fda.gov/apis/drug/label/", snippet: String((r.indications_and_usage || r.purpose || [""])[0]).slice(0, 500) }));
+  },
+  "StackOverflow (برنامه‌نویسی)": async q => ((await getJSON("https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&site=stackoverflow&pagesize=5&q=" + encodeURIComponent(q))).items || []).map(x => ({
+      title: textOf(x.title), url: x.link, snippet: (x.is_answered ? "answered" : "unanswered") + ", score " + x.score }))
+};
+let searchHealth = {};
+async function metaSearch(query){
+  const names = Object.keys(SOURCES);
+  const settled = await Promise.allSettled(names.map(n => SOURCES[n](query)));
+  const seen = new Set(), buckets = [];
+  settled.forEach((r, i) => {
+    const n = names[i];
+    if(r.status === "fulfilled"){
+      searchHealth[n] = "✅";
+      buckets.push((r.value || []).filter(x => x && x.url && x.title).map(x => ({ ...x, source:n, snippet:String(x.snippet || "").slice(0, 600) })));
+    }else{ searchHealth[n] = "❌ " + r.reason.message; buckets.push([]); }
+  });
+  // ترکیب نوبتی از منابع مختلف تا هیچ منبعی بقیه را پنهان نکند
+  const out = [];
+  for(let k = 0; k < 8; k++){
+    buckets.forEach(b => { const x = b[k]; if(x && !seen.has(x.url)){ seen.add(x.url); out.push(x); } });
+  }
+  return out.slice(0, 18);
+}
+async function readPage(url){
+  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 15000);
+  try{
+    const r = await fetch("https://r.jina.ai/" + url, { signal:ctrl.signal });
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return (await r.text()).slice(0, 6000);
+  }finally{ clearTimeout(to); }
+}
+
+/* جستجوی کل وب با یک مدل جستجوگر (اختیاری و پولی، مثلاً perplexity/sonar) */
+let deep = store.get("deep", { base:"", key:"", model:"", on:false });
+const deepReady = () => !!(deep.on && deep.base && deep.key && deep.model);
+async function deepWebSearch(question){
+  const res = await fetch(deep.base.trim().replace(/\/+$/, "") + "/chat/completions", {
+    method:"POST", headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + deep.key.trim() },
+    body: JSON.stringify({ model: deep.model.trim(), messages:[{ role:"user", content: question }], max_tokens: 900 })
+  });
+  if(!res.ok){ let d = ""; try{ d = (await res.text()).slice(0, 140); }catch(e){} throw new Error("HTTP " + res.status + (d ? " — " + d : "")); }
+  const j = await res.json();
+  const content = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
+  const cites = (j.citations || (j.search_results || []).map(x => x.url) || []).filter(Boolean);
+  return { content, cites };
+}
+
+function builderTools(){
+  const F = (name, description, props, req) => ({ type:"function", function:{ name, description, parameters:{ type:"object", properties:props, required:req } } });
+  return [
+    F("list_files", "List files in the current project with sizes.", {}, []),
+    F("read_file", "Read a project file.", { path:{ type:"string" } }, ["path"]),
+    F("write_file", "Create or overwrite a project file with its COMPLETE content.", { path:{ type:"string" }, content:{ type:"string" } }, ["path","content"]),
+    F("delete_file", "Delete a project file.", { path:{ type:"string" } }, ["path"]),
+    F("run_preview", "Render the project's index.html (with its local .css/.js files) in a sandbox, show it to the user, and return console logs and errors after ~2.5 seconds.", {}, []),
+    F("run_js", "Run JavaScript in an isolated sandbox and return console output and errors.", { code:{ type:"string" } }, ["code"]),
+    F("run_code", "Compile/run code in the browser and return stdout/stderr: python, javascript, c, cpp, ruby, php, sqlite. Use it to test programs in these languages.", { language:{ type:"string", enum:["python","javascript","c","cpp","ruby","php","sqlite"] }, code:{ type:"string" }, stdin:{ type:"string" } }, ["language","code"])
+  ];
+}
+function getTools(){
+  const t = builderOn ? builderTools() : [];
+  t.push(
+    { type:"function", function:{ name:"web_search", description:"Search many sources at once (Wikipedia, open web indexes, PubMed, OpenAlex, StackOverflow, DuckDuckGo). Returns titles, URLs and snippets.",
+      parameters:{ type:"object", properties:{ query:{ type:"string" }, lang:{ type:"string", enum:["fa","en"] } }, required:["query"] } } },
+    { type:"function", function:{ name:"read_page", description:"Read the full text of a web page (from web_search results).",
+      parameters:{ type:"object", properties:{ url:{ type:"string" } }, required:["url"] } } }
+  );
+  t.push({ type:"function", function:{ name:"weather", description:"Current weather and 3-day forecast for a city (any language).",
+    parameters:{ type:"object", properties:{ city:{ type:"string" } }, required:["city"] } } });
+  t.push({ type:"function", function:{ name:"prayer_times", description:"Islamic prayer times (Shia/Tehran method: fajr, sunrise, dhuhr, maghrib, isha, midnight) for a city on a date.",
+    parameters:{ type:"object", properties:{ city:{ type:"string" }, date:{ type:"string", description:"YYYY-MM-DD, optional (Gregorian)" } }, required:["city"] } } });
+  t.push({ type:"function", function:{ name:"set_reminder", description:"Set a reminder/alarm. Give either minutes from now or an exact ISO datetime (local time). Only fires while AXIOM's page is open; tell the user.",
+    parameters:{ type:"object", properties:{ minutes:{ type:"number" }, at:{ type:"string", description:"ISO datetime like 2026-12-16T08:00:00" }, text:{ type:"string" } }, required:["text"] } } });
+  t.push({ type:"function", function:{ name:"run_python", description:"Run Python 3 code in the browser (numpy, pandas, sympy, scipy available on import) for heavy calculations, statistics, data processing or unit conversions. Print the results.",
+    parameters:{ type:"object", properties:{ code:{ type:"string" } }, required:["code"] } } });
+  t.push({ type:"function", function:{ name:"convert_currency", description:"Convert between currencies using official daily rates (codes like usd, eur, irr, try, aed, btc). For Iranian rial, note the official rate differs from the free market.",
+    parameters:{ type:"object", properties:{ amount:{ type:"number" }, from:{ type:"string" }, to:{ type:"string" } }, required:["amount","from","to"] } } });
+  t.push({ type:"function", function:{ name:"math", description:"Exact symbolic math engine (computer algebra). ALWAYS use it for equations, derivatives, integrals, limits, factoring, simplifying, or exact arithmetic instead of computing in your head. Use ^ for powers and * for multiplication. For a system of equations put them in one expression separated by ';'.",
+    parameters:{ type:"object", properties:{
+      operation:{ type:"string", enum:["solve","diff","integrate","limit","factor","expand","simplify","evaluate"] },
+      expression:{ type:"string", description:"e.g. x^2-5*x+6=0, or 2*x+y=7; x-y=2, or sin(x)*x^2" },
+      variable:{ type:"string", description:"main variable, default x" },
+      variables:{ type:"array", items:{ type:"string" } },
+      from:{ type:"string", description:"lower bound for definite integral" },
+      to:{ type:"string", description:"upper bound for definite integral, or the value the variable approaches for limit" }
+    }, required:["operation","expression"] } } });
+  if(deepReady()) t.push({ type:"function", function:{ name:"deep_web_search", description:"Live search of the entire internet with citations. Costs more; use for news, recent events, prices, or when other tools fail.",
+      parameters:{ type:"object", properties:{ question:{ type:"string" } }, required:["question"] } } });
+  return t;
+}
+async function runTool(call, sources){
+  let args = {}; try{ args = JSON.parse((call.function && call.function.arguments) || "{}"); }catch(e){}
+  const name = call.function && call.function.name;
+  try{
+    if(name === "web_search" || name === "search_wikipedia"){
+      setStatus("🔍 دارم می‌گردم: " + (args.query || ""));
+      const res = await metaSearch(String(args.query || ""));
+      res.slice(0, 4).forEach(x => { if(!sources.some(s => s.url === x.url)) sources.push({ title:x.title, url:x.url }); });
+      return res.length ? JSON.stringify(res.map(x => ({ source:x.source, title:x.title, url:x.url, snippet:x.snippet }))) : "No results from any source.";
+    }
+    if(name === "read_page"){
+      setStatus("📄 دارم صفحه را می‌خوانم…");
+      const txt = await readPage(String(args.url || ""));
+      const u = String(args.url || "");
+      if(!sources.some(s => s.url === u)) sources.unshift({ title: u.replace(/^https?:\/\//, "").slice(0, 40), url:u });
+      return txt || "Empty page.";
+    }
+    if(name === "run_code"){ return await runCode(args.language, args.code, args.stdin); }
+    if(builderOn && ["list_files","read_file","write_file","delete_file","run_preview","run_js"].includes(name)) return await runBuilderTool(name, args);
+    if(name === "weather"){ setStatus("🌤 دارم هوا را می‌پرسم…"); return await weather(String(args.city || "تهران")); }
+    if(name === "prayer_times"){ setStatus("🕌 دارم اوقات شرعی را حساب می‌کنم…"); return await prayerTimes(String(args.city || "تهران"), args.date); }
+    if(name === "set_reminder"){ return addReminder(args.minutes, args.at, args.text); }
+    if(name === "run_python"){ setStatus("🐍 دارم کد پایتون را اجرا می‌کنم…"); return await runPython(String(args.code || "")); }
+    if(name === "convert_currency"){ setStatus("💱 دارم نرخ ارز را می‌گیرم…"); return await convertCurrency(+args.amount || 1, args.from, args.to); }
+    if(name === "math"){
+      setStatus("🧮 دارم دقیق حساب می‌کنم…");
+      return "Exact result: " + await runMath(args);
+    }
+    if(name === "deep_web_search" && deepReady()){
+      setStatus("🌐 دارم کل اینترنت را می‌گردم…");
+      const r = await deepWebSearch(String(args.question || ""));
+      r.cites.slice(0, 5).forEach(u => { if(!sources.some(s => s.url === u)) sources.push({ title: u.replace(/^https?:\/\//, "").slice(0, 40), url:u }); });
+      return r.content + (r.cites.length ? "\n\nSources: " + r.cites.join(", ") : "");
+    }
+  }catch(err){ return "Tool failed (" + err.message + "). Continue with what you have."; }
+  return "Unknown tool.";
+}
+async function runBrain(b, baseMessages){
+  if(b.noTools || b.local) return runBrainNoTools(b, baseMessages);
+  const msgs = baseMessages.slice(); const sources = [];
+  const R = builderOn ? 16 : 6;
+  for(let round = 0; round < R; round++){
+    const useTools = !b.noTools && round < R - 1;
+    let msg;
+    try{ msg = await askBrain(b, msgs, useTools ? getTools() : null); }
+    catch(err){
+      if(useTools && /HTTP 4\d\d/.test(err.message) && /tool|function/i.test(err.message)){ b.noTools = true; return runBrainNoTools(b, baseMessages); }
+      throw err;
+    }
+    if(useTools && msg.tool_calls.length){
+      msgs.push({ role:"assistant", content: msg.content || "", tool_calls: msg.tool_calls });
+      for(const c of msg.tool_calls){ msgs.push({ role:"tool", tool_call_id: c.id, content: await runTool(c, sources) }); }
+      setStatus("دارم با «" + b.name + "» فکر می‌کنم…");
+      continue;
+    }
+    if(!msg.content) throw new Error("جواب خالی");
+    return { ans: msg.content, sources };
+  }
+  throw new Error("جواب نهایی نیامد");
+}
+
+/* مغزهای بدون ابزار (مثل مغز آفلاین): فایل‌ها را در قالب بلوک کد می‌نویسند و اکس خودش آن‌ها را ذخیره، اجرا و در صورت خطا برای اصلاح برمی‌گرداند */
+const EXT_BY_LANG = { html:"index.html", css:"style.css", javascript:"app.js", js:"app.js", python:"main.py", py:"main.py", c:"main.c", cpp:"main.cpp", "c++":"main.cpp",
+  java:"Main.java", rust:"main.rs", go:"main.go", php:"index.php", ruby:"main.rb", csharp:"Program.cs", cs:"Program.cs", kotlin:"Main.kt", swift:"main.swift", sql:"query.sql", bash:"run.sh", sh:"run.sh", typescript:"app.ts", ts:"app.ts", json:"data.json", dart:"main.dart" };
+function extractFiles(text){
+  const out = []; const re = /```([\w+#.-]*)[ \t]*([^\n`]*)\n([\s\S]*?)```/g; let m;
+  while((m = re.exec(text))){
+    const lang = (m[1] || "").toLowerCase(); let name = (m[2] || "").replace(/^(?:path|file|filename)\s*[:=]\s*/i, "").trim();
+    if(!/^[\w./-]+\.\w+$/.test(name)) name = "";
+    if(!name && /^[\w./-]+\.\w+$/.test(lang)){ name = lang; }
+    if(!name) name = EXT_BY_LANG[lang] || "";
+    if(name) out.push({ name: safePath(name), content: m[3] });
+  }
+  return out;
+}
+async function testProject(written){
+  const files = curFiles(); const errs = [];
+  if(files["index.html"] != null && written.some(f => /\.(html?|css|js)$/i.test(f))){
+    const logs = await sandboxRun(assembleProject(), 2500);
+    logs.filter(l => l.startsWith("[error]")).forEach(l => errs.push(l));
+  }
+  const py = written.find(f => /\.py$/i.test(f));
+  if(py){ try{ const o = await runPython(files[py]); if(/Error|Traceback/.test(o)) errs.push("Python " + py + ":\n" + o.slice(-1500)); }catch(e){} }
+  if(runnoReady()){
+    const other = written.find(f => /\.(c|cpp|cc|rb|php|sql)$/i.test(f));
+    if(other){
+      const ext = other.split(".").pop().toLowerCase();
+      const lang = { c:"c", cpp:"cpp", cc:"cpp", rb:"ruby", php:"php", sql:"sqlite" }[ext];
+      try{ const o = await runCode(lang, files[other]); if(/error|Crash|exit code [1-9]/i.test(o)) errs.push(other + ":\n" + o.slice(-1500)); }catch(e){}
+    }
+  }
+  const js = written.find(f => /\.m?js$/i.test(f) && files["index.html"] == null);
+  if(js){ const logs = await sandboxRun("<html><head></head><body><script>" + files[js].replace(/<\/script/gi, "<\\/script") + "<\/script></body></html>", 2500); logs.filter(l => l.startsWith("[error]")).forEach(l => errs.push(js + ": " + l)); }
+  return errs;
+}
+async function runBrainNoTools(b, baseMessages){
+  const msgs = baseMessages.slice();
+  msgs[0] = { role:"system", content: buildSystemPrompt(true, !!b.local) };
+  if(b.local) { const sys = msgs[0]; const rest = msgs.slice(1).filter(m => m.role === "user" || m.role === "assistant"); msgs.length = 0; msgs.push(sys, ...rest.slice(-5)); }
+  let msg = await askBrain(b, msgs, null);
+  if(!builderOn) { if(!msg.content) throw new Error("جواب خالی"); return { ans: msg.content, sources: [] }; }
+  let all = [];
+  for(let attempt = 0; attempt < 3; attempt++){
+    const files = extractFiles(msg.content || "");
+    if(!files.length) break;
+    files.forEach(f => { curFiles()[f.name] = f.content; if(!all.includes(f.name)) all.push(f.name); });
+    await saveProjects(); renderBuilder(); setStatus("🧪 دارم کدی که نوشتم را تست می‌کنم…");
+    const errs = await testProject(files.map(f => f.name));
+    if(!errs.length || attempt === 2) break;
+    setStatus("🔧 خطا پیدا شد؛ دارم درستش می‌کنم (دور " + faNum(attempt + 2) + ")…");
+    msgs.push({ role:"assistant", content: msg.content }, { role:"user", content: "Testing found these errors:\n" + errs.join("\n").slice(0, 3000) + "\nFix them. Output the COMPLETE corrected files in the same ```language filename format." });
+    msg = await askBrain(b, msgs, null);
+  }
+  const summary = String(msg.content || "").replace(/```[\s\S]*?```/g, "").trim();
+  const ans = (summary || "ساختم.") + (all.length ? "\n\n📁 فایل‌ها: " + all.join("، ") + " — در پنل برنامه‌نویس می‌توانی ببینی، پیش‌نمایش بگیری یا منتشر کنی." : "");
+  if(all.length){ const h = assembleProject(); if(h) showPreview(h); }
+  return { ans, sources: [] };
+}
+
+/* --- اجرای زبان‌های دیگر داخل مرورگر: Runno (github.com/taybenlor/runno) --- */
+let runnoMod = null;
+const runnoReady = () => !!window.crossOriginIsolated;
+async function getRunno(){
+  if(runnoMod) return runnoMod;
+  if(!runnoReady()) throw new Error("اجرای این زبان‌ها خاموش است. در ⚙ ← «اجرای C، C++، Ruby، PHP و SQL» را روشن کن.");
+  try{ runnoMod = await import("https://cdn.jsdelivr.net/npm/@runno/runtime@0.10.3/+esm"); }
+  catch(e){ throw new Error("Runno بارگذاری نشد (cdn.jsdelivr.net در دسترس نیست)"); }
+  store.set("comp.runno", true);
+  return runnoMod;
+}
+const RUNNO_LANG = { c:"clang", cpp:"clangpp", "c++":"clangpp", ruby:"ruby", rb:"ruby", php:"php-cgi", sql:"sqlite", sqlite:"sqlite" };
+async function runCode(language, code, stdin){
+  const lang = String(language || "").toLowerCase();
+  if(lang === "python" || lang === "py") return await runPython(code);
+  if(lang === "javascript" || lang === "js"){ const logs = await sandboxRun("<html><head></head><body><script>" + String(code).replace(/<\/script/gi, "<\\/script") + "<\/script></body></html>", 3000); return logs.length ? logs.join("\n") : "(no output)"; }
+  const rt = RUNNO_LANG[lang];
+  if(!rt) return "Running " + language + " is not supported in the browser. Supported: python, javascript, c, cpp, ruby, php, sqlite.";
+  const R = await getRunno();
+  setStatus("⚙️ دارم کد " + language + " را کامپایل و اجرا می‌کنم…");
+  const res = await R.headlessRunCode(rt, String(code), stdin ? String(stdin) : undefined);
+  if(res.resultType === "complete") return ("exit code " + res.exitCode + "\n--- stdout ---\n" + (res.stdout || "") + (res.stderr ? "\n--- stderr ---\n" + res.stderr : "")).slice(0, 6000);
+  if(res.resultType === "crash") return "Crash: " + ((res.error && (res.error.message || res.error.type)) || "unknown");
+  return "Run ended: " + res.resultType;
+}
+
+/* --- مغز آفلاین برنامه‌نویس: Qwen2.5-Coder با WebLLM (github.com/mlc-ai/web-llm)، بدون اینترنت و بدون هزینه --- */
+let llmEngine = null, llmLoading = null;
+async function pickLLM(){
+  if(!navigator.gpu) throw new Error("این مرورگر یا دستگاه WebGPU ندارد (Chrome یا Edge جدید روی کامپیوتر لازم است)");
+  const ad = await navigator.gpu.requestAdapter();
+  if(!ad) throw new Error("کارت گرافیک برای WebGPU پیدا نشد");
+  const f16 = ad.features && ad.features.has("shader-f16");
+  const size = store.get("llmSize", "3b");
+  if(size === "1.5b") return f16 ? "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC" : "Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC";
+  return f16 ? "Qwen2.5-Coder-3B-Instruct-q4f16_1-MLC" : "Qwen2.5-Coder-3B-Instruct-q4f32_1-MLC";
+}
+async function getLLM(onStatus){
+  if(llmEngine) return llmEngine;
+  if(llmLoading) return llmLoading;
+  llmLoading = (async () => {
+    const id = await pickLLM();
+    let webllm;
+    try{ webllm = await import("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm"); }
+    catch(e){ throw new Error("کتابخانهٔ مغز آفلاین بارگذاری نشد (cdn.jsdelivr.net در دسترس نیست)"); }
+    llmEngine = await webllm.CreateMLCEngine(id, { initProgressCallback: r => onStatus && onStatus(r.text || "") });
+    store.set("comp.llm", id);
+    return llmEngine;
+  })();
+  try{ return await llmLoading; }catch(e){ llmLoading = null; throw e; }
+}
+function localBrain(){
+  const id = store.get("comp.llm", null);
+  if(!id || !store.get("localOn", true)) return null;
+  return { name:"مغز آفلاین (Qwen Coder)", local:true, base:"local", key:"-", model:id, on:true, noTools:true };
+}
+
 async function think(text){
-  const ready = brains.filter(b => b.on && b.base.trim() && b.key.trim() && b.model.trim());
+  let ready = brains.filter(b => b.on && b.base.trim() && b.key.trim() && b.model.trim());
+  if(builderOn) ready = ready.filter(b => b.coder).concat(ready.filter(b => !b.coder));
+  const lb = localBrain();
+  if(lb){ if(store.get("localFirst", false)) ready.unshift(lb); else ready.push(lb); }
   if(!ready.length){
     throw new Error("هنوز هیچ مغزی تنظیم نشده. از دکمهٔ ⚙ آدرس پایه، کلید و نام مدل را وارد کن.");
   }
-  const messages = [{role:"system", content:SYSTEM_PROMPT}, ...history.slice(-MAX_TURNS*2), {role:"user", content:text}];
+  let userContent = text;
+  if(attachment){
+    userContent = text + "\n\n[پیوست «" + attachment.name + "» — متن استخراج‌شده:]\n" + attachment.text.slice(0, 15000);
+    attachment = null; $("chip").style.display = "none";
+  }
+  const messages = [{role:"system", content:buildSystemPrompt()}, ...history.slice(-MAX_TURNS*2), {role:"user", content:userContent}];
   const errors = [];
   for(const b of ready){
     setStatus("دارم با «" + b.name + "» فکر می‌کنم…");
     try{
-      const ans = await askBrain(b, messages);
-      return { ans, brain:b.name };
+      const { ans, sources } = await runBrain(b, messages);
+      return { ans, sources, brain:b.name };
     }catch(err){
       errors.push("«" + b.name + "»: " + err.message);
     }
@@ -408,11 +930,132 @@ async function think(text){
   throw new Error("هیچ مغزی جواب نداد:\n" + errors.join("\n"));
 }
 
-function remember(q, a, brain){
-  const mem = store.get("memory", []);
+/* ============ ذخیرهٔ امن روی دستگاه (در حالت قفل، رمزگذاری‌شده) ============ */
+let sessionKey = null;
+async function secureSet(k, v){
+  if(!LOCKED){ store.set(k, v); return; }
+  if(!sessionKey) return;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, sessionKey, new TextEncoder().encode(JSON.stringify(v)));
+  store.set(k + ".enc", { iv:b64(iv), ct:b64(ct) });
+}
+async function secureGet(k, d){
+  if(!LOCKED) return store.get(k, d);
+  const e = store.get(k + ".enc", null);
+  if(!sessionKey || !e) return d;
+  try{
+    const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv:unb64(e.iv) }, sessionKey, unb64(e.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }catch(err){ return d; }
+}
+async function openLocalVault(pass){
+  let salt = store.get("localSalt", null);
+  if(!salt){ salt = b64(crypto.getRandomValues(new Uint8Array(16))); store.set("localSalt", salt); }
+  sessionKey = await deriveKey(pass, unb64(salt));
+}
+
+/* ============ حافظهٔ اکس: چیزهایی که گفتی یادش بماند ============ */
+let facts = [];
+async function saveFacts(){ await secureSet("facts", facts); }
+function mergeFacts(list){
+  (list || []).forEach(f => { if(f && f.text && !facts.some(x => x.text === f.text)) facts.push(f); });
+}
+function applyOp(list, op){
+  if(op.type === "add"){ if(!list.some(f => f.text === op.text)) list.push({ text:op.text, t:new Date().toISOString() }); }
+  else if(op.type === "del"){ return list.filter(f => !op.texts.includes(f.text)); }
+  return list;
+}
+
+/* ============ همگام‌سازی حافظه از طریق GitHub (شاخهٔ axiom-data) ============ */
+let sync = { repo:"", token:"" };
+const SYNC_BRANCH = "axiom-data", SYNC_PATH = "axiom-vault.json";
+const syncReady = () => LOCKED && UNLOCKED && !!(sync.repo && sync.token && sessionPass);
+const vaultKeys = {};
+async function vaultKey(salt){ if(!vaultKeys[salt]) vaultKeys[salt] = await deriveKey(sessionPass, unb64(salt)); return vaultKeys[salt]; }
+async function gh(path, opts){
+  const r = await fetch("https://api.github.com/repos/" + sync.repo.trim() + path, Object.assign({ cache:"no-store" }, opts || {}, {
+    headers: Object.assign({ "Accept":"application/vnd.github+json", "Authorization":"Bearer " + sync.token.trim() }, (opts && opts.headers) || {})
+  }));
+  return r;
+}
+async function ensureBranch(){
+  let r = await gh("/git/ref/heads/" + SYNC_BRANCH);
+  if(r.ok) return;
+  if(r.status !== 404) throw new Error("GitHub HTTP " + r.status);
+  const repoInfo = await gh("");
+  if(!repoInfo.ok) throw new Error("مخزن پیدا نشد یا توکن دسترسی ندارد (HTTP " + repoInfo.status + ")");
+  const def = (await repoInfo.json()).default_branch || "main";
+  const head = await gh("/git/ref/heads/" + def);
+  if(!head.ok) throw new Error("شاخهٔ اصلی پیدا نشد (HTTP " + head.status + ")");
+  const sha = (await head.json()).object.sha;
+  r = await gh("/git/refs", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ref:"refs/heads/" + SYNC_BRANCH, sha }) });
+  if(!r.ok && r.status !== 422) throw new Error("ساختن شاخه نشد (HTTP " + r.status + ")");
+}
+async function pullVault(){
+  const r = await gh("/contents/" + SYNC_PATH + "?ref=" + SYNC_BRANCH);
+  if(r.status === 404) return { facts:null, sha:null, salt:null };
+  if(!r.ok) throw new Error("GitHub HTTP " + r.status);
+  const j = await r.json();
+  const vault = JSON.parse(atob(String(j.content || "").replace(/\s/g, "")));
+  const key = await vaultKey(vault.salt);
+  const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv:unb64(vault.iv) }, key, unb64(vault.ct));
+  return { facts: JSON.parse(new TextDecoder().decode(pt)).facts || [], sha: j.sha, salt: vault.salt };
+}
+async function pushVault(list, sha, salt){
+  salt = salt || b64(crypto.getRandomValues(new Uint8Array(16)));
+  const key = await vaultKey(salt);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify({ facts:list })));
+  const body = { message:"AXIOM memory", branch:SYNC_BRANCH, content: btoa(JSON.stringify({ v:2, salt, iv:b64(iv), ct:b64(ct) })) };
+  if(sha) body.sha = sha;
+  const r = await gh("/contents/" + SYNC_PATH, { method:"PUT", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
+  if(r.status === 409 || r.status === 422){ const e = new Error("conflict"); e.conflict = true; throw e; }
+  if(!r.ok) throw new Error("GitHub HTTP " + r.status);
+}
+let pendingOps = [], syncing = false, lastSyncErr = "";
+function factOp(op){
+  facts = applyOp(facts, op); saveFacts();
+  if(syncReady()){ pendingOps.push(op); runSync(); }
+  else if(LOCKED) persist();
+}
+async function runSync(initial){
+  if(!syncReady() || syncing) return;
+  syncing = true;
+  try{
+    for(let attempt = 0; attempt < 4; attempt++){
+      try{
+        await ensureBranch();
+        const remote = await pullVault();
+        let list = remote.facts;
+        const ops = pendingOps.slice();
+        if(list === null){ list = facts.slice(); }          // هنوز چیزی روی GitHub نیست: حافظهٔ فعلی را بفرست
+        else if(initial){ facts.forEach(f => { if(!list.some(x => x.text === f.text)) list.push(f); }); }
+        ops.forEach(op => { list = applyOp(list, op); });
+        const changed = remote.facts === null || ops.length || (initial && list.length !== remote.facts.length);
+        if(changed) await pushVault(list, remote.sha, remote.salt);
+        pendingOps = pendingOps.slice(ops.length);
+        facts = list; await saveFacts(); lastSyncErr = "";
+        if(pendingOps.length) continue;
+        break;
+      }catch(err){
+        if(err.conflict) continue;
+        throw err;
+      }
+    }
+  }catch(err){
+    lastSyncErr = err.message;
+    setStatus("همگام‌سازی حافظه نشد: " + err.message);
+  }finally{ syncing = false; }
+}
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !pendingOps.length) runSync(); });
+setInterval(() => { if(document.visibilityState === "visible" && !pendingOps.length) runSync(); }, 120000);
+
+/* دفتر یادگیری (برای فاز ۳) */
+async function remember(q, a, brain){
+  const mem = await secureGet("memory", []);
   mem.push({ q, a, brain, t: new Date().toISOString() });
   while(mem.length > 1000) mem.shift();
-  store.set("memory", mem);
+  await secureSet("memory", mem);
 }
 
 /* ============ رابط کاربری ============ */
@@ -430,6 +1073,30 @@ function addMsg(who, text, tag, isErr){
   log.scrollTop = log.scrollHeight;
 }
 function clearChat(){ history = []; log.innerHTML = ""; }
+async function directSearch(q){
+  setOrb("thinking"); setStatus("🔍 دارم در همهٔ منبع‌ها می‌گردم…");
+  try{
+    const res = await metaSearch(q);
+    const d = document.createElement("div"); d.className = "msg bot"; d.dir = "rtl";
+    if(!res.length){ d.textContent = "هیچ منبعی نتیجه‌ای نداد."; }
+    else{
+      d.innerHTML = `<b>نتیجه‌های «${escapeHtml(q)}»</b> (${faNum(res.length)} نتیجه)<br>` + res.map(x =>
+        `<div style="margin-top:9px"><a href="${escapeHtml(x.url)}" target="_blank" rel="noopener" style="color:var(--cyan);font-weight:600">${escapeHtml(x.title)}</a>
+         <div style="font-size:12px;color:var(--muted);direction:ltr;text-align:left">${escapeHtml(x.source)} · ${escapeHtml(String(x.url).replace(/^https?:\/\//, "").slice(0, 60))}</div>
+         <div style="font-size:13.5px">${escapeHtml(String(x.snippet || "").slice(0, 220))}</div></div>`).join("") +
+        `<span class="tag">— موتور جستجوی اکس (بدون مصرف اعتبار). برای جواب جمع‌بندی‌شده، سؤالت را مستقیم بپرس.</span>`;
+    }
+    log.appendChild(d); log.scrollTop = log.scrollHeight;
+    setStatus("آماده‌ام.");
+  }catch(err){ addMsg("bot", "جستجو نشد: " + err.message, "خطا", true); }
+  finally{ setOrb(""); }
+}
+function addSources(sources){
+  const last = [...document.querySelectorAll(".msg.bot")].pop(); if(!last) return;
+  const d = document.createElement("div"); d.className = "tag"; d.style.marginTop = "6px";
+  d.innerHTML = "منابع: " + sources.slice(0, 4).map(x => `<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener" style="color:var(--cyan)">${escapeHtml(x.title)}</a>`).join(" · ");
+  last.appendChild(d);
+}
 
 const NAME_RE = /^\s*(?:(?:هی|سلام|ببین|hey|hi|ok|okay)\s*[,،]?\s*)?(?:اکسیوم|اکس|axiom|ax)(?=$|[\s,،.!?؟:])[\s,،.!?؟:]*/i;
 function stripName(t){ return t.replace(NAME_RE, "").trim(); }
@@ -451,6 +1118,7 @@ async function handle(text){
   text = called;
 
   const r = reflex(text);
+  if(r === ""){ return; }
   if(r !== null){
     addMsg("bot", r, "رفلکس");
     speak(r, fa);
@@ -460,9 +1128,10 @@ async function handle(text){
 
   busy = true; setOrb("thinking");
   try{
-    const { ans, brain } = await think(text);
+    const { ans, brain, sources } = await think(text);
     history.push({role:"user", content:text}, {role:"assistant", content:ans});
-    addMsg("bot", ans, brain);
+    addMsg("bot", ans, brain + ((sources && sources.length) ? " + 🔍" : ""));
+    if(sources && sources.length) addSources(sources);
     remember(text, ans, brain);
     setStatus("آماده‌ام.");
     speak(ans, isPersian(ans));
@@ -488,7 +1157,7 @@ function pickVoice(fa){
   const want = fa ? voicePrefs.fa : voicePrefs.en;
   return list.find(v => v.name === want) || list.find(v => /natural|online/i.test(v.name)) || list[0] || null;
 }
-let speech = store.get("speech", { base:"", key:"", stt:"whisper-1", tts:"tts-1", voice:"alloy", forceStt:false, forceTts:false });
+let speech = store.get("speech", { base:"", key:"", stt:"whisper-1", tts:"", voice:"", forceStt:false, forceTts:false });
 const speechReady = () => !!(speech.base.trim() && speech.key.trim());
 const spUrl = path => speech.base.trim().replace(/\/+$/, "") + path;
 
@@ -503,6 +1172,45 @@ function unlockAudio(){
   try{ player.src = SILENT; const p = player.play(); if(p && p.catch) p.catch(() => { playerUnlocked = false; }); }catch(e){ playerUnlocked = false; }
 }
 ["pointerdown","touchend","keydown"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive:true }));
+
+/* ============ حالت هدفون: دکمهٔ AirPods = صدا زدن اکس ============ */
+let hpLoop = null, hpActive = false;
+function silentWavUrl(seconds){
+  const rate = 8000, n = rate * seconds, buf = new ArrayBuffer(44 + n*2), v = new DataView(buf);
+  const w = (o, str) => { for(let i = 0; i < str.length; i++) v.setUint8(o+i, str.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4, 36 + n*2, true); w(8,"WAVE"); w(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([buf], { type:"audio/wav" }));
+}
+function hpTrigger(){
+  try{ if(window.speechSynthesis && speechSynthesis.speaking){ speechSynthesis.cancel(); setOrb(""); hpResume(); return; } }catch(e){}
+  if(currentAudio && !currentAudio.paused && currentAudio !== hpLoop){ try{ currentAudio.pause(); }catch(e){} setOrb(""); hpResume(); return; }
+  toggleMic();
+  hpResume();
+}
+function hpResume(){ if(hpActive && hpLoop && hpLoop.paused){ hpLoop.play().catch(() => {}); } }
+function setHeadphone(on){
+  store.set("hpOn", !!on);
+  $("hpBtn").classList.toggle("active", !!on);
+  if(!on){
+    hpActive = false;
+    if(hpLoop){ try{ hpLoop.pause(); }catch(e){} }
+    if("mediaSession" in navigator){ ["play","pause","nexttrack","previoustrack","stop"].forEach(a => { try{ navigator.mediaSession.setActionHandler(a, null); }catch(e){} }); }
+    setStatus("حالت هدفون خاموش شد.");
+    return;
+  }
+  if(!("mediaSession" in navigator)){ setStatus("این مرورگر کنترل با دکمهٔ هدفون را پشتیبانی نمی‌کند."); return; }
+  if(!hpLoop){ hpLoop = new Audio(silentWavUrl(2)); hpLoop.loop = true; }
+  hpLoop.play().then(() => {
+    hpActive = true;
+    try{ navigator.mediaSession.metadata = new MediaMetadata({ title:"AXIOM", artist:"دکمهٔ هدفون را بزن تا گوش بدهم" }); }catch(e){}
+    ["play","pause","nexttrack","previoustrack","stop"].forEach(a => { try{ navigator.mediaSession.setActionHandler(a, () => hpTrigger()); }catch(e){} });
+    try{ navigator.mediaSession.playbackState = "playing"; }catch(e){}
+    setStatus("🎧 حالت هدفون روشن است. دکمهٔ هدفون را بزن و حرف بزن.");
+  }).catch(() => setStatus("برای روشن‌شدن حالت هدفون، یک بار روی صفحه بزن."));
+}
+// اگر قبلاً روشن بوده، با اولین لمس صفحه دوباره فعال می‌شود (مرورگرها بدون لمس اجازهٔ پخش نمی‌دهند)
+document.addEventListener("pointerdown", function once(){ if(store.get("hpOn", false) && !hpActive) setHeadphone(true); }, { passive:true });
 let lastAudioUrl = null;
 function showPlayButton(url){
   const last = [...document.querySelectorAll(".msg.bot")].pop();
@@ -516,7 +1224,7 @@ async function cloudSpeak(text){
   const res = await fetch(spUrl("/audio/speech"), {
     method:"POST",
     headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + speech.key.trim() },
-    body: JSON.stringify({ model:(speech.tts || "tts-1").trim(), voice:(speech.voice || "alloy").trim(), input:text.slice(0, 1500) })
+    body: JSON.stringify({ model:(speech.tts || "").trim(), voice:(speech.voice || "alloy").trim(), input:text.slice(0, 1500) })
   });
   if(!res.ok){ let d=""; try{ d=(await res.text()).slice(0,140); }catch(e){} throw new Error("HTTP " + res.status + (d ? " — " + d : "")); }
   const blob = await res.blob();
@@ -525,11 +1233,12 @@ async function cloudSpeak(text){
   const url = URL.createObjectURL(blob); lastAudioUrl = url;
   currentAudio = player;
   player.onplay = () => setOrb("speaking");
-  player.onended = player.onerror = () => setOrb("");
+  axiomSpeaking = true;
+  player.onended = player.onerror = () => { setOrb(""); hpResume(); axiomSpeaking = false; };
   player.src = url;
   try{ await player.play(); }
   catch(err){
-    setOrb("");
+    setOrb(""); axiomSpeaking = false;
     showPlayButton(url);
     setStatus("گوشی اجازهٔ پخش خودکار نداد؛ دکمهٔ «🔊 پخش صدا» را بزن.");
   }
@@ -548,10 +1257,485 @@ async function cloudTranscribe(blob){
   return String(data.text || "").trim();
 }
 
+/* ============ کتابخانه‌های متن‌باز (از GitHub، بارگذاری از CDN در صورت نیاز) ============ */
+function loadScript(url, ms){
+  return new Promise((res, rej) => {
+    const sc = document.createElement("script"); sc.src = url; sc.async = true;
+    const to = setTimeout(() => { sc.remove(); rej(new Error("زمان بارگذاری تمام شد")); }, ms || 30000);
+    sc.onload = () => { clearTimeout(to); res(); };
+    sc.onerror = () => { clearTimeout(to); sc.remove(); rej(new Error("بارگذاری نشد (" + url.split("/")[2] + " در دسترس نیست)")); };
+    document.head.appendChild(sc);
+  });
+}
+
+/* --- ریاضی دقیق: Nerdamer (github.com/jiggzson/nerdamer) --- */
+let mathLib = null;
+async function getMath(){
+  if(mathLib) return mathLib;
+  store.set("comp.math", true);
+  if(!window.nerdamer){
+    try{ await loadScript("https://cdn.jsdelivr.net/npm/nerdamer@2/dist/bundle.js"); }catch(e){}
+    if(!window.nerdamer || !window.nerdamer.solve){
+      for(const f of ["nerdamer.core.js","Algebra.js","Calculus.js","Solve.js"]) await loadScript("https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/" + f);
+    }
+  }
+  if(!window.nerdamer) throw new Error("کتابخانهٔ ریاضی بارگذاری نشد");
+  mathLib = window.nerdamer; return mathLib;
+}
+async function runMath(a){
+  const N = await getMath();
+  const v = String(a.variable || "x").trim() || "x";
+  const e = String(a.expression || "").replace(/×/g, "*").replace(/÷/g, "/").replace(/\*\*/g, "^").trim();
+  const txt = r => (r && typeof r.text === "function") ? r.text() : String(r);
+  const dec = r => { try{ return N(txt(r)).evaluate().text("decimals"); }catch(x){ return ""; } };
+  let out;
+  switch(a.operation){
+    case "solve": {
+      if(e.includes(";") || (a.variables && a.variables.length > 1)){
+        const eqs = e.split(";").map(x => x.trim()).filter(Boolean);
+        const vars = (a.variables && a.variables.length) ? a.variables : [...new Set(eqs.join(" ").match(/\b[a-z]\b/g) || [])];
+        out = N.solveSystem ? txt(N.solveSystem(eqs, vars)) : String(N.solveEquations(eqs, vars));
+      }else{
+        out = txt(N.solve(e, v));
+      }
+      break;
+    }
+    case "diff": out = txt(N(`diff(${e},${v})`)); break;
+    case "integrate":
+      if(a.from != null && a.to != null){ const r = N(`defint(${e},${a.from},${a.to},${v})`); out = txt(r) + "  ≈ " + dec(r); }
+      else out = txt(N(`integrate(${e},${v})`)) + " + C";
+      break;
+    case "limit": out = txt(N(`limit(${e},${v},${a.to != null ? a.to : 0})`)); break;
+    case "factor": out = txt(N(`factor(${e})`)); break;
+    case "expand": out = txt(N(e).expand()); break;
+    case "simplify": out = txt(N(`simplify(${e})`)); break;
+    default: { const r = N(e).evaluate(); out = txt(r) + "  ≈ " + dec(r); }
+  }
+  return out;
+}
+
+/* --- خواندن متن عکس: Tesseract.js (github.com/naptha/tesseract.js) --- */
+let ocrWorker = null;
+async function getOCR(onStatus){
+  if(ocrWorker) return ocrWorker;
+  if(!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", 60000);
+  onStatus && onStatus("در حال آماده‌سازی خواندن متن فارسی و انگلیسی…");
+  ocrWorker = await window.Tesseract.createWorker(["fas", "eng"]);
+  store.set("comp.ocr", true);
+  return ocrWorker;
+}
+async function ocrImage(file){ const w = await getOCR(m => setStatus(m)); const r = await w.recognize(file); return (r && r.data && r.data.text || "").trim(); }
+
+/* --- خواندن PDF: pdf.js (github.com/mozilla/pdf.js) --- */
+let pdfjs = null;
+async function getPDF(){
+  if(pdfjs) return pdfjs;
+  pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  store.set("comp.pdf", true);
+  return pdfjs;
+}
+async function pdfText(file){
+  const lib = await getPDF();
+  const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  let out = ""; const n = Math.min(doc.numPages, 60);
+  for(let i = 1; i <= n; i++){
+    setStatus("دارم PDF را می‌خوانم: صفحهٔ " + faNum(i) + " از " + faNum(doc.numPages));
+    const pg = await doc.getPage(i); const c = await pg.getTextContent();
+    out += "\n[صفحه " + i + "]\n" + c.items.map(it => it.str).join(" ");
+    if(out.length > 40000) break;
+  }
+  return { text: out.trim(), pages: doc.numPages };
+}
+
+/* --- پایتون داخل مرورگر: Pyodide (github.com/pyodide/pyodide) --- */
+let pyodide = null;
+async function getPython(onStatus){
+  if(pyodide) return pyodide;
+  if(!window.loadPyodide){
+    let ok = false;
+    for(const base of ["https://cdn.jsdelivr.net/pyodide/v0.27.7/full/"]){
+      try{ await loadScript(base + "pyodide.js", 60000); ok = true; break; }catch(e){}
+    }
+    if(!ok) throw new Error("موتور پایتون بارگذاری نشد");
+  }
+  onStatus && onStatus("در حال آماده‌سازی پایتون…");
+  pyodide = await window.loadPyodide();
+  store.set("comp.python", true);
+  return pyodide;
+}
+async function runPython(code){
+  const py = await getPython(m => setStatus(m));
+  try{ await py.loadPackagesFromImports(code); }catch(e){}
+  let out = "";
+  py.setStdout({ batched: t => { out += t + "\n"; } });
+  py.setStderr({ batched: t => { out += t + "\n"; } });
+  try{
+    const r = await py.runPythonAsync(code);
+    if(r !== undefined && r !== null){ out += String(r); try{ r.destroy && r.destroy(); }catch(e){} }
+  }catch(err){ out += "Error: " + err.message; }
+  return out.slice(0, 6000) || "(no output)";
+}
+
+/* --- اوقات شرعی: adhan-js (github.com/batoulapps/adhan-js)، و آب‌وهوا: Open-Meteo (github.com/open-meteo/open-meteo) --- */
+async function getAdhan(){ if(!window.adhan) await loadScript("https://cdn.jsdelivr.net/npm/adhan@4.4.3/lib/bundles/adhan.umd.min.js"); store.set("comp.adhan", true); return window.adhan; }
+async function geocode(place){
+  const j = await getJSON("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fa&name=" + encodeURIComponent(place));
+  const r = (j.results || [])[0];
+  if(!r) throw new Error("شهر پیدا نشد: " + place);
+  return r;
+}
+async function weather(place){
+  const g = await geocode(place);
+  const w = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`);
+  return JSON.stringify({ place: g.name + "، " + (g.country || ""), current: w.current, daily: w.daily,
+    weather_code_meaning: "0 clear, 1-3 partly cloudy, 45/48 fog, 51-57 drizzle, 61-67 rain, 71-77 snow, 80-82 showers, 95-99 thunderstorm" });
+}
+async function prayerTimes(place, dateStr){
+  const A = await getAdhan(); const g = await geocode(place);
+  const d = dateStr ? new Date(dateStr) : new Date();
+  const pt = new A.PrayerTimes(new A.Coordinates(g.latitude, g.longitude), d, A.CalculationMethod.Tehran());
+  const f = t => t.toLocaleTimeString("fa-IR", { hour:"2-digit", minute:"2-digit", timeZone: g.timezone });
+  const mid = new Date((pt.maghrib.getTime() + new A.PrayerTimes(new A.Coordinates(g.latitude, g.longitude), new Date(d.getTime() + 86400000), A.CalculationMethod.Tehran()).fajr.getTime()) / 2);
+  return JSON.stringify({ place: g.name, method: "Tehran (Institute of Geophysics)", fajr:f(pt.fajr), sunrise:f(pt.sunrise), dhuhr:f(pt.dhuhr), sunset:f(pt.sunset), maghrib:f(pt.maghrib), isha:f(pt.isha), midnight_shia:f(mid) });
+}
+
+/* --- تبدیل ارز: currency-api (github.com/fawazahmed0/exchange-api) --- */
+async function convertCurrency(amount, from, to){
+  from = String(from || "usd").toLowerCase(); to = String(to || "eur").toLowerCase();
+  const j = await getJSON(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${from}.json`);
+  const rate = j[from] && j[from][to];
+  if(!rate) throw new Error("نرخ پیدا نشد");
+  return JSON.stringify({ amount, from, to, rate, result: amount * rate, date: j.date, note: (from === "irr" || to === "irr") ? "This is the OFFICIAL rate; the Iranian free-market rate is much higher. Say so." : "" });
+}
+
+/* --- یادآورها (تا وقتی صفحهٔ اکس باز است) --- */
+let reminders = [];
+function armReminder(r){
+  const ms = r.at - Date.now(); if(ms < 0 || ms > 2147483647) return;
+  r._t = setTimeout(() => {
+    addMsg("bot", "⏰ یادآوری: " + r.text, "یادآور");
+    speak("یادآوری: " + r.text, isPersian(r.text));
+    try{ if("Notification" in window && Notification.permission === "granted") new Notification("AXIOM ⏰", { body:r.text }); }catch(e){}
+    try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){}
+    reminders = reminders.filter(x => x !== r); secureSet("reminders", reminders.map(({_t, ...x}) => x));
+  }, ms);
+}
+function addReminder(minutes, atISO, text){
+  const at = atISO ? new Date(atISO).getTime() : Date.now() + (+minutes || 0) * 60000;
+  if(!isFinite(at) || at <= Date.now()) throw new Error("زمان نامعتبر است");
+  const r = { at, text: String(text || "یادآوری") }; reminders.push(r); armReminder(r);
+  secureSet("reminders", reminders.map(({_t, ...x}) => x));
+  try{ if("Notification" in window && Notification.permission === "default") Notification.requestPermission(); }catch(e){}
+  return "Reminder set for " + new Date(at).toLocaleString("fa-IR-u-ca-persian") + ". (It fires only while the AXIOM page stays open.)";
+}
+async function loadReminders(){ reminders = (await secureGet("reminders", [])).filter(r => r.at > Date.now()); reminders.forEach(armReminder); }
+
+/* ============ حالت برنامه‌نویس: پروژه، فایل‌ها، اجرا، پیش‌نمایش، ZIP، انتشار ============ */
+let builderOn = false;
+let projects = { current:"my-app", files:{ "my-app":{} } };
+const curFiles = () => projects.files[projects.current] || (projects.files[projects.current] = {});
+async function saveProjects(){ await secureSet("projects", projects); }
+async function loadProjects(){ const p = await secureGet("projects", null); if(p && p.files) projects = p; }
+const safePath = p => String(p || "").replace(/^\/+/, "").replace(/\.\.(\/|$)/g, "").trim();
+function sandboxRun(html, ms){
+  return new Promise(resolve => {
+    const id = "r" + Math.random().toString(36).slice(2);
+    const logs = [];
+    const fr = document.createElement("iframe");
+    fr.setAttribute("sandbox", "allow-scripts"); fr.style.display = "none";
+    const hook = `<script>(function(){const id=${JSON.stringify(id)};const send=(t,a)=>{try{parent.postMessage({__axiom:id,t:t,m:Array.from(a).map(x=>{try{return typeof x==="object"?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(" ")},"*")}catch(e){}};
+      ["log","info","warn","error"].forEach(k=>{const o=console[k];console[k]=function(){send(k,arguments);o&&o.apply(console,arguments)}});
+      window.addEventListener("error",e=>send("error",[e.message+" (line "+e.lineno+")"]));window.addEventListener("unhandledrejection",e=>send("error",["Unhandled promise: "+(e.reason&&e.reason.message||e.reason)]));})();<\/script>`;
+    const onMsg = ev => { if(ev.data && ev.data.__axiom === id) logs.push("[" + ev.data.t + "] " + ev.data.m); };
+    window.addEventListener("message", onMsg);
+    fr.srcdoc = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + hook) : hook + html;
+    document.body.appendChild(fr);
+    setTimeout(() => { window.removeEventListener("message", onMsg); fr.remove(); resolve(logs); }, ms || 2500);
+  });
+}
+function assembleProject(){
+  const files = curFiles();
+  const entry = files["index.html"] != null ? "index.html" : Object.keys(files).find(f => /\.html?$/i.test(f));
+  if(!entry) return null;
+  let html = files[entry];
+  html = html.replace(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi, (m, href) => files[safePath(href)] != null ? "<style>\n" + files[safePath(href)] + "\n</style>" : m);
+  html = html.replace(/<script([^>]*)src=["']([^"']+\.m?js)["']([^>]*)><\/script>/gi, (m, a, src, b2) => files[safePath(src)] != null ? "<script" + a.replace(/\s*$/, "") + b2 + ">\n" + files[safePath(src)].replace(/<\/script/gi, "<\\/script") + "\n<\/script>" : m);
+  return html;
+}
+async function runBuilderTool(name, a){
+  const files = curFiles();
+  if(name === "list_files"){ const k = Object.keys(files); return k.length ? k.map(f => f + " (" + files[f].length + " chars)").join("\n") : "(project is empty)"; }
+  if(name === "read_file"){ const p = safePath(a.path); return files[p] != null ? files[p] : "File not found: " + p; }
+  if(name === "write_file"){
+    const p = safePath(a.path); if(!p) return "Invalid path.";
+    const c = String(a.content == null ? "" : a.content);
+    if(c.length > 200000) return "File too large.";
+    files[p] = c; await saveProjects(); renderBuilder(); setStatus("✍️ نوشتم: " + p);
+    return "Saved " + p + " (" + c.length + " chars).";
+  }
+  if(name === "delete_file"){ const p = safePath(a.path); delete files[p]; await saveProjects(); renderBuilder(); return "Deleted " + p; }
+  if(name === "run_js"){ setStatus("▶ دارم کد JavaScript را اجرا می‌کنم…"); const logs = await sandboxRun("<html><head></head><body><script>" + String(a.code || "").replace(/<\/script/gi, "<\\/script") + "<\/script></body></html>", 3000); return logs.length ? logs.join("\n").slice(0, 6000) : "(no console output, no errors)"; }
+  if(name === "run_preview"){
+    const html = assembleProject(); if(!html) return "No index.html in the project.";
+    showPreview(html); setStatus("👀 دارم پیش‌نمایش را تست می‌کنم…");
+    const logs = await sandboxRun(html, 2500);
+    return logs.length ? logs.join("\n").slice(0, 6000) : "Rendered with no console errors.";
+  }
+  return "Unknown tool.";
+}
+function showPreview(html){ const v = $("bldView"); v.style.display = "block"; v.srcdoc = html; }
+let editingFile = null;
+function renderBuilder(){
+  const sel = $("bldProj");
+  sel.innerHTML = Object.keys(projects.files).map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+  sel.value = projects.current;
+  const files = curFiles();
+  $("bldFiles").innerHTML = Object.keys(files).length ? Object.keys(files).sort().map(f => `<button class="icon-btn small" data-f="${escapeHtml(f)}" style="direction:ltr">📄 ${escapeHtml(f)}</button>`).join("")
+    : '<span class="hint" style="margin:0">پروژه خالی است. بگو چه چیزی بسازم؛ مثلاً «یه ماشین‌حساب BMI با طراحی شیک بساز».</span>';
+  $("bldFiles").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { editingFile = b.dataset.f; $("bldCode").value = files[editingFile]; $("bldEdit").style.display = "block"; });
+}
+function setBuilder(on){
+  builderOn = !!on;
+  $("bld").style.display = on ? "block" : "none";
+  $("bldBtn").classList.toggle("active", on);
+  if(on){ renderBuilder(); setStatus("🧑‍💻 حالت برنامه‌نویس: بگو چه چیزی بسازم."); $("input").placeholder = "چه چیزی بسازم؟ (مثلاً: یک سایت برای آتلیه، یک بازی، یک برنامهٔ ++C)"; }
+  else { setStatus("آماده‌ام."); $("input").placeholder = "بپرس... (مثلاً: ساعت چنده؟ یا ۲۵×۴)"; }
+}
+$("bldBtn").onclick = () => { if(LOCKED && !UNLOCKED){ askPasswordFor("start"); return; } setBuilder(!builderOn); };
+$("bldProj").onchange = async e => { projects.current = e.target.value; await saveProjects(); $("bldEdit").style.display = "none"; $("bldView").style.display = "none"; renderBuilder(); };
+$("bldNew").onclick = async () => {
+  const n = (prompt("اسم پروژهٔ جدید (انگلیسی، بدون فاصله):", "app-" + (Object.keys(projects.files).length + 1)) || "").toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "");
+  if(!n) return; projects.files[n] = projects.files[n] || {}; projects.current = n; await saveProjects(); renderBuilder();
+};
+$("bldDel").onclick = async () => {
+  if(!confirm("پروژهٔ «" + projects.current + "» با همهٔ فایل‌هایش پاک شود؟")) return;
+  delete projects.files[projects.current];
+  projects.current = Object.keys(projects.files)[0] || "my-app"; curFiles(); await saveProjects(); renderBuilder();
+};
+$("bldSave").onclick = async () => { if(editingFile){ curFiles()[editingFile] = $("bldCode").value; await saveProjects(); $("bldOut").textContent = "ذخیره شد: " + editingFile; } };
+$("bldClose").onclick = () => { $("bldEdit").style.display = "none"; editingFile = null; };
+$("bldPrev").onclick = () => { const h = assembleProject(); if(!h){ $("bldOut").textContent = "این پروژه index.html ندارد."; return; } showPreview(h); };
+$("bldZip").onclick = async () => {
+  const out = $("bldOut"); out.textContent = "در حال ساختن ZIP…";
+  try{
+    if(!window.JSZip) await loadScript("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");
+    const z = new window.JSZip(); const files = curFiles();
+    Object.keys(files).forEach(f => z.file(f, files[f]));
+    const blob = await z.generateAsync({ type:"blob" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = projects.current + ".zip"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    out.textContent = "✅ دانلود شد.";
+  }catch(err){ out.textContent = "❌ " + err.message; }
+};
+// انتشار پروژه به‌صورت یک سایت زنده در مخزن GitHub خودت: /apps/<پروژه>/ (با یک commit)
+$("bldPub").onclick = async () => {
+  const out = $("bldOut");
+  if(!(sync.repo && sync.token)){ out.textContent = "اول در ⚙ ← «همگام‌سازی حافظه» توکن GitHub را تنظیم کن (همان توکن برای انتشار هم کار می‌کند)."; return; }
+  const files = curFiles(); if(!Object.keys(files).length){ out.textContent = "پروژه خالی است."; return; }
+  out.textContent = "در حال انتشار…";
+  try{
+    const repo = await (await gh("")).json(); const br = repo.default_branch || "main";
+    const head = await (await gh("/git/ref/heads/" + br)).json();
+    const commit = await (await gh("/git/commits/" + head.object.sha)).json();
+    const tree = Object.keys(files).map(f => ({ path: "apps/" + projects.current + "/" + f, mode:"100644", type:"blob", content: files[f] }));
+    const tr = await gh("/git/trees", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
+    if(!tr.ok) throw new Error("ساختن درخت فایل‌ها نشد (HTTP " + tr.status + ")");
+    const nc = await gh("/git/commits", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ message:"AXIOM: publish " + projects.current, tree:(await tr.json()).sha, parents:[head.object.sha] }) });
+    if(!nc.ok) throw new Error("commit نشد (HTTP " + nc.status + ")");
+    const up = await gh("/git/refs/heads/" + br, { method:"PATCH", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ sha:(await nc.json()).sha }) });
+    if(!up.ok) throw new Error("به‌روزرسانی شاخه نشد (HTTP " + up.status + ")");
+    const host = /\.github\.io$/i.test(location.hostname) ? location.origin : "https://" + sync.repo.split("/")[1];
+    const url = host + "/apps/" + projects.current + "/";
+    out.innerHTML = '✅ منتشر شد. یکی دو دقیقه دیگر اینجا باز می‌شود: <a style="color:var(--cyan)" target="_blank" rel="noopener" href="' + escapeHtml(url) + '">' + escapeHtml(url) + "</a>";
+  }catch(err){ out.textContent = "❌ " + (err instanceof TypeError ? "اتصال به GitHub برقرار نشد" : err.message); }
+};
+
+/* --- فهرست اجزای قابل دانلود روی هر دستگاه --- */
+const COMPONENTS = [
+  { id:"piper", name:"🔊 صدای فارسی آفلاین (Piper)", why:"اکس روی هر دستگاهی فارسی حرف بزند", size:"۶۰ مگ",
+    has: async () => { try{ await getPiper(); return piperStored.includes(piperVoice()); }catch(e){ return false; } },
+    get: async st => { const m = await getPiper(); await m.download(piperVoice(), p => { if(p && p.total) st("٪" + faNum(Math.round(p.loaded*100/p.total))); }); piperStored = await m.stored(); store.set("piperOn", true); } },
+  { id:"vosk", name:"🎙 شنیدن فارسی آفلاین و بیدارباش «اکس» (Vosk)", why:"بدون گوگل و بدون هزینه بشنود", size:"۴۹ مگ",
+    has: async () => !!store.get("voskDownloaded", false),
+    get: async st => { await getVosk(st); store.set("vkOn", true); } },
+  { id:"math", name:"🧮 موتور ریاضی دقیق (Nerdamer)", why:"حل معادله، مشتق، انتگرال", size:"۱ مگ",
+    has: async () => !!store.get("comp.math", false), get: async () => { await getMath(); store.set("comp.math", true); } },
+  { id:"ocr", name:"📷 خواندن متن از عکس (Tesseract)", why:"عکس جزوه، معادله یا برگه را بخواند", size:"۱۵ مگ",
+    has: async () => !!store.get("comp.ocr", false), get: async st => { await getOCR(st); } },
+  { id:"pdf", name:"📄 خواندن PDF (pdf.js)", why:"جزوه و کتاب PDF را بخواند و خلاصه کند", size:"۲ مگ",
+    has: async () => !!store.get("comp.pdf", false), get: async () => { await getPDF(); } },
+  { id:"python", name:"🐍 پایتون داخل مرورگر (Pyodide)", why:"محاسبه‌های سنگین، داده و آمار", size:"۱۵ مگ",
+    has: async () => !!store.get("comp.python", false), get: async st => { await getPython(st); } },
+  { id:"llm", name:"🧠 مغز آفلاین برنامه‌نویس (Qwen2.5-Coder)", why:"بدون اینترنت و بدون هزینه فکر کند و برنامه بنویسد؛ فقط کامپیوتر با WebGPU", size:"۱ تا ۲ گیگ",
+    has: async () => !!store.get("comp.llm", false), get: async st => { await getLLM(st); } },
+  { id:"runno", name:"⚙️ اجرای C، C++، Ruby، PHP و SQL (Runno)", why:"برنامه‌های این زبان‌ها را واقعاً اجرا و تست کند؛ Chrome/Edge/Firefox", size:"۳۰ تا ۵۰ مگ",
+    has: async () => runnoReady() && !!store.get("comp.runno", false),
+    get: async () => {
+      if(!runnoReady()){ await enableRunno(); throw new Error("صفحه برای روشن‌شدن حالت ایزوله دوباره بارگذاری می‌شود…"); }
+      const R = await getRunno(); const r = await R.headlessRunCode("clang", "#include <stdio.h>\nint main(){printf(\"ok\");return 0;}");
+      if(!(r && r.resultType === "complete")) throw new Error("آزمایش C موفق نبود"); } },
+  { id:"adhan", name:"🕌 اوقات شرعی (adhan)", why:"محاسبهٔ دقیق اوقات شرعی هر شهر", size:"۵۰ کیلو",
+    has: async () => !!store.get("comp.adhan", false), get: async () => { await getAdhan(); } }
+];
+async function showComponents(onlyIfMissing){
+  const rows = [];
+  for(const c of COMPONENTS) rows.push({ c, ok: await c.has() });
+  if(onlyIfMissing && (rows.every(r => r.ok) || !store.get("compAuto", true))) return;
+  $("compAuto").checked = !!store.get("compAuto", true);
+  $("compList").innerHTML = rows.map(({c, ok}) => `<div class="comp" data-id="${c.id}"><div class="t">${c.name}<br><small>${c.why} · ${c.size}</small></div>
+    <span class="st">${ok ? "✅ دارد" : ""}</span>${ok ? "" : `<button class="icon-btn small" data-get="${c.id}">⬇ دانلود</button>`}</div>`).join("");
+  $("compList").querySelectorAll("[data-get]").forEach(b => b.onclick = () => getComponent(b.dataset.get));
+  $("comps").style.display = "flex";
+}
+async function getComponent(id){
+  const c = COMPONENTS.find(x => x.id === id); const row = $("compList").querySelector(`[data-id="${id}"]`);
+  const st = row.querySelector(".st"), btn = row.querySelector("[data-get]");
+  if(btn) btn.disabled = true; st.textContent = "در حال دانلود…";
+  try{ await c.get(m => { st.textContent = String(m).slice(0, 40); }); st.textContent = "✅ دارد"; if(btn) btn.remove(); }
+  catch(err){ st.textContent = "❌ " + err.message.slice(0, 60); if(btn) btn.disabled = false; }
+}
+$("compAll").onclick = async () => { for(const b of [...$("compList").querySelectorAll("[data-get]")]) if(b.dataset.get !== "runno") await getComponent(b.dataset.get); };
+$("compClose").onclick = () => { $("comps").style.display = "none"; };
+$("compAuto").onchange = e => store.set("compAuto", e.target.checked);
+$("compBtn").onclick = () => { if(LOCKED && !UNLOCKED){ askPasswordFor("start"); return; } showComponents(false); };
+
+/* --- پیوست: عکس (متن‌خوانی)، PDF، فایل متنی --- */
+let attachment = null;
+$("attach").onclick = () => { if(LOCKED && !UNLOCKED){ askPasswordFor("start"); return; } $("fileIn").click(); };
+$("fileIn").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if(!f) return;
+  setOrb("thinking");
+  try{
+    let text = "", kind = "";
+    if(/^image\//.test(f.type)){ setStatus("دارم متن عکس را می‌خوانم…"); text = await ocrImage(f); kind = "عکس"; }
+    else if(f.type === "application/pdf" || /\.pdf$/i.test(f.name)){ const r = await pdfText(f); text = r.text; kind = "PDF، " + faNum(r.pages) + " صفحه"; }
+    else { text = (await f.text()).slice(0, 40000); kind = "متن"; }
+    if(!text) throw new Error("متنی پیدا نشد");
+    attachment = { name: f.name, text };
+    $("chip").style.display = "block";
+    $("chip").textContent = "📎 " + f.name + " (" + kind + "، " + faNum(text.length) + " حرف) — حالا بپرس، مثلاً «خلاصه‌اش کن» یا «این معادله را حل کن». (برای حذف، روی همین بزن)";
+    setStatus("پیوست آماده است.");
+  }catch(err){ setStatus("پیوست خوانده نشد: " + err.message); }
+  finally{ setOrb(""); }
+};
+$("chip").onclick = () => { attachment = null; $("chip").style.display = "none"; };
+
+/* --- صدای فارسی آفلاین: Piper از طریق vits-web (github.com/diffusionstudio/vits-web) --- */
+let piperMod = null, piperStored = [];
+const piperVoice = () => store.get("piperVoice", "fa_IR-gyro-medium");
+async function getPiper(){
+  if(piperMod) return piperMod;
+  try{ piperMod = await import("https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm"); }
+  catch(e){ throw new Error("کتابخانهٔ صدا بارگذاری نشد (cdn.jsdelivr.net در دسترس نیست)"); }
+  try{ piperStored = await piperMod.stored(); }catch(e){ piperStored = []; }
+  return piperMod;
+}
+const piperReady = () => !!(store.get("piperOn", false) && piperStored.includes(piperVoice()));
+async function piperSpeak(text){
+  const m = await getPiper();
+  setOrb("speaking");
+  const wav = await m.predict({ text: text.slice(0, 700), voiceId: piperVoice() });
+  if(lastAudioUrl){ try{ URL.revokeObjectURL(lastAudioUrl); }catch(e){} }
+  const url = URL.createObjectURL(wav); lastAudioUrl = url;
+  currentAudio = player;
+  player.onplay = () => setOrb("speaking");
+  player.onended = player.onerror = () => { setOrb(""); hpResume(); voskResumeAfterSpeech(); };
+  player.src = url;
+  try{ await player.play(); }catch(err){ axiomSpeaking = false; setOrb(""); showPlayButton(url); setStatus("گوشی اجازهٔ پخش خودکار نداد؛ دکمهٔ «🔊 پخش صدا» را بزن."); }
+}
+
+/* --- شنیدن فارسی آفلاین و کلمهٔ بیدارباش «اکس»: Vosk (github.com/ccoreilly/vosk-browser) --- */
+const VOSK_JS = "https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js";
+const VOSK_MODEL = "https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-fa-0.4.tar.gz";
+let voskModel = null, voskLoading = null;
+let vk = null;   // { ctx, stream, node, rec, mode:"wake"|"command"|"once", cmdTimer }
+let axiomSpeaking = false;
+async function getVosk(onStatus){
+  if(voskModel) return voskModel;
+  if(voskLoading) return voskLoading;
+  voskLoading = (async () => {
+    if(!window.Vosk){ onStatus && onStatus("در حال بارگذاری کتابخانه…"); await loadScript(VOSK_JS, 60000); }
+    onStatus && onStatus("در حال دانلود و آماده‌سازی مدل فارسی (حدود ۴۹ مگ؛ بار اول چند دقیقه)…");
+    voskModel = await window.Vosk.createModel(VOSK_MODEL);
+    store.set("voskDownloaded", true);
+    return voskModel;
+  })();
+  try{ return await voskLoading; }catch(e){ voskLoading = null; throw e; }
+}
+const voskEnabled = () => !!store.get("vkOn", false);
+async function voskStart(mode){
+  if(vk){ vk.mode = mode; if(mode !== "wake") setListeningUI(true); return; }
+  const model = await getVosk(m => setStatus(m));
+  const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, channelCount:1 } });
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  const rec = new model.KaldiRecognizer(ctx.sampleRate);
+  const node = ctx.createScriptProcessor(4096, 1, 1);
+  node.onaudioprocess = ev => { if(axiomSpeaking) return; try{ rec.acceptWaveform(ev.inputBuffer); }catch(e){} };
+  const src = ctx.createMediaStreamSource(stream); src.connect(node); node.connect(ctx.destination);
+  vk = { ctx, stream, node, rec, mode, cmdTimer:null };
+  rec.on("partialresult", m => { if(vk && vk.mode !== "wake" && m.result && m.result.partial) $("input").value = m.result.partial; });
+  rec.on("result", m => voskOnText(((m.result && m.result.text) || "").trim()));
+  if(mode === "wake") setStatus("👂 گوش می‌دهم؛ هر وقت «اکس» گفتی بیدار می‌شوم.");
+  else setListeningUI(true);
+}
+function setListeningUI(on){
+  $("mic").classList.toggle("on", on);
+  if(on){ setOrb("listening"); setStatus(micLang === "fa-IR" ? "می‌شنوم…" : "Listening…"); }
+  else if(orb.classList.contains("listening")) setOrb("");
+}
+function voskStop(){
+  if(!vk) return;
+  clearTimeout(vk.cmdTimer);
+  try{ vk.node.disconnect(); }catch(e){}
+  try{ vk.stream.getTracks().forEach(t => t.stop()); }catch(e){}
+  try{ vk.ctx.close(); }catch(e){}
+  try{ vk.rec.remove && vk.rec.remove(); }catch(e){}
+  vk = null; setListeningUI(false);
+}
+function voskBackToIdle(){
+  if(!vk) return;
+  clearTimeout(vk.cmdTimer);
+  setListeningUI(false);
+  if(store.get("vkWake", false)){ vk.mode = "wake"; setStatus("👂 گوش می‌دهم؛ هر وقت «اکس» گفتی بیدار می‌شوم."); }
+  else voskStop();
+}
+function voskOnText(t){
+  if(!vk || !t) return;
+  if(vk.mode === "wake"){
+    const m = /(?:^|\s)(?:اکس|اکسیوم)(?:\s+|$)([\s\S]*)$/.exec(t);
+    if(!m) return;
+    const rest = m[1].trim();
+    if(rest.split(/\s+/).filter(Boolean).length >= 2){ handle("اکس " + rest); return; }
+    vk.mode = "command"; setListeningUI(true);
+    speak("بله؟", true);
+    vk.cmdTimer = setTimeout(voskBackToIdle, 9000);
+    return;
+  }
+  // حالت دستور یا یک‌باره
+  $("input").value = "";
+  voskBackToIdle();
+  handle(t);
+}
+function voskResumeAfterSpeech(){ axiomSpeaking = false; }
+async function setWake(on){
+  store.set("vkWake", !!on);
+  if(on){
+    try{ await voskStart("wake"); }catch(err){ setStatus("بیدارباش روشن نشد: " + err.message); }
+  }else if(vk && vk.mode === "wake") voskStop();
+}
+
 function speak(text, fa){
   if(!speakOn) return;
+  if(fa && piperReady() && !(speech.forceTts && speechReady() && (speech.tts || "").trim())){
+    axiomSpeaking = true;
+    piperSpeak(plainForSpeech(text)).catch(err => { axiomSpeaking = false; setStatus("صدای آفلاین کار نکرد: " + err.message); });
+    return;
+  }
   const v = ("speechSynthesis" in window) ? pickVoice(fa) : null;
-  if(speechReady() && (speech.forceTts || !v)){
+  if(speechReady() && (speech.tts || "").trim() && (speech.forceTts || !v)){
     cloudSpeak(plainForSpeech(text)).catch(err => {
       setStatus("صدای ابری کار نکرد.");
       if(!ttsErrShown){ ttsErrShown = true; addMsg("bot", "گفتن با سرویس صدای ابری کار نکرد: " + err.message + "\nاحتمالاً این سرویس «مدل گفتن» را ندارد یا اسمش فرق دارد. از ⚙ ← «سرویس صدای ابری» دکمهٔ «آزمایش صدا» را بزن.", "خطای صدا", true); }
@@ -570,7 +1754,8 @@ function speak(text, fa){
     const u = new SpeechSynthesisUtterance(plainForSpeech(text));
     u.voice = v; u.lang = v.lang; u.rate = voicePrefs.rate || 1; u.pitch = voicePrefs.pitch || 1;
     u.onstart = () => setOrb("speaking");
-    u.onend = u.onerror = () => setOrb("");
+    u.onstart = () => { setOrb("speaking"); axiomSpeaking = true; };
+    u.onend = u.onerror = () => { setOrb(""); hpResume(); axiomSpeaking = false; };
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -623,7 +1808,7 @@ async function toggleRecorder(){
     $("mic").classList.remove("on"); setOrb("thinking"); setStatus("دارم صدایت را می‌فهمم…");
     try{
       const blob = new Blob(chunks, { type: mediaRec.mimeType || "audio/webm" });
-      if(blob.size < 1500){ setStatus("صدایی ضبط نشد."); setOrb(""); return; }
+      if(blob.size < 1500){ setStatus("صدایی ضبط نشد."); setOrb(""); hpResume(); return; }
       const txt = await cloudTranscribe(blob);
       setOrb("");
       if(!txt){ setStatus("صدایی نشنیدم."); return; }
@@ -632,10 +1817,40 @@ async function toggleRecorder(){
   };
   mediaRec.start();
   recTimer = setTimeout(() => { if(mediaRec && mediaRec.state === "recording") mediaRec.stop(); }, 30000);
+  autoStopOnSilence(stream, mediaRec);
+}
+// تشخیص پایان حرف: وقتی حرفت تمام شد، ضبط خودش متوقف می‌شود
+function autoStopOnSilence(stream, recorder){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return;
+  let ctx;
+  try{ ctx = new AC(); }catch(e){ return; }
+  const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();
+  an.fftSize = 1024; src.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const t0 = Date.now(); let floor = 0, nFloor = 0, spoke = false, lastLoud = 0;
+  const iv = setInterval(() => {
+    if(!recorder || recorder.state !== "recording"){ clearInterval(iv); try{ ctx.close(); }catch(e){} return; }
+    an.getFloatTimeDomainData(buf);
+    let sum = 0; for(let i = 0; i < buf.length; i++) sum += buf[i]*buf[i];
+    const rms = Math.sqrt(sum / buf.length), now = Date.now();
+    if(now - t0 < 400){ floor += rms; nFloor++; return; }
+    const base = nFloor ? floor / nFloor : 0.01;
+    if(rms > Math.max(base * 2.5, 0.015)){ spoke = true; lastLoud = now; }
+    if(spoke && now - lastLoud > 1400) recorder.stop();
+    else if(!spoke && now - t0 > 7000) recorder.stop();
+  }, 100);
 }
 
 function toggleMic(){
   if(mediaRec && mediaRec.state === "recording"){ mediaRec.stop(); return; }
+  if(micLang === "fa-IR" && voskEnabled()){
+    if(vk && vk.mode !== "wake"){ voskBackToIdle(); return; }
+    try{ speechSynthesis.cancel(); }catch(e){}
+    voskStart(vk ? "command" : "once").then(() => { if(vk && vk.mode !== "wake"){ clearTimeout(vk.cmdTimer); vk.cmdTimer = setTimeout(voskBackToIdle, 15000); } })
+      .catch(err => setStatus("شنیدن آفلاین کار نکرد: " + err.message));
+    return;
+  }
   if(!SR || speech.forceStt || store.get("forceSttDevice", false)){ toggleRecorder(); return; }
   if(listening){ rec && rec.stop(); return; }
   try{ speechSynthesis.cancel(); }catch(e){}
@@ -670,12 +1885,13 @@ function renderBrains(){
     d.innerHTML = `
       <div class="row"><label>نام</label><input type="text" class="name" data-k="name" value="${escapeHtml(b.name)}"></div>
       <div class="row"><label>آدرس پایه</label><input type="text" data-k="base" placeholder="https://.../v1" value="${escapeHtml(b.base)}"></div>
-      <div class="row"><label>کلید API</label><input type="password" data-k="key" placeholder="sk-..." value="${escapeHtml(b.key)}"></div>
+      <div class="row"><label>کلید API</label><input type="password" data-k="key" placeholder="${(LOCKED && b.key) ? MASK : "sk-..."}" value="${escapeHtml(shown(b.key))}"></div>
       <div class="row"><label>نام مدل</label><input type="text" data-k="model" list="models-${i}" placeholder="دکمهٔ «لیست مدل‌ها» را بزن" value="${escapeHtml(b.model)}">
         <button class="icon-btn small" data-act="models">لیست مدل‌ها</button><datalist id="models-${i}"></datalist></div>
       <div class="hint" data-models></div>
       <div class="row">
         <label class="toggle" style="width:auto;margin:0"><input type="checkbox" data-k="on" ${b.on ? "checked" : ""}> فعال</label>
+        <label class="toggle" style="width:auto;margin:0" title="در حالت برنامه‌نویس اول این مغز استفاده شود"><input type="checkbox" data-k="coder" ${b.coder ? "checked" : ""}> برنامه‌نویس</label>
         <span style="flex:1"></span>
         <button class="icon-btn small" data-act="test">آزمایش</button>
         <button class="icon-btn small" data-act="up" ${i === 0 ? "disabled" : ""}>▲</button>
@@ -685,7 +1901,7 @@ function renderBrains(){
       <div class="hint" data-out></div>`;
     d.querySelectorAll("input").forEach(inp => {
       inp.addEventListener("input", () => {
-        const k = inp.dataset.k; b[k] = inp.type === "checkbox" ? inp.checked : inp.value; persist();
+        const k = inp.dataset.k; if(k === "key" && LOCKED && !inp.value) return; b[k] = inp.type === "checkbox" ? inp.checked : inp.value; persist();
       });
     });
     d.querySelectorAll("button[data-act]").forEach(btn => btn.addEventListener("click", async () => {
@@ -720,7 +1936,7 @@ function renderBrains(){
       else if(a === "test"){
         const out = d.querySelector("[data-out]"); out.textContent = "در حال آزمایش…";
         try{
-          const ans = await askBrain(b, [{role:"user", content:"فقط بنویس: سلام، آماده‌ام."}]);
+          const ans = (await askBrain(b, [{role:"user", content:"فقط بنویس: سلام، آماده‌ام."}])).content;
           out.textContent = "✅ کار می‌کند: " + ans.slice(0, 80);
         }catch(err){ out.textContent = "❌ " + err.message; }
         return;
@@ -729,16 +1945,20 @@ function renderBrains(){
     }));
     box.appendChild(d);
   });
-  $("memCount").textContent = "(" + faNum(store.get("memory", []).length) + " مورد ذخیره شده)";
+  secureGet("memory", []).then(m => { $("memCount").textContent = "(" + faNum(m.length) + " مورد ذخیره شده)"; });
+  renderFacts();
 }
 
+const MASK = "•••••• ذخیره شده (برای عوض کردن، کلید جدید بنویس)";
+const shown = v => (LOCKED && v) ? "" : (v || "");
+function maskInput(id, v){ const el = $(id); el.value = shown(v); if(LOCKED && v) el.placeholder = MASK; }
 function renderSpeech(){
-  $("spBase").value = speech.base; $("spKey").value = speech.key; $("spStt").value = speech.stt;
+  $("spBase").value = speech.base; maskInput("spKey", speech.key); $("spStt").value = speech.stt;
   $("spTts").value = speech.tts; $("spVoice").value = speech.voice;
   $("spForceStt").checked = !!speech.forceStt; $("spForceTts").checked = !!speech.forceTts;
 }
 [["spBase","base"],["spKey","key"],["spStt","stt"],["spTts","tts"],["spVoice","voice"]].forEach(([id,k]) => {
-  $(id).addEventListener("input", e => { speech[k] = e.target.value; persist(); });
+  $(id).addEventListener("input", e => { if(k === "key" && LOCKED && !e.target.value) return; speech[k] = e.target.value; persist(); });
 });
 $("spForceStt").onchange = e => { speech.forceStt = e.target.checked; persist(); };
 $("spForceTts").onchange = e => { speech.forceTts = e.target.checked; persist(); };
@@ -766,6 +1986,99 @@ async function listSpeechModels(field, re, label){
     });
   }catch(err){ out.textContent = "❌ لیست گرفته نشد: " + (err instanceof TypeError ? "اتصال یا CORS" : err.message); }
 }
+$("llmSize").onchange = e => { store.set("llmSize", e.target.value); llmEngine = null; llmLoading = null; };
+$("llmOn").onchange = e => store.set("localOn", e.target.checked);
+$("llmFirst").onchange = e => store.set("localFirst", e.target.checked);
+$("llmDl").onclick = async () => {
+  const out = $("llmOut"); out.textContent = "در حال بررسی دستگاه…";
+  try{ await getLLM(m => out.textContent = String(m)); store.set("localOn", true); $("llmOn").checked = true; out.textContent = "✅ مغز آفلاین آماده است: " + store.get("comp.llm"); }
+  catch(err){ out.textContent = "❌ " + err.message; }
+};
+async function enableRunno(){
+  try{ const r = await fetch("coi-serviceworker.js", { method:"HEAD", cache:"no-store" }); if(!r.ok) throw 0; }
+  catch(e){ throw new Error("فایل coi-serviceworker.js روی سایت نیست. آن را کنار index.html در GitHub آپلود کن."); }
+  store.set("runnoOn", true);
+  setTimeout(() => location.reload(), 400);
+}
+$("runnoOn").onchange = async e => {
+  const out = $("runnoOut");
+  if(e.target.checked){
+    try{ out.textContent = "در حال روشن کردن… (صفحه دوباره بارگذاری می‌شود و رمز را دوباره می‌خواهد)"; await enableRunno(); }
+    catch(err){ out.textContent = "❌ " + err.message; e.target.checked = false; }
+  }else{ store.set("runnoOn", false); out.textContent = "خاموش شد؛ صفحه دوباره بارگذاری می‌شود…"; setTimeout(() => location.reload(), 400); }
+};
+function renderOffline(){
+  $("runnoOn").checked = !!store.get("runnoOn", false);
+  if(store.get("runnoOn", false)) $("runnoOut").textContent = runnoReady() ? "✅ حالت ایزوله فعال است؛ C، C++، Ruby، PHP و SQL قابل اجرا هستند." : "⏳ روشن است ولی هنوز فعال نشده (صفحه را یک بار دیگر رفرش کن). روی Safari پشتیبانی نمی‌شود.";
+  $("llmSize").value = store.get("llmSize", "3b"); $("llmOn").checked = !!store.get("localOn", true); $("llmFirst").checked = !!store.get("localFirst", false);
+  $("ppVoice").value = piperVoice(); $("ppOn").checked = !!store.get("piperOn", false);
+  $("vkOn").checked = voskEnabled(); $("vkWake").checked = !!store.get("vkWake", false);
+  if(store.get("voskDownloaded", false) && !$("vkOut").textContent) $("vkOut").textContent = "قبلاً یک بار دانلود شده (مرورگر نگهش می‌دارد).";
+  getPiper().then(() => { if(piperStored.includes(piperVoice())) $("ppOut").textContent = "✅ صدای انتخاب‌شده روی این دستگاه ذخیره است."; }).catch(() => {});
+}
+$("ppVoice").onchange = e => { store.set("piperVoice", e.target.value); renderOffline(); };
+$("ppOn").onchange = e => store.set("piperOn", e.target.checked);
+$("ppDl").onclick = async () => {
+  const out = $("ppOut"); out.textContent = "در حال بارگذاری کتابخانه…";
+  try{
+    const m = await getPiper();
+    await m.download(piperVoice(), p => { if(p && p.total) out.textContent = "در حال دانلود صدا: " + faNum(Math.round(p.loaded * 100 / p.total)) + "٪"; });
+    piperStored = await m.stored();
+    store.set("piperOn", true); $("ppOn").checked = true;
+    out.textContent = "✅ صدای فارسی آفلاین آماده است. «▶ امتحان» را بزن.";
+  }catch(err){ out.textContent = "❌ " + err.message + " (اگر huggingface.co از اینترنت تو باز نمی‌شود، این بخش کار نمی‌کند.)"; }
+};
+$("ppTry").onclick = async () => {
+  const out = $("ppOut"); out.textContent = "در حال ساختن صدا…";
+  try{ await piperSpeak("سلام، من اکس هستم. چطور می‌تونم کمکت کنم؟"); out.textContent = "✅ اگر صدا را شنیدی، همه‌چیز درست است."; }
+  catch(err){ out.textContent = "❌ " + err.message; }
+};
+$("vkDl").onclick = async () => {
+  const out = $("vkOut");
+  try{ await getVosk(m => out.textContent = m); store.set("vkOn", true); $("vkOn").checked = true; out.textContent = "✅ شنیدن فارسی آفلاین آماده است. 🎙 را بزن و فارسی حرف بزن."; }
+  catch(err){ out.textContent = "❌ " + err.message; }
+};
+$("vkOn").onchange = e => { store.set("vkOn", e.target.checked); if(!e.target.checked){ store.set("vkWake", false); $("vkWake").checked = false; voskStop(); } };
+$("vkWake").onchange = async e => {
+  if(e.target.checked && !voskEnabled()){ store.set("vkOn", true); $("vkOn").checked = true; }
+  $("vkOut").textContent = e.target.checked ? "در حال روشن کردن بیدارباش…" : "";
+  await setWake(e.target.checked);
+  if(e.target.checked) $("vkOut").textContent = vk ? "✅ بیدارباش روشن است. بگو «اکس، ساعت چنده؟»" : $("vkOut").textContent;
+};
+// اگر بیدارباش روشن بوده، با اولین لمس صفحه دوباره فعال شود (مرورگرها بدون لمس اجازهٔ میکروفون پیوسته نمی‌دهند)
+document.addEventListener("pointerdown", () => { if(store.get("vkWake", false) && voskEnabled() && !vk) setWake(true); }, { passive:true });
+function renderDeep(){ $("dpBase").value = deep.base; maskInput("dpKey", deep.key); $("dpModel").value = deep.model; $("dpOn").checked = !!deep.on; }
+[["dpBase","base"],["dpKey","key"],["dpModel","model"]].forEach(([id,k]) => $(id).addEventListener("input", e => { if(k === "key" && LOCKED && !e.target.value) return; deep[k] = e.target.value.trim(); persist(); }));
+$("dpOn").onchange = e => { deep.on = e.target.checked; persist(); };
+$("dpCopy").onclick = () => { const b = brains.find(x => x.base && x.key); if(b){ deep.base = b.base; deep.key = b.key; if(!deep.model) deep.model = "perplexity/sonar"; persist(); renderDeep(); } };
+$("srTest").onclick = async () => {
+  const out = $("srOut"); out.textContent = "در حال آزمایش همهٔ منبع‌ها…";
+  searchHealth = {};
+  const res = await metaSearch("Albert Einstein");
+  let pageOk = "";
+  try{ const t = await readPage("https://en.wikipedia.org/wiki/Albert_Einstein"); pageOk = t.length > 200 ? "✅" : "❌ خالی"; }catch(e){ pageOk = "❌ " + (e instanceof TypeError ? "در دسترس نیست" : e.message); }
+  out.innerHTML = Object.entries(searchHealth).map(([n, st]) => escapeHtml(n) + ": " + escapeHtml(st)).join("<br>") +
+    "<br>خواندن کامل صفحه‌ها (Jina Reader): " + escapeHtml(pageOk) + "<br><b>" + faNum(res.length) + " نتیجه</b> از منبع‌های در دسترس.";
+};
+function guessRepo(){ const h = location.hostname; return /\.github\.io$/i.test(h) ? h.split(".")[0] + "/" + h : ""; }
+function renderSync(){ $("syRepo").value = sync.repo || guessRepo(); maskInput("syToken", sync.token); $("hpOn").checked = !!store.get("hpOn", false); }
+$("syRepo").addEventListener("input", e => { sync.repo = e.target.value.trim(); persist(); });
+$("syToken").addEventListener("input", e => { if(LOCKED && !e.target.value) return; sync.token = e.target.value.trim(); persist(); });
+$("syTest").onclick = async () => {
+  const out = $("syOut");
+  if(!sync.repo) sync.repo = $("syRepo").value.trim();
+  if(!sync.repo || !sync.token){ out.textContent = "❌ مخزن و توکن را وارد کن."; return; }
+  out.textContent = "در حال آزمایش…";
+  try{
+    const r = await gh("");
+    if(!r.ok) throw new Error(r.status === 401 ? "توکن نامعتبر است" : r.status === 404 ? "مخزن پیدا نشد یا توکن به آن دسترسی ندارد" : "HTTP " + r.status);
+    const j = await r.json();
+    if(!(j.permissions && j.permissions.push)) throw new Error("توکن اجازهٔ نوشتن ندارد (Contents: Read and write)");
+    await ensureBranch();
+    out.textContent = "✅ اتصال درست است. حالا فایل تنظیمات را بساز و آپلود کن؛ از آن به بعد حافظه خودکار بین دستگاه‌ها همگام می‌شود.";
+  }catch(err){ out.textContent = "❌ " + (err instanceof TypeError ? "اتصال به GitHub برقرار نشد" : err.message); }
+};
+$("hpOn").onchange = e => setHeadphone(e.target.checked);
 $("spListStt").onclick = () => listSpeechModels("stt", /whisper|transcri|stt|asr|speech-to-text/i, "شنیدن");
 $("spListTts").onclick = () => listSpeechModels("tts", /tts|speech|audio|voice|sound/i, "گفتن");
 
@@ -777,17 +2090,28 @@ $("spTest").onclick = async () => {
   catch(err){ out.textContent = "❌ گفتن کار نکرد: " + err.message; }
 };
 
-$("gear").onclick = () => { if(LOCKED && !UNLOCKED){ showUnlock(); return; } renderSpeech(); renderBrains(); voiceInfo(); $("speakOn").checked = speakOn; $("settings").classList.add("open"); };
+function openSettings(){ renderOffline(); renderDeep(); renderSync(); renderSpeech(); renderBrains(); voiceInfo(); renderSecurity(); $("speakOn").checked = speakOn; $("settings").classList.add("open"); }
+$("gear").onclick = () => {
+  if(LOCKED && !UNLOCKED){ askPasswordFor("start"); return; }
+  if(LOCKED && Date.now() - lastAuth > 120000){ askPasswordFor("settings"); return; }
+  openSettings();
+};
 $("closeSet").onclick = () => $("settings").classList.remove("open");
 $("settings").onclick = e => { if(e.target.id === "settings") $("settings").classList.remove("open"); };
 $("addBrain").onclick = () => { brains.push({ name:"مغز جدید", base:"", key:"", model:"", on:true }); persist(); renderBrains(); };
 $("speakOn").onchange = e => { speakOn = e.target.checked; store.set("speakOn", speakOn); if(!speakOn) try{ speechSynthesis.cancel(); }catch(x){} };
-$("exportMem").onclick = () => {
-  const blob = new Blob([JSON.stringify(store.get("memory", []), null, 1)], {type:"application/json"});
+function renderFacts(){
+  const box = $("factsBox");
+  if(!facts.length){ box.innerHTML = '<p class="hint">هنوز چیزی نیست.</p>'; return; }
+  box.innerHTML = facts.map((f, i) => `<div class="row" style="display:flex;gap:6px;align-items:center;margin:4px 0"><span style="flex:1;font-size:13.5px">• ${escapeHtml(f.text)}</span><button class="icon-btn small" data-fdel="${i}">حذف</button></div>`).join("");
+  box.querySelectorAll("[data-fdel]").forEach(b => b.onclick = () => { const f = facts[+b.dataset.fdel]; if(f) factOp({ type:"del", texts:[f.text] }); renderFacts(); });
+}
+$("exportMem").onclick = async () => {
+  const blob = new Blob([JSON.stringify(await secureGet("memory", []), null, 1)], {type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "axiom-memory.json"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
-$("clearMem").onclick = () => { if(confirm("حافظهٔ یادگیری پاک شود؟")){ store.set("memory", []); renderBrains(); } };
+$("clearMem").onclick = async () => { if(confirm("دفتر یادگیری پاک شود؟")){ await secureSet("memory", []); renderBrains(); } };
 $("clearChat").onclick = () => { clearChat(); $("settings").classList.remove("open"); };
 
 function syncLangBtn(){ $("langBtn").textContent = micLang === "fa-IR" ? "FA" : "EN"; }
@@ -797,6 +2121,8 @@ syncLangBtn();
 $("send").onclick = () => handle($("input").value);
 $("input").addEventListener("keydown", e => { if(e.key === "Enter") handle($("input").value); });
 $("mic").onclick = toggleMic;
+$("hpBtn").onclick = () => setHeadphone(!hpActive);
+$("hpBtn").classList.toggle("active", !!store.get("hpOn", false));
 orb.onclick = toggleMic;
 
 /* ============ قفل: رمزگذاری تنظیمات داخل فایل ============ */
@@ -829,10 +2155,14 @@ $("sealBtn").onclick = async () => {
   if(!(window.crypto && crypto.subtle)){ out.textContent = "❌ این مرورگر رمزگذاری را پشتیبانی نمی‌کند."; return; }
   out.textContent = "در حال ساختن…";
   try{
-    const sealed = await seal({ brains, speech:{ ...speech, forceStt:false } }, p1);
+    const sealed = await seal({ brains, speech:{ ...speech, forceStt:false }, facts, sync, deep }, p1);
     const blob = new Blob([JSON.stringify(sealed)], {type:"application/json"});
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "axiom-config.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    if(LOCKED && p1 !== sessionPass){
+      const log_ = await secureGet("memory", []);
+      await openLocalVault(p1); await saveFacts(); await secureSet("memory", log_);
+    }
     sessionPass = p1;
     out.textContent = "✅ فایل axiom-config.json دانلود شد. آن را کنار index.html در GitHub آپلود کن (اگر قبلی هست، جایگزینش کن).";
   }catch(err){ out.textContent = "❌ " + err.message; }
@@ -841,19 +2171,47 @@ $("sealBtn").onclick = async () => {
 function showUnlock(){ $("unlock").style.display = "flex"; setTimeout(() => $("unlockPass").focus(), 50); }
 async function tryUnlock(){
   const out = $("unlockOut"); out.textContent = "در حال باز کردن…";
+  if(unlockMode === "settings"){
+    const ok = $("unlockPass").value === sessionPass;
+    $("unlockPass").value = "";
+    if(!ok){ out.textContent = "❌ رمز اشتباه است."; return; }
+    lastAuth = Date.now(); $("unlock").style.display = "none"; openSettings(); return;
+  }
   try{
     const pass = $("unlockPass").value;
     const data = await unseal(CONFIG, pass);
     brains = data.brains || [];
     if(data.speech){ speech = { ...speech, ...data.speech }; }
     UNLOCKED = true; sessionPass = pass; $("unlockPass").value = "";
-    $("unlock").style.display = "none";
-    addMsg("bot", "قفل باز شد. مغزها وصل‌اند. (با بستن یا رفرش صفحه دوباره رمز می‌خواهم.)", "اکس");
+    await openLocalVault(pass);
+    facts = [];
+    mergeFacts(data.facts);
+    mergeFacts(await secureGet("facts", []));
+    mergeFacts(store.get("facts", []));
+    const plainLog = store.get("memory", null);
+    if(plainLog){ const enc = await secureGet("memory", []); await secureSet("memory", enc.concat(plainLog).slice(-1000)); }
+    try{ localStorage.removeItem("jarvis.facts"); localStorage.removeItem("jarvis.memory"); }catch(e){}
+    await saveFacts();
+    if(data.sync){ sync = { repo:data.sync.repo || "", token:data.sync.token || "" }; }
+    if(data.deep){ deep = { ...deep, ...data.deep }; }
+    if(syncReady()){ runSync(true); }
+    $("unlock").style.display = "none"; lastAuth = Date.now(); lastActivity = Date.now();
+    addMsg("bot", "قفل باز شد. مغزها وصل‌اند. (با بستن یا رفرش صفحه، یا بعد از مدتی بی‌کاری، دوباره رمز می‌خواهم.)", "اکس");
+    showComponents(true);
+    loadReminders(); loadProjects();
   }catch(err){ out.textContent = "❌ رمز اشتباه است."; }
 }
 $("unlockBtn").onclick = tryUnlock;
 $("unlockPass").addEventListener("keydown", e => { if(e.key === "Enter") tryUnlock(); });
-$("unlockSkip").onclick = () => { $("unlock").style.display = "none"; };
+let unlockMode = "start", lastAuth = 0;
+function askPasswordFor(mode){
+  unlockMode = mode;
+  $("unlockTitle").textContent = mode === "settings" ? "🔒 تأیید رمز برای تنظیمات" : "🔒 رمز AXIOM";
+  $("unlockHint").textContent = mode === "settings" ? "مغزها و کلیدها فقط برای صاحب اکس است." : "برای امنیت، هر بار که صفحه باز یا رفرش می‌شود رمز لازم است.";
+  $("unlockOut").textContent = ""; showUnlock();
+}
+// بستن پنجرهٔ تأیید تنظیمات (پنجرهٔ ورود اصلی بسته نمی‌شود)
+$("unlock").addEventListener("click", e => { if(e.target.id === "unlock" && unlockMode === "settings") $("unlock").style.display = "none"; });
 
 async function boot(){
   let cfg = null;
@@ -864,14 +2222,32 @@ async function boot(){
   if(cfg){
     LOCKED = true; CONFIG = cfg;
     // کلیدهای قدیمی که روی دستگاه مانده‌اند پاک می‌شوند
-    try{ localStorage.removeItem("jarvis.brains"); localStorage.removeItem("jarvis.speech"); }catch(e){}
-    brains = []; speech = { base:"", key:"", stt:"whisper-1", tts:"tts-1", voice:"alloy", forceStt:false, forceTts:false };
+    try{ localStorage.removeItem("jarvis.brains"); localStorage.removeItem("jarvis.speech"); localStorage.removeItem("jarvis.deep"); }catch(e){}
+    deep = { base:"", key:"", model:"", on:false };
+    brains = []; speech = { base:"", key:"", stt:"whisper-1", tts:"", voice:"", forceStt:false, forceTts:false };
     showUnlock();
-  }else if(!brains.some(b => b.base && b.key && b.model)){
+  }else{
+    facts = store.get("facts", []);
+    loadReminders(); loadProjects();
+  }
+  if(!LOCKED && !brains.some(b => b.base && b.key && b.model)){
     addMsg("bot", "سلام! من AXIOM هستم؛ می‌تونی «اکس» صدام کنی. رفلکس‌هایم از همین حالا کار می‌کنند (ساعت، تاریخ، تایمر، حساب). برای فکرکردن جدی، از دکمهٔ ⚙ یک مغز به من وصل کن.", "اکس");
   }
 }
+let lastActivity = Date.now();
+["pointerdown","keydown","touchstart"].forEach(ev => document.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive:true }));
+function lockNow(){ try{ voskStop(); }catch(e){} location.reload(); }
+setInterval(() => {
+  const min = +store.get("idleMin", 15);
+  if(!LOCKED || !UNLOCKED || !min) return;
+  if(vk && vk.mode === "wake") return;   // در حالت بیدارباش، اکس عمداً بیدار می‌ماند
+  if(Date.now() - lastActivity > min * 60000) lockNow();
+}, 20000);
+function renderSecurity(){ $("idleSel").value = String(store.get("idleMin", 15)); }
+$("idleSel").onchange = e => store.set("idleMin", +e.target.value);
+$("lockNow").onclick = () => { if(LOCKED) lockNow(); else $("sealOut").textContent = "قفل فقط وقتی کار می‌کند که فایل تنظیمات روی سایت باشد."; };
 boot();
+if(store.get("piperOn", false)) getPiper().catch(() => {});
 </script>
 </body>
 </html>
