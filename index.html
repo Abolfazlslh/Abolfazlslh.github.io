@@ -68,6 +68,7 @@ window.coi = {
   #mic{background:#0f2233;color:var(--cyan)}
   #mic.on{background:var(--red);color:#fff}
   #send{background:var(--cyan2);color:#fff}
+  #send.stop{background:#c0392b}
 
   #settings{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:10}
   #settings.open{display:flex}
@@ -88,7 +89,7 @@ window.coi = {
 </head>
 <body>
 <header>
-  <div style="display:flex;gap:6px"><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div>
+  <div style="display:flex;gap:6px"><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده">👂</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)">👤</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div>
   <div class="brand">A.X.I.O.M</div>
   <button class="icon-btn" id="gear" title="تنظیمات">⚙</button>
 </header>
@@ -141,7 +142,7 @@ window.coi = {
     <p class="hint">این دو، مدل‌های متن‌باز را <b>یک بار</b> روی همین دستگاه دانلود می‌کنند و بعد بدون اینترنت و بدون هزینه کار می‌کنند. روی گوشی و فایرفاکس هم.</p>
     <div class="brain">
       <div class="row"><b style="font-size:13.5px">🔊 صدای فارسی (Piper)</b><span style="flex:1"></span>
-        <select id="ppVoice" class="vsel" style="max-width:130px"><option value="fa_IR-gyro-medium">صدای gyro</option><option value="fa_IR-amir-medium">صدای امیر</option></select></div>
+        <select id="ppVoice" class="vsel" style="max-width:150px"><option value="fa_IR-amir-medium">امیر</option><option value="fa_IR-ganji-medium">گنجی</option><option value="fa_IR-ganji_adabi-medium">گنجی (ادبی)</option><option value="fa_IR-reza_ibrahim-medium">رضا ابراهیم</option><option value="fa_IR-magnoliasis-medium">مگنولیا</option><option value="fa_IR-gyro-medium">gyro</option></select></div>
       <div class="row"><button class="icon-btn small" id="ppDl">دانلود (حدود ۶۰ مگ)</button><button class="icon-btn small" id="ppTry">▶ امتحان</button>
         <label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="ppOn"> استفاده برای جواب‌های فارسی</label></div>
       <div class="hint" id="ppOut"></div>
@@ -151,6 +152,7 @@ window.coi = {
       <div class="row"><button class="icon-btn small" id="vkDl">دانلود (حدود ۴۹ مگ)</button>
         <label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="vkOn"> استفاده برای میکروفون</label></div>
       <label class="toggle"><input type="checkbox" id="vkWake"> همیشه گوش بده؛ با گفتن «اکس» بیدار شو (صفحه باید باز باشد)</label>
+      <div class="hint">همان دکمهٔ 👂 بالای صفحه است. اگر Vosk دانلود نشده باشد، روی Chrome و Edge با تشخیص گفتار خود مرورگر کار می‌کند (اینترنت لازم است).</div>
       <div class="hint" id="vkOut"></div>
     </div>
 
@@ -266,6 +268,24 @@ window.coi = {
   </div>
 </div>
 
+<div id="face" style="position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:15">
+  <div class="sheet">
+    <h2>👤 تشخیص چهره</h2>
+    <p class="hint">همه‌چیز روی همین دستگاه انجام می‌شود. عکس، تصویر وبکم و چهره‌های ثبت‌شده به هیچ سروری فرستاده نمی‌شوند و چهره‌ها رمزگذاری‌شده فقط روی همین دستگاه می‌مانند. سن، جنسیت و حالت چهره تخمینی‌اند.</p>
+    <canvas id="faceCv" style="width:100%;border-radius:12px;background:#0b1220;display:block;min-height:120px"></canvas>
+    <video id="faceVid" autoplay muted playsinline style="display:none"></video>
+    <div class="row" style="margin-top:8px"><button class="icon-btn small" id="faceCam">🎥 روشن کردن وبکم</button><button class="icon-btn small" id="facePhoto">🖼 انتخاب عکس</button><input type="file" id="faceFile" accept="image/*" style="display:none"></div>
+    <div class="hint" id="faceOut">یک عکس انتخاب کن یا وبکم را روشن کن.</div>
+    <div class="brain">
+      <div class="row"><b style="font-size:13.5px">➕ ثبت چهره</b></div>
+      <div class="row"><input id="faceName" placeholder="اسم این شخص (مثلاً ابوالفضل)" style="flex:1"><button class="icon-btn small" id="faceAdd">ثبت</button></div>
+      <div class="hint">وقتی فقط یک چهره در تصویر است، اسمش را بنویس و «ثبت» را بزن. هرچه چند عکس مختلف از یک نفر ثبت کنی، دقیق‌تر می‌شناسد. فقط چهرهٔ کسانی را ثبت کن که راضی‌اند.</div>
+      <div id="facePeople"></div>
+    </div>
+    <div class="actions"><button class="icon-btn" id="faceAsk">💬 دربارهٔ این تصویر از اکس بپرس</button><span style="flex:1"></span><button class="icon-btn" id="faceClose">بستن</button></div>
+  </div>
+</div>
+
 <div id="unlock" style="position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20">
   <div class="sheet" style="width:min(380px,92%)">
     <h2 id="unlockTitle">🔒 رمز AXIOM</h2>
@@ -301,6 +321,7 @@ You are a calm, witty and highly capable personal assistant, in the spirit of JA
 - For math or equations: use the math tool for the exact result, then explain brief steps in plain text, no LaTeX.
 - Other tools: weather, prayer_times (default city Tehran if the user doesn't say), set_reminder, run_python (heavy calculation/statistics/data), convert_currency. Use them instead of guessing.
 - If the user's message contains an attachment's extracted text (from a photo via OCR, a PDF or a file), work from that text; OCR text may contain recognition errors, fix obvious ones.
+- A "[تحلیل چهره روی دستگاه]" section is on-device face analysis: names come only from faces the user registered; "ناشناس" means not registered — never guess who an unknown person is. Age, gender and expression are rough estimates; say so if relevant.
 - If you are not sure about a fact, say so instead of guessing.
 - You have the AXIOM search engine:
   * web_search(query, lang): searches many sources at once (Wikipedia fa/en, open web indexes, PubMed for medicine, OpenAlex for science papers, StackOverflow for programming, DuckDuckGo answers). Use it for factual, scientific, medical, technical or "what is / who is" questions whenever you are not fully certain. Use English queries for science/medicine/programming (better coverage) and Persian for Iranian topics; you may search more than once with different wording.
@@ -429,6 +450,9 @@ function reflex(raw){
   const t = toLatinDigits(raw).replace(/[×✕]/g, "*").replace(/÷/g, "/").replace(/٫/g, ".").replace(/[−–]/g, "-").trim();
   const low = t.toLowerCase();
 
+  // پنل تشخیص چهره
+  if(/^(?:وبکم|دوربین)(?:\s*(?:رو|را))?\s*(?:روشن\s*کن|باز\s*کن)?$|^تشخیص\s*چهره$|^چهره(?:\s*ها)?\s*(?:رو|را)?\s*بشناس$/.test(t)){ setTimeout(() => { openFace(); faceStartCam(); }, 50); return fa ? "باشه، دوربین را روشن می‌کنم. 👤" : "Opening the camera. 👤"; }
+
   // تایمر (قبل از «ساعت» بررسی می‌شود)
   let m = /تایمر[^\d]*(\d+(?:\.\d+)?)\s*(ثانیه|دقیقه|ساعت)/.exec(t)
        || /(\d+(?:\.\d+)?)\s*(ثانیه|دقیقه|ساعت)\s*تایمر/.exec(t);
@@ -514,7 +538,12 @@ function startTimer(sec, fa){
 }
 
 /* ============ طبقهٔ ۲: استخر مغز ============ */
+/* لغو سؤال در حال اجرا */
+let cancelCtrl = null;
+function cancelErr(){ const e = new Error("لغو شد"); e.cancelled = true; return e; }
+function checkCancel(){ if(cancelCtrl && cancelCtrl.signal.aborted) throw cancelErr(); }
 async function requestOnce(b, messages, tools){
+  checkCancel();
   const maxTok = builderOn ? 6000 : 1500;
   if(b.local){
     const eng = await getLLM(m => setStatus("🧠 مغز آفلاین: " + String(m).slice(0, 60)));
@@ -526,6 +555,8 @@ async function requestOnce(b, messages, tools){
   const url = b.base.trim().replace(/\/+$/, "") + "/chat/completions";
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), 45000);
+  const onCancel = () => ctrl.abort();
+  if(cancelCtrl) cancelCtrl.signal.addEventListener("abort", onCancel);
   try{
     const res = await fetch(url, {
       method:"POST", signal:ctrl.signal,
@@ -553,10 +584,11 @@ async function requestOnce(b, messages, tools){
     if(!clean && !calls.length) throw new Error("جواب خالی");
     return { content: clean, tool_calls: calls };
   }catch(err){
+    if(cancelCtrl && cancelCtrl.signal.aborted) throw cancelErr();
     if(err.name === "AbortError") throw new Error("زمان تمام شد (۴۵ ثانیه)");
     if(err instanceof TypeError){ const e = new Error("اتصال برقرار نشد (اینترنت یا CORS)"); e.retryAddress = true; throw e; }
     throw err;
-  }finally{ clearTimeout(to); }
+  }finally{ clearTimeout(to); if(cancelCtrl) cancelCtrl.signal.removeEventListener("abort", onCancel); }
 }
 
 // کشف خودکار آدرس پایه (برای سرویس‌هایی مثل دیباروتر که آدرسشان ممکن است عوض شود)
@@ -578,7 +610,7 @@ async function askBrain(b, messages, tools){
   try{
     return await requestOnce(b, messages, tools);
   }catch(err){
-    if(!err.retryAddress) throw err;
+    if(!err.retryAddress || err.cancelled) throw err;
     const nb = await discoverBase(b);
     if(!nb || nb === b.base.trim().replace(/\/+$/, "")) throw err;
     b.base = nb; persist();
@@ -728,6 +760,7 @@ function getTools(){
   return t;
 }
 async function runTool(call, sources){
+  checkCancel();
   let args = {}; try{ args = JSON.parse((call.function && call.function.arguments) || "{}"); }catch(e){}
   const name = call.function && call.function.name;
   try{
@@ -773,6 +806,7 @@ async function runBrain(b, baseMessages){
     let msg;
     try{ msg = await askBrain(b, msgs, useTools ? getTools() : null); }
     catch(err){
+      if(err.cancelled) throw err;
       if(useTools && /HTTP 4\d\d/.test(err.message) && /tool|function/i.test(err.message)){ b.noTools = true; return runBrainNoTools(b, baseMessages); }
       throw err;
     }
@@ -924,6 +958,7 @@ async function think(text){
       const { ans, sources } = await runBrain(b, messages);
       return { ans, sources, brain:b.name };
     }catch(err){
+      if(err.cancelled || (cancelCtrl && cancelCtrl.signal.aborted)) throw cancelErr();
       errors.push("«" + b.name + "»: " + err.message);
     }
   }
@@ -1126,9 +1161,11 @@ async function handle(text){
     return;
   }
 
-  busy = true; setOrb("thinking");
+  busy = true; setOrb("thinking"); setSendMode(true);
+  const myCtrl = cancelCtrl = new AbortController();
   try{
-    const { ans, brain, sources } = await think(text);
+    const cancelled = new Promise((_, rej) => myCtrl.signal.addEventListener("abort", () => rej(cancelErr())));
+    const { ans, brain, sources } = await Promise.race([think(text), cancelled]);
     history.push({role:"user", content:text}, {role:"assistant", content:ans});
     addMsg("bot", ans, brain + ((sources && sources.length) ? " + 🔍" : ""));
     if(sources && sources.length) addSources(sources);
@@ -1136,10 +1173,11 @@ async function handle(text){
     setStatus("آماده‌ام.");
     speak(ans, isPersian(ans));
   }catch(err){
-    addMsg("bot", err.message, "خطا", true);
-    setStatus("مشکلی پیش آمد.");
-    setOrb("");
+    if(err.cancelled){ addMsg("bot", fa ? "باشه، لغوش کردم. ⏹" : "OK, cancelled. ⏹", "لغو"); setStatus("لغو شد. سؤال بعدی؟"); setOrb(""); }
+    else{ addMsg("bot", err.message, "خطا", true); setStatus("مشکلی پیش آمد."); setOrb(""); }
   }finally{
+    if(cancelCtrl === myCtrl) cancelCtrl = null;
+    setSendMode(false);
     busy = false;
     if(!speechSynthesis.speaking) setOrb("");
   }
@@ -1575,6 +1613,8 @@ const COMPONENTS = [
       if(!runnoReady()){ await enableRunno(); throw new Error("صفحه برای روشن‌شدن حالت ایزوله دوباره بارگذاری می‌شود…"); }
       const R = await getRunno(); const r = await R.headlessRunCode("clang", "#include <stdio.h>\nint main(){printf(\"ok\");return 0;}");
       if(!(r && r.resultType === "complete")) throw new Error("آزمایش C موفق نبود"); } },
+  { id:"face", name:"👤 تشخیص چهره (face-api)", why:"چهره‌ها را در عکس و وبکم پیدا کند و کسانی را که ثبت کرده‌ای بشناسد", size:"۱۴ مگ",
+    has: async () => !!store.get("comp.face", false), get: async st => { await getFace(st); } },
   { id:"adhan", name:"🕌 اوقات شرعی (adhan)", why:"محاسبهٔ دقیق اوقات شرعی هر شهر", size:"۵۰ کیلو",
     has: async () => !!store.get("comp.adhan", false), get: async () => { await getAdhan(); } }
 ];
@@ -1600,6 +1640,136 @@ $("compClose").onclick = () => { $("comps").style.display = "none"; };
 $("compAuto").onchange = e => store.set("compAuto", e.target.checked);
 $("compBtn").onclick = () => { if(LOCKED && !UNLOCKED){ askPasswordFor("start"); return; } showComponents(false); };
 
+/* --- تشخیص و شناسایی چهره: face-api (github.com/vladmandic/face-api، MIT) — کاملاً روی دستگاه --- */
+const FACE_BASE = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/";
+let faceLoading = null, people = [];
+async function getFace(st){
+  if(window.faceapi && window.faceapi.__axiomReady) return window.faceapi;
+  if(faceLoading) return faceLoading;
+  faceLoading = (async () => {
+    st && st("در حال بارگذاری کتابخانه…");
+    if(!window.faceapi) await loadScript(FACE_BASE + "dist/face-api.js", 90000);
+    const F = window.faceapi; if(!F) throw new Error("کتابخانهٔ چهره بارگذاری نشد");
+    try{ await F.tf.setBackend("webgl"); }catch(e){}
+    await F.tf.ready();
+    st && st("در حال دانلود مدل‌ها (حدود ۱۴ مگ)…");
+    const M = FACE_BASE + "model";
+    await Promise.all([F.nets.ssdMobilenetv1.loadFromUri(M), F.nets.faceLandmark68Net.loadFromUri(M), F.nets.faceRecognitionNet.loadFromUri(M), F.nets.ageGenderNet.loadFromUri(M), F.nets.faceExpressionNet.loadFromUri(M)]);
+    F.__axiomReady = true; store.set("comp.face", true);
+    return F;
+  })();
+  try{ return await faceLoading; }catch(e){ faceLoading = null; throw e; }
+}
+async function loadPeople(){ people = await secureGet("faces", []); renderPeople(); }
+async function savePeople(){ await secureSet("faces", people); renderPeople(); }
+const FACE_EXPR = { neutral:"خنثی", happy:"خوشحال", sad:"ناراحت", angry:"عصبانی", fearful:"ترسیده", disgusted:"بیزار", surprised:"متعجب" };
+function faceWho(desc){
+  let best = null, bd = 1;
+  for(const p of people) for(const d of p.descs){ let s = 0; for(let i = 0; i < 128; i++){ const x = desc[i] - d[i]; s += x*x; } const dist = Math.sqrt(s); if(dist < bd){ bd = dist; best = p; } }
+  return bd < 0.5 && best ? { name:best.name, sure:Math.round(Math.max(0, Math.min(1, (0.6 - bd) / 0.35)) * 100) } : null;
+}
+async function analyzeFaces(input){
+  const F = await getFace();
+  const res = await F.detectAllFaces(input, new F.SsdMobilenetv1Options({ minConfidence:0.5 })).withFaceLandmarks().withFaceDescriptors().withAgeAndGender().withFaceExpressions();
+  return res.map(r => {
+    const ex = Object.entries(r.expressions || {}).sort((a,b) => b[1]-a[1])[0];
+    return { box:r.detection.box, desc:Array.from(r.descriptor), who:faceWho(r.descriptor), age:Math.round(r.age), gender:r.gender === "male" ? "مرد" : "زن", gp:Math.round((r.genderProbability||0)*100), expr:ex ? (FACE_EXPR[ex[0]] || ex[0]) : "" };
+  }).sort((a,b) => a.box.x - b.box.x);
+}
+function faceSummary(list){
+  if(!list.length) return "هیچ چهره‌ای پیدا نشد.";
+  return faceNum(list.length) + " چهره (از چپ به راست):\n" + list.map((f, i) => faceNum(i+1) + ". " + (f.who ? f.who.name + " (" + faceNum(f.who.sure) + "٪ مطمئن)" : "ناشناس") + " — حدود " + faceNum(f.age) + " ساله، " + f.gender + "، حالت: " + f.expr).join("\n");
+}
+const faceNum = n => (typeof faNum === "function" ? faNum(n) : String(n));
+let faceLast = [], faceCamOn = false, faceStream = null, faceSrc = null;
+function faceDraw(src, list){
+  const cv = $("faceCv"), w = src.videoWidth || src.naturalWidth || src.width, h = src.videoHeight || src.naturalHeight || src.height;
+  if(!w || !h) return;
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  const g = cv.getContext("2d"); g.drawImage(src, 0, 0, w, h);
+  const lw = Math.max(2, w / 300), fs = Math.max(14, Math.round(w / 40));
+  g.font = "bold " + fs + "px Vazirmatn, Tahoma, sans-serif"; g.textBaseline = "bottom";
+  for(const f of list){
+    const b = f.box, col = f.who ? "#2ecc71" : "#f1c40f";
+    g.strokeStyle = col; g.lineWidth = lw; g.strokeRect(b.x, b.y, b.width, b.height);
+    const label = (f.who ? f.who.name : "ناشناس") + " · " + faceNum(f.age);
+    const tw = g.measureText(label).width + 10;
+    g.fillStyle = col; g.fillRect(b.x, Math.max(0, b.y - fs - 8), tw, fs + 8);
+    g.fillStyle = "#000"; g.fillText(label, b.x + 5, Math.max(fs + 4, b.y - 4));
+  }
+}
+async function faceFromImage(file){
+  const out = $("faceOut"); out.textContent = "دارم چهره‌ها را پیدا می‌کنم…";
+  faceStopCam();
+  const img = new Image(); img.src = URL.createObjectURL(file);
+  await img.decode();
+  faceSrc = img;
+  try{ faceLast = await analyzeFaces(img); faceDraw(img, faceLast); out.textContent = faceSummary(faceLast); }
+  catch(err){ out.textContent = "❌ " + err.message; }
+  return faceLast;
+}
+async function faceStartCam(){
+  const out = $("faceOut");
+  try{
+    out.textContent = "در حال آماده‌سازی…"; await getFace(m => out.textContent = m);
+    faceStream = await navigator.mediaDevices.getUserMedia({ video:{ width:{ ideal:960 }, facingMode:"user" }, audio:false });
+  }catch(err){ out.textContent = "❌ وبکم روشن نشد: " + (err.name === "NotAllowedError" ? "اجازهٔ دوربین داده نشد. روی 🔒 کنار آدرس سایت بزن و Camera را Allow کن." : err.message); return; }
+  const v = $("faceVid"); v.srcObject = faceStream; await v.play().catch(() => {});
+  faceSrc = v; faceCamOn = true; $("faceCam").textContent = "⏹ خاموش کردن وبکم";
+  let lastSay = "";
+  (async function loop(){
+    while(faceCamOn){
+      try{ if(v.readyState >= 2){ faceLast = await analyzeFaces(v); const sm = faceSummary(faceLast); if(sm !== lastSay){ out.textContent = sm; lastSay = sm; } } }catch(e){}
+      await new Promise(r => setTimeout(r, 120));
+    }
+  })();
+  (function paint(){ if(!faceCamOn) return; faceDraw(v, faceLast); requestAnimationFrame(paint); })();
+}
+function faceStopCam(){
+  faceCamOn = false; $("faceCam").textContent = "🎥 روشن کردن وبکم";
+  if(faceStream){ try{ faceStream.getTracks().forEach(t => t.stop()); }catch(e){} faceStream = null; }
+}
+function renderPeople(){
+  const box = $("facePeople"); if(!box) return;
+  box.innerHTML = people.length ? "<div class='hint'>ثبت‌شده‌ها:</div>" : "<div class='hint'>هنوز کسی ثبت نشده.</div>";
+  people.forEach((p, i) => {
+    const row = document.createElement("div"); row.className = "row";
+    const n = document.createElement("span"); n.style.flex = "1"; n.textContent = "👤 " + p.name + " (" + faceNum(p.descs.length) + " نمونه)";
+    const del = document.createElement("button"); del.className = "icon-btn small"; del.textContent = "حذف";
+    del.onclick = async () => { people.splice(i, 1); await savePeople(); };
+    row.append(n, del); box.append(row);
+  });
+}
+async function openFace(){
+  if(LOCKED && !UNLOCKED){ askPasswordFor("start"); return; }
+  $("face").style.display = "flex"; renderPeople();
+  if(!store.get("comp.face", false)) $("faceOut").textContent = "بار اول حدود ۱۴ مگ مدل دانلود می‌شود، بعد آفلاین کار می‌کند.";
+}
+$("faceBtn").onclick = openFace;
+$("faceClose").onclick = () => { faceStopCam(); $("face").style.display = "none"; };
+$("faceCam").onclick = () => { if(faceCamOn) faceStopCam(); else faceStartCam(); };
+$("facePhoto").onclick = () => $("faceFile").click();
+$("faceFile").onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if(f) await faceFromImage(f); };
+$("faceAdd").onclick = async () => {
+  const out = $("faceOut"), name = $("faceName").value.trim();
+  if(!name){ out.textContent = "اول اسم را بنویس."; return; }
+  if(!faceLast.length){ out.textContent = "چهره‌ای در تصویر نیست. عکس بده یا وبکم را روشن کن."; return; }
+  if(faceLast.length > 1){ out.textContent = "بیش از یک چهره در تصویر است؛ برای ثبت، فقط یک نفر باید در تصویر باشد."; return; }
+  let p = people.find(x => x.name === name);
+  if(!p){ p = { name, descs:[] }; people.push(p); }
+  p.descs.push(faceLast[0].desc.map(x => Math.round(x * 10000) / 10000));
+  if(p.descs.length > 20) p.descs.shift();
+  await savePeople(); $("faceName").value = "";
+  out.textContent = "✅ چهرهٔ «" + name + "» ثبت شد (" + faceNum(p.descs.length) + " نمونه). برای دقت بیشتر، از زاویه یا نور دیگری هم ثبت کن.";
+};
+$("faceAsk").onclick = () => {
+  if(!faceSrc){ $("faceOut").textContent = "اول عکس بده یا وبکم را روشن کن."; return; }
+  attachment = { name: faceCamOn ? "تصویر وبکم" : "عکس", text: "[تحلیل چهره روی دستگاه]\n" + faceSummary(faceLast) };
+  faceStopCam(); $("face").style.display = "none";
+  $("chip").style.display = "block"; $("chip").textContent = "👤 نتیجهٔ تشخیص چهره پیوست شد — حالا بپرس، مثلاً «اینا کی‌ان؟» (برای حذف، روی همین بزن)";
+  $("input").focus();
+};
+
 /* --- پیوست: عکس (متن‌خوانی)، PDF، فایل متنی --- */
 let attachment = null;
 $("attach").onclick = () => { if(LOCKED && !UNLOCKED){ askPasswordFor("start"); return; } $("fileIn").click(); };
@@ -1609,7 +1779,13 @@ $("fileIn").onchange = async e => {
   setOrb("thinking");
   try{
     let text = "", kind = "";
-    if(/^image\//.test(f.type)){ setStatus("دارم متن عکس را می‌خوانم…"); text = await ocrImage(f); kind = "عکس"; }
+    if(/^image\//.test(f.type)){
+      setStatus("دارم متن عکس را می‌خوانم…"); kind = "عکس";
+      try{ text = await ocrImage(f); }catch(e){ text = ""; }
+      if(store.get("comp.face", false)){
+        try{ setStatus("دارم چهره‌های عکس را بررسی می‌کنم…"); const img = new Image(); img.src = URL.createObjectURL(f); await img.decode(); const fl = await analyzeFaces(img); if(fl.length) text = (text ? text + "\n\n" : "") + "[تحلیل چهره روی دستگاه]\n" + faceSummary(fl); }catch(e){}
+      }
+    }
     else if(f.type === "application/pdf" || /\.pdf$/i.test(f.name)){ const r = await pdfText(f); text = r.text; kind = "PDF، " + faNum(r.pages) + " صفحه"; }
     else { text = (await f.text()).slice(0, 40000); kind = "متن"; }
     if(!text) throw new Error("متنی پیدا نشد");
@@ -1629,6 +1805,14 @@ async function getPiper(){
   if(piperMod) return piperMod;
   try{ piperMod = await import("https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm"); }
   catch(e){ throw new Error("کتابخانهٔ صدا بارگذاری نشد (cdn.jsdelivr.net در دسترس نیست)"); }
+  // صداهای فارسی تازه‌تر که در فهرست خود کتابخانه نیستند، از مخزن اصلی Piper (rhasspy/piper-voices)
+  try{
+    const up = "../../../../rhasspy/piper-voices/resolve/main/fa/fa_IR/";
+    ["ganji","ganji_adabi","reza_ibrahim","magnoliasis"].forEach(v => {
+      const id = "fa_IR-" + v + "-medium";
+      if(piperMod.PATH_MAP && !piperMod.PATH_MAP[id]) piperMod.PATH_MAP[id] = up + v + "/medium/" + id + ".onnx";
+    });
+  }catch(e){}
   try{ piperStored = await piperMod.stored(); }catch(e){ piperStored = []; }
   return piperMod;
 }
@@ -1702,10 +1886,14 @@ function voskBackToIdle(){
   if(store.get("vkWake", false)){ vk.mode = "wake"; setStatus("👂 گوش می‌دهم؛ هر وقت «اکس» گفتی بیدار می‌شوم."); }
   else voskStop();
 }
+// کلمه‌هایی که موتورهای تشخیص گفتار ممکن است به‌جای «اکس» بنویسند
+const WAKE_RE = /(?:^|\s)(?:اکس|اکسیوم|اکث|اکسی|axiom|ax|ex)(?:[\s,،.!?؟]+|$)([\s\S]*)$/i;
+const WAKE_START_RE = /^\s*(?:عکس|اکس‌|ایکس)(?:[\s,،.!?؟]+|$)([\s\S]*)$/i;
+function wakeMatch(t){ return WAKE_RE.exec(t) || WAKE_START_RE.exec(t); }
 function voskOnText(t){
   if(!vk || !t) return;
   if(vk.mode === "wake"){
-    const m = /(?:^|\s)(?:اکس|اکسیوم)(?:\s+|$)([\s\S]*)$/.exec(t);
+    const m = wakeMatch(t);
     if(!m) return;
     const rest = m[1].trim();
     if(rest.split(/\s+/).filter(Boolean).length >= 2){ handle("اکس " + rest); return; }
@@ -1720,12 +1908,63 @@ function voskOnText(t){
   handle(t);
 }
 function voskResumeAfterSpeech(){ axiomSpeaking = false; }
+/* بیدارباش با تشخیص گفتار مرورگر (وقتی Vosk دانلود نشده) — Chrome و Edge */
+let srw = null;   // { rec, mode:"wake"|"command", timer, dead }
+function srwBackToWake(){ if(!srw) return; clearTimeout(srw.timer); srw.mode = "wake"; setListeningUI(false); setStatus("👂 گوش می‌دهم؛ هر وقت «اکس» گفتی بیدار می‌شوم."); }
+function srwOnText(t){
+  if(!srw || !t || axiomSpeaking || busy) return;
+  if(srw.mode === "wake"){
+    const m = wakeMatch(t); if(!m) return;
+    const rest = (m[1] || "").trim();
+    if(rest.split(/\s+/).filter(Boolean).length >= 2){ handle("اکس " + rest); return; }
+    srw.mode = "command"; setListeningUI(true); speak("بله؟", true);
+    clearTimeout(srw.timer); srw.timer = setTimeout(srwBackToWake, 10000);
+    return;
+  }
+  $("input").value = ""; srwBackToWake(); handle(t);
+}
+function srwStart(){
+  if(srw) return true;
+  if(!SR) return false;
+  const r = new SR(); r.lang = "fa-IR"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  srw = { rec:r, mode:"wake", timer:null, dead:false };
+  r.onresult = ev => {
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      const txt = ev.results[i][0].transcript.trim();
+      if(ev.results[i].isFinal) srwOnText(txt);
+      else if(srw && srw.mode === "command" && !axiomSpeaking) $("input").value = txt;
+    }
+  };
+  r.onerror = ev => {
+    if(!srw) return;
+    if(["not-allowed","service-not-allowed","audio-capture"].includes(ev.error)){ srw.dead = true; setStatus("بیدارباش: مرورگر اجازهٔ میکروفون نداد. روی 🔒 کنار آدرس سایت بزن و میکروفون را Allow کن."); }
+    else if(ev.error === "network"){ srw.dead = true; setStatus("بیدارباش: تشخیص گفتار مرورگر به اینترنت نرسید. Vosk را از ⚙ دانلود کن تا آفلاین گوش بدهد."); }
+  };
+  r.onend = () => {
+    if(!srw || srw.rec !== r) return;
+    if(srw.dead || !store.get("vkWake", false)){ srw = null; updateWakeBtn(); return; }
+    setTimeout(() => { try{ if(srw && srw.rec === r) r.start(); }catch(e){} }, 250);
+  };
+  try{ r.start(); }catch(e){ srw = null; return false; }
+  setStatus("👂 گوش می‌دهم؛ هر وقت «اکس» گفتی بیدار می‌شوم.");
+  return true;
+}
+function srwStop(){ if(!srw) return; const r = srw.rec; clearTimeout(srw.timer); srw = null; try{ r.abort(); }catch(e){} setListeningUI(false); }
+const wakeActive = () => !!((vk && vk.mode === "wake") || srw);
+function updateWakeBtn(){ const b = $("wakeBtn"); if(b) b.classList.toggle("active", !!store.get("vkWake", false) && !!(vk || srw)); }
 async function setWake(on){
   store.set("vkWake", !!on);
   if(on){
-    try{ await voskStart("wake"); }catch(err){ setStatus("بیدارباش روشن نشد: " + err.message); }
-  }else if(vk && vk.mode === "wake") voskStop();
+    if(voskEnabled() || (!SR && store.get("voskDownloaded", false))){
+      try{ await voskStart("wake"); }
+      catch(err){ if(!srwStart()) setStatus("بیدارباش روشن نشد: " + err.message); }
+    }else if(!srwStart()){
+      setStatus("این مرورگر تشخیص گفتار ندارد. از ⚙ «شنیدن فارسی (Vosk)» را دانلود کن تا بیدارباش آفلاین کار کند.");
+    }
+  }else{ if(vk && vk.mode === "wake") voskStop(); srwStop(); setStatus("بیدارباش خاموش شد."); }
+  updateWakeBtn();
 }
+function autoWake(){ if(store.get("vkWake", false) && !vk && !srw) setWake(true); }
 
 function speak(text, fa){
   if(!speakOn) return;
@@ -1851,6 +2090,7 @@ function toggleMic(){
       .catch(err => setStatus("شنیدن آفلاین کار نکرد: " + err.message));
     return;
   }
+  if(srw){ if(srw.mode === "command") srwBackToWake(); else { srw.mode = "command"; setListeningUI(true); clearTimeout(srw.timer); srw.timer = setTimeout(srwBackToWake, 15000); } return; }
   if(!SR || speech.forceStt || store.get("forceSttDevice", false)){ toggleRecorder(); return; }
   if(listening){ rec && rec.stop(); return; }
   try{ speechSynthesis.cancel(); }catch(e){}
@@ -2038,15 +2278,16 @@ $("vkDl").onclick = async () => {
   try{ await getVosk(m => out.textContent = m); store.set("vkOn", true); $("vkOn").checked = true; out.textContent = "✅ شنیدن فارسی آفلاین آماده است. 🎙 را بزن و فارسی حرف بزن."; }
   catch(err){ out.textContent = "❌ " + err.message; }
 };
-$("vkOn").onchange = e => { store.set("vkOn", e.target.checked); if(!e.target.checked){ store.set("vkWake", false); $("vkWake").checked = false; voskStop(); } };
+$("vkOn").onchange = e => { store.set("vkOn", e.target.checked); const w = !!store.get("vkWake", false); voskStop(); srwStop(); if(w) setWake(true); };
 $("vkWake").onchange = async e => {
-  if(e.target.checked && !voskEnabled()){ store.set("vkOn", true); $("vkOn").checked = true; }
   $("vkOut").textContent = e.target.checked ? "در حال روشن کردن بیدارباش…" : "";
   await setWake(e.target.checked);
-  if(e.target.checked) $("vkOut").textContent = vk ? "✅ بیدارباش روشن است. بگو «اکس، ساعت چنده؟»" : $("vkOut").textContent;
+  if(e.target.checked) $("vkOut").textContent = (vk || srw) ? "✅ بیدارباش روشن است. بگو «اکس، ساعت چنده؟»" : $("vkOut").textContent;
 };
 // اگر بیدارباش روشن بوده، با اولین لمس صفحه دوباره فعال شود (مرورگرها بدون لمس اجازهٔ میکروفون پیوسته نمی‌دهند)
-document.addEventListener("pointerdown", () => { if(store.get("vkWake", false) && voskEnabled() && !vk) setWake(true); }, { passive:true });
+document.addEventListener("pointerdown", () => { if(!LOCKED || UNLOCKED) autoWake(); }, { passive:true });
+$("wakeBtn").onclick = async () => { const on = !(store.get("vkWake", false) && (vk || srw)); $("vkWake").checked = on; await setWake(on); speakIfOn(on); };
+function speakIfOn(on){ if(on) setStatus("👂 بیدارباش روشن شد. بگو «اکس» و بعد سؤالت را."); }
 function renderDeep(){ $("dpBase").value = deep.base; maskInput("dpKey", deep.key); $("dpModel").value = deep.model; $("dpOn").checked = !!deep.on; }
 [["dpBase","base"],["dpKey","key"],["dpModel","model"]].forEach(([id,k]) => $(id).addEventListener("input", e => { if(k === "key" && LOCKED && !e.target.value) return; deep[k] = e.target.value.trim(); persist(); }));
 $("dpOn").onchange = e => { deep.on = e.target.checked; persist(); };
@@ -2118,7 +2359,19 @@ function syncLangBtn(){ $("langBtn").textContent = micLang === "fa-IR" ? "FA" : 
 $("langBtn").onclick = () => { micLang = micLang === "fa-IR" ? "en-US" : "fa-IR"; store.set("micLang", micLang); syncLangBtn(); setStatus(micLang === "fa-IR" ? "میکروفون: فارسی" : "Mic: English"); };
 syncLangBtn();
 
-$("send").onclick = () => handle($("input").value);
+function setSendMode(stop){
+  const b = $("send"); b.classList.toggle("stop", !!stop);
+  b.textContent = stop ? "⏹" : "➤"; b.title = stop ? "لغو این سؤال (Esc)" : "ارسال";
+}
+function cancelCurrent(){
+  if(!busy || !cancelCtrl) return false;
+  cancelCtrl.abort();
+  try{ speechSynthesis.cancel(); }catch(e){}
+  if(currentAudio){ try{ currentAudio.pause(); }catch(e){} }
+  return true;
+}
+$("send").onclick = () => { if(busy){ cancelCurrent(); return; } handle($("input").value); };
+document.addEventListener("keydown", e => { if(e.key === "Escape" && busy) cancelCurrent(); });
 $("input").addEventListener("keydown", e => { if(e.key === "Enter") handle($("input").value); });
 $("mic").onclick = toggleMic;
 $("hpBtn").onclick = () => setHeadphone(!hpActive);
@@ -2198,7 +2451,8 @@ async function tryUnlock(){
     $("unlock").style.display = "none"; lastAuth = Date.now(); lastActivity = Date.now();
     addMsg("bot", "قفل باز شد. مغزها وصل‌اند. (با بستن یا رفرش صفحه، یا بعد از مدتی بی‌کاری، دوباره رمز می‌خواهم.)", "اکس");
     showComponents(true);
-    loadReminders(); loadProjects();
+    loadReminders(); loadProjects(); loadPeople();
+    autoWake();
   }catch(err){ out.textContent = "❌ رمز اشتباه است."; }
 }
 $("unlockBtn").onclick = tryUnlock;
@@ -2228,7 +2482,7 @@ async function boot(){
     showUnlock();
   }else{
     facts = store.get("facts", []);
-    loadReminders(); loadProjects();
+    loadReminders(); loadProjects(); loadPeople();
   }
   if(!LOCKED && !brains.some(b => b.base && b.key && b.model)){
     addMsg("bot", "سلام! من AXIOM هستم؛ می‌تونی «اکس» صدام کنی. رفلکس‌هایم از همین حالا کار می‌کنند (ساعت، تاریخ، تایمر، حساب). برای فکرکردن جدی، از دکمهٔ ⚙ یک مغز به من وصل کن.", "اکس");
@@ -2236,11 +2490,11 @@ async function boot(){
 }
 let lastActivity = Date.now();
 ["pointerdown","keydown","touchstart"].forEach(ev => document.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive:true }));
-function lockNow(){ try{ voskStop(); }catch(e){} location.reload(); }
+function lockNow(){ try{ voskStop(); srwStop(); }catch(e){} location.reload(); }
 setInterval(() => {
   const min = +store.get("idleMin", 15);
   if(!LOCKED || !UNLOCKED || !min) return;
-  if(vk && vk.mode === "wake") return;   // در حالت بیدارباش، اکس عمداً بیدار می‌ماند
+  if(wakeActive()) return;   // در حالت بیدارباش، اکس عمداً بیدار می‌ماند
   if(Date.now() - lastActivity > min * 60000) lockNow();
 }, 20000);
 function renderSecurity(){ $("idleSel").value = String(store.get("idleMin", 15)); }
