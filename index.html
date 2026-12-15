@@ -242,6 +242,13 @@ window.coi = {
       <select id="idleSel" class="vsel" style="max-width:160px"><option value="5">۵ دقیقه</option><option value="15">۱۵ دقیقه</option><option value="30">۳۰ دقیقه</option><option value="60">۱ ساعت</option><option value="0">هرگز</option></select>
       <button class="icon-btn small" id="lockNow">🔒 همین الان قفل کن</button></div>
 
+    <h3>👤 داده‌های چهره و صدا</h3>
+    <p class="hint">چهره‌ها و صداهایی که روی هر دستگاه ثبت می‌کنی، فقط روی همان دستگاه می‌مانند. اینجا می‌توانی داده‌های این دستگاه را دانلود کنی (رمزگذاری‌شده با رمز اکس) و روی سیستم اصلی‌ات وارد کنی. هم‌نام‌ها با هم ادغام می‌شوند.</p>
+    <div class="brain">
+      <div class="row"><button class="icon-btn small" id="pplExport">⬇ دانلود داده‌های این دستگاه</button><button class="icon-btn small" id="pplImport">⬆ وارد کردن از فایل</button><input type="file" id="pplFile" accept=".json,application/json" style="display:none"></div>
+      <div class="hint" id="pplOut"></div>
+    </div>
+
     <h3>ذخیرهٔ تنظیمات در فایل جدا (axiom-config.json)</h3>
     <p class="hint">مغزها و سرویس صدا با رمز تو <b>رمزگذاری</b> می‌شوند و در فایل جدای <code>axiom-config.json</code> ذخیره می‌شوند. این فایل را کنار <code>index.html</code> در GitHub آپلود کن.
       وقتی نسخهٔ جدید اکس می‌آید، فقط <code>index.html</code> را عوض می‌کنی و این فایل دست نمی‌خورد؛ پس دیگر لازم نیست مغزها را دوباره وارد کنی.
@@ -263,7 +270,7 @@ window.coi = {
     <h2>🧩 اجزای اکس روی این دستگاه</h2>
     <p class="hint">این‌ها یک بار روی هر دستگاه دانلود می‌شوند و بعد مرورگر نگهشان می‌دارد. هرکدام را که لازم داری بگیر؛ بقیه هر وقت اولین بار لازم شوند خودکار دانلود می‌شوند.</p>
     <div id="compList"></div>
-    <label class="toggle"><input type="checkbox" id="compAuto"> بعد از زدن رمز، اگر چیزی کم بود این فهرست را نشان بده</label>
+    <label class="toggle"><input type="checkbox" id="compAuto"> فقط اولین ورود روی هر دستگاه این فهرست خودکار باز شود (بعد از آن فقط با دکمهٔ 🧩)</label>
     <div class="actions"><button class="icon-btn" id="compAll">⬇ دانلود همه</button><span style="flex:1"></span><button class="icon-btn" id="compClose">بستن</button></div>
   </div>
 </div>
@@ -271,14 +278,16 @@ window.coi = {
 <div id="face" style="position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:15">
   <div class="sheet">
     <h2>👤 تشخیص چهره</h2>
-    <p class="hint">همه‌چیز روی همین دستگاه انجام می‌شود. عکس، تصویر وبکم و چهره‌های ثبت‌شده به هیچ سروری فرستاده نمی‌شوند و چهره‌ها رمزگذاری‌شده فقط روی همین دستگاه می‌مانند. سن، جنسیت و حالت چهره تخمینی‌اند.</p>
+    <p class="hint">برای تطبیق صدا و چهره: وبکم را روشن کن و «🗣 کی داره حرف می‌زنه؟» را بزن.<br>همه‌چیز روی همین دستگاه انجام می‌شود. عکس، تصویر وبکم، صدا و چهره‌های ثبت‌شده به هیچ سروری فرستاده نمی‌شوند و چهره‌ها رمزگذاری‌شده فقط روی همین دستگاه می‌مانند. سن، جنسیت و حالت چهره تخمینی‌اند.</p>
     <canvas id="faceCv" style="width:100%;border-radius:12px;background:#0b1220;display:block;min-height:120px"></canvas>
     <video id="faceVid" autoplay muted playsinline style="display:none"></video>
-    <div class="row" style="margin-top:8px"><button class="icon-btn small" id="faceCam">🎥 روشن کردن وبکم</button><button class="icon-btn small" id="facePhoto">🖼 انتخاب عکس</button><input type="file" id="faceFile" accept="image/*" style="display:none"></div>
+    <div class="row" style="margin-top:8px"><button class="icon-btn small" id="faceCam">🎥 روشن کردن وبکم</button><button class="icon-btn small" id="facePhoto">🖼 انتخاب عکس</button><button class="icon-btn small" id="liveBtn">🔁 تطبیق پیوسته</button><input type="file" id="faceFile" accept="image/*" style="display:none"></div>
     <div class="hint" id="faceOut">یک عکس انتخاب کن یا وبکم را روشن کن.</div>
+    <div id="liveLog" class="hint" style="display:none;max-height:160px;overflow-y:auto;border:1px solid #ffffff22;border-radius:10px;padding:6px 8px;margin-top:6px"></div>
     <div class="brain">
       <div class="row"><b style="font-size:13.5px">➕ ثبت چهره</b></div>
       <div class="row"><input id="faceName" placeholder="اسم این شخص (مثلاً ابوالفضل)" style="flex:1"><button class="icon-btn small" id="faceAdd">ثبت</button></div>
+      <div class="row"><button class="icon-btn small" id="voiceAdd">🎙 ثبت صدای همین اسم (۶ ثانیه حرف بزن)</button><button class="icon-btn small" id="voiceWho">🗣 کی داره حرف می‌زنه؟</button></div>
       <div class="hint">وقتی فقط یک چهره در تصویر است، اسمش را بنویس و «ثبت» را بزن. هرچه چند عکس مختلف از یک نفر ثبت کنی، دقیق‌تر می‌شناسد. فقط چهرهٔ کسانی را ثبت کن که راضی‌اند.</div>
       <div id="facePeople"></div>
     </div>
@@ -1053,6 +1062,7 @@ function factOp(op){
   if(syncReady()){ pendingOps.push(op); runSync(); }
   else if(LOCKED) persist();
 }
+let tokenWarned = false;
 async function runSync(initial){
   if(!syncReady() || syncing) return;
   syncing = true;
@@ -1079,7 +1089,10 @@ async function runSync(initial){
     }
   }catch(err){
     lastSyncErr = err.message;
-    setStatus("همگام‌سازی حافظه نشد: " + err.message);
+    if(/HTTP 40[13]\b/.test(err.message)){
+      setStatus("همگام‌سازی حافظه نشد: توکن GitHub منقضی یا باطل شده است.");
+      if(!tokenWarned){ tokenWarned = true; addMsg("bot", "⚠️ توکن GitHub برای همگام‌سازی حافظه دیگر کار نمی‌کند (احتمالاً تاریخ انقضایش گذشته). چیزی از حافظه پاک نشده؛ فقط تا وقتی توکن را عوض نکنی، چیزهای تازه فقط روی همین دستگاه ذخیره می‌شوند. در GitHub توکن AXIOM را Regenerate کن، توکن جدید را در ⚙ ← همگام‌سازی حافظه بگذار و فایل تنظیمات را دوباره ذخیره و آپلود کن.", "اکس"); }
+    }else setStatus("همگام‌سازی حافظه نشد: " + err.message);
   }finally{ syncing = false; }
 }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !pendingOps.length) runSync(); });
@@ -1271,12 +1284,12 @@ async function cloudSpeak(text){
   const url = URL.createObjectURL(blob); lastAudioUrl = url;
   currentAudio = player;
   player.onplay = () => setOrb("speaking");
-  axiomSpeaking = true;
-  player.onended = player.onerror = () => { setOrb(""); hpResume(); axiomSpeaking = false; };
+  setSpeaking(true);
+  player.onended = player.onerror = () => { setOrb(""); hpResume(); setSpeaking(false); };
   player.src = url;
   try{ await player.play(); }
   catch(err){
-    setOrb(""); axiomSpeaking = false;
+    setOrb(""); setSpeaking(false);
     showPlayButton(url);
     setStatus("گوشی اجازهٔ پخش خودکار نداد؛ دکمهٔ «🔊 پخش صدا» را بزن.");
   }
@@ -1615,13 +1628,16 @@ const COMPONENTS = [
       if(!(r && r.resultType === "complete")) throw new Error("آزمایش C موفق نبود"); } },
   { id:"face", name:"👤 تشخیص چهره (face-api)", why:"چهره‌ها را در عکس و وبکم پیدا کند و کسانی را که ثبت کرده‌ای بشناسد", size:"۱۴ مگ",
     has: async () => !!store.get("comp.face", false), get: async st => { await getFace(st); } },
+  { id:"voiceid", name:"🗣 تشخیص صدای افراد (WavLM)", why:"بفهمد چه کسی حرف می‌زند و صدا را با چهره تطبیق دهد", size:"۱۰۰ مگ",
+    has: async () => !!store.get("comp.voiceid", false), get: async st => { await getVoiceID(st); } },
   { id:"adhan", name:"🕌 اوقات شرعی (adhan)", why:"محاسبهٔ دقیق اوقات شرعی هر شهر", size:"۵۰ کیلو",
     has: async () => !!store.get("comp.adhan", false), get: async () => { await getAdhan(); } }
 ];
 async function showComponents(onlyIfMissing){
   const rows = [];
   for(const c of COMPONENTS) rows.push({ c, ok: await c.has() });
-  if(onlyIfMissing && (rows.every(r => r.ok) || !store.get("compAuto", true))) return;
+  if(onlyIfMissing && (store.get("compSeen", false) || rows.every(r => r.ok) || !store.get("compAuto", true))) return;
+  if(onlyIfMissing) store.set("compSeen", true);
   $("compAuto").checked = !!store.get("compAuto", true);
   $("compList").innerHTML = rows.map(({c, ok}) => `<div class="comp" data-id="${c.id}"><div class="t">${c.name}<br><small>${c.why} · ${c.size}</small></div>
     <span class="st">${ok ? "✅ دارد" : ""}</span>${ok ? "" : `<button class="icon-btn small" data-get="${c.id}">⬇ دانلود</button>`}</div>`).join("");
@@ -1635,7 +1651,7 @@ async function getComponent(id){
   try{ await c.get(m => { st.textContent = String(m).slice(0, 40); }); st.textContent = "✅ دارد"; if(btn) btn.remove(); }
   catch(err){ st.textContent = "❌ " + err.message.slice(0, 60); if(btn) btn.disabled = false; }
 }
-$("compAll").onclick = async () => { for(const b of [...$("compList").querySelectorAll("[data-get]")]) if(b.dataset.get !== "runno") await getComponent(b.dataset.get); };
+$("compAll").onclick = async () => { for(const b of [...$("compList").querySelectorAll("[data-get]")]) if(!["runno","voiceid","llm"].includes(b.dataset.get)) await getComponent(b.dataset.get); };
 $("compClose").onclick = () => { $("comps").style.display = "none"; };
 $("compAuto").onchange = e => store.set("compAuto", e.target.checked);
 $("compBtn").onclick = () => { if(LOCKED && !UNLOCKED){ askPasswordFor("start"); return; } showComponents(false); };
@@ -1673,7 +1689,9 @@ async function analyzeFaces(input){
   const res = await F.detectAllFaces(input, new F.SsdMobilenetv1Options({ minConfidence:0.5 })).withFaceLandmarks().withFaceDescriptors().withAgeAndGender().withFaceExpressions();
   return res.map(r => {
     const ex = Object.entries(r.expressions || {}).sort((a,b) => b[1]-a[1])[0];
-    return { box:r.detection.box, desc:Array.from(r.descriptor), who:faceWho(r.descriptor), age:Math.round(r.age), gender:r.gender === "male" ? "مرد" : "زن", gp:Math.round((r.genderProbability||0)*100), expr:ex ? (FACE_EXPR[ex[0]] || ex[0]) : "" };
+    let mouth = 0;
+    try{ const P = r.landmarks.positions; mouth = Math.hypot(P[62].x - P[66].x, P[62].y - P[66].y) / (r.detection.box.height || 1); }catch(e){}
+    return { box:r.detection.box, mouth, desc:Array.from(r.descriptor), who:faceWho(r.descriptor), age:Math.round(r.age), gender:r.gender === "male" ? "مرد" : "زن", gp:Math.round((r.genderProbability||0)*100), expr:ex ? (FACE_EXPR[ex[0]] || ex[0]) : "" };
   }).sort((a,b) => a.box.x - b.box.x);
 }
 function faceSummary(list){
@@ -1692,7 +1710,7 @@ function faceDraw(src, list){
   for(const f of list){
     const b = f.box, col = f.who ? "#2ecc71" : "#f1c40f";
     g.strokeStyle = col; g.lineWidth = lw; g.strokeRect(b.x, b.y, b.width, b.height);
-    const label = (f.who ? f.who.name : "ناشناس") + " · " + faceNum(f.age);
+    const label = (f.talking ? "🗣 " : "") + (f.who ? f.who.name : "ناشناس") + " · " + faceNum(f.age);
     const tw = g.measureText(label).width + 10;
     g.fillStyle = col; g.fillRect(b.x, Math.max(0, b.y - fs - 8), tw, fs + 8);
     g.fillStyle = "#000"; g.fillText(label, b.x + 5, Math.max(fs + 4, b.y - 4));
@@ -1719,13 +1737,14 @@ async function faceStartCam(){
   let lastSay = "";
   (async function loop(){
     while(faceCamOn){
-      try{ if(v.readyState >= 2){ faceLast = await analyzeFaces(v); const sm = faceSummary(faceLast); if(sm !== lastSay){ out.textContent = sm; lastSay = sm; } } }catch(e){}
+      try{ if(v.readyState >= 2){ faceLast = await analyzeFaces(v); liveFeedFaces(faceLast); if(!live){ const sm = faceSummary(faceLast); if(sm !== lastSay){ out.textContent = sm; lastSay = sm; } } } }catch(e){}
       await new Promise(r => setTimeout(r, 120));
     }
   })();
   (function paint(){ if(!faceCamOn) return; faceDraw(v, faceLast); requestAnimationFrame(paint); })();
 }
 function faceStopCam(){
+  liveStop();
   faceCamOn = false; $("faceCam").textContent = "🎥 روشن کردن وبکم";
   if(faceStream){ try{ faceStream.getTracks().forEach(t => t.stop()); }catch(e){} faceStream = null; }
 }
@@ -1734,7 +1753,7 @@ function renderPeople(){
   box.innerHTML = people.length ? "<div class='hint'>ثبت‌شده‌ها:</div>" : "<div class='hint'>هنوز کسی ثبت نشده.</div>";
   people.forEach((p, i) => {
     const row = document.createElement("div"); row.className = "row";
-    const n = document.createElement("span"); n.style.flex = "1"; n.textContent = "👤 " + p.name + " (" + faceNum(p.descs.length) + " نمونه)";
+    const n = document.createElement("span"); n.style.flex = "1"; n.textContent = "👤 " + p.name + " (چهره: " + faceNum(p.descs.length) + "، صدا: " + faceNum((p.voices || []).length) + ")";
     const del = document.createElement("button"); del.className = "icon-btn small"; del.textContent = "حذف";
     del.onclick = async () => { people.splice(i, 1); await savePeople(); };
     row.append(n, del); box.append(row);
@@ -1756,19 +1775,255 @@ $("faceAdd").onclick = async () => {
   if(!faceLast.length){ out.textContent = "چهره‌ای در تصویر نیست. عکس بده یا وبکم را روشن کن."; return; }
   if(faceLast.length > 1){ out.textContent = "بیش از یک چهره در تصویر است؛ برای ثبت، فقط یک نفر باید در تصویر باشد."; return; }
   let p = people.find(x => x.name === name);
-  if(!p){ p = { name, descs:[] }; people.push(p); }
+  if(!p){ p = { name, descs:[], voices:[] }; people.push(p); }
   p.descs.push(faceLast[0].desc.map(x => Math.round(x * 10000) / 10000));
   if(p.descs.length > 20) p.descs.shift();
   await savePeople(); $("faceName").value = "";
+  faceLast.forEach(f => { f.who = faceWho(f.desc); }); if(faceSrc && !faceCamOn) faceDraw(faceSrc, faceLast);
   out.textContent = "✅ چهرهٔ «" + name + "» ثبت شد (" + faceNum(p.descs.length) + " نمونه). برای دقت بیشتر، از زاویه یا نور دیگری هم ثبت کن.";
 };
 $("faceAsk").onclick = () => {
   if(!faceSrc){ $("faceOut").textContent = "اول عکس بده یا وبکم را روشن کن."; return; }
-  attachment = { name: faceCamOn ? "تصویر وبکم" : "عکس", text: "[تحلیل چهره روی دستگاه]\n" + faceSummary(faceLast) };
+  attachment = { name: faceCamOn ? "تصویر وبکم" : "عکس", text: "[تحلیل چهره روی دستگاه]\n" + faceSummary(faceLast) + (voiceLastMsg ? "\n" + voiceLastMsg : "") + (liveLines.length ? "\n[گزارش تطبیق پیوسته، جدیدترین اول]\n" + liveLines.slice(0, 10).join("\n") : "") };
   faceStopCam(); $("face").style.display = "none";
   $("chip").style.display = "block"; $("chip").textContent = "👤 نتیجهٔ تشخیص چهره پیوست شد — حالا بپرس، مثلاً «اینا کی‌ان؟» (برای حذف، روی همین بزن)";
   $("input").focus();
 };
+
+/* --- تشخیص گوینده: WavLM-Base-Plus-SV از طریق Transformers.js (github.com/huggingface/transformers.js) — روی دستگاه --- */
+const VOICE_MODEL = "Xenova/wavlm-base-plus-sv";
+let voiceLoading = null, voiceM = null;
+async function getVoiceID(st){
+  if(voiceM) return voiceM;
+  if(voiceLoading) return voiceLoading;
+  voiceLoading = (async () => {
+    st && st("در حال بارگذاری کتابخانه…");
+    let T;
+    try{ T = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1"); }
+    catch(e){ throw new Error("کتابخانهٔ Transformers.js بارگذاری نشد"); }
+    st && st("در حال دانلود مدل تشخیص صدا (حدود ۱۰۰ مگ؛ فقط بار اول)…");
+    const prog = p => { if(st && p && p.status === "progress" && p.total) st("٪" + faNum(Math.round(p.loaded * 100 / p.total))); };
+    const processor = await T.AutoProcessor.from_pretrained(VOICE_MODEL, { progress_callback:prog });
+    const model = await T.AutoModel.from_pretrained(VOICE_MODEL, { dtype:"q8", progress_callback:prog });
+    voiceM = { processor, model }; store.set("comp.voiceid", true);
+    return voiceM;
+  })();
+  try{ return await voiceLoading; }catch(e){ voiceLoading = null; throw e; }
+}
+// ضبط چند ثانیه صدا و تبدیل به ۱۶ کیلوهرتز تک‌کاناله
+async function recordVoice(sec, onTick){
+  const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, channelCount:1 } });
+  const chunks = []; const mr = new MediaRecorder(stream);
+  mr.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+  const done = new Promise(r => mr.onstop = r);
+  mr.start();
+  for(let i = sec; i > 0; i--){ onTick && onTick(i); await new Promise(r => setTimeout(r, 1000)); }
+  mr.stop(); await done; stream.getTracks().forEach(t => t.stop());
+  const buf = await new Blob(chunks, { type: mr.mimeType || "audio/webm" }).arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC();
+  const dec = await ac.decodeAudioData(buf); try{ ac.close(); }catch(e){}
+  const off = new OfflineAudioContext(1, Math.ceil(dec.duration * 16000), 16000);
+  const src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+async function voiceEmbed(audio){
+  const { processor, model } = await getVoiceID();
+  const inputs = await processor(audio);
+  const { embeddings } = await model(inputs);
+  const v = Array.from(embeddings.data); const n = Math.hypot(...v) || 1;
+  return v.map(x => Math.round(x / n * 10000) / 10000);
+}
+function voiceWho(emb){
+  let best = null, bs = -1;
+  for(const p of people) for(const d of (p.voices || [])){ let s = 0; for(let i = 0; i < d.length; i++) s += d[i] * emb[i]; if(s > bs){ bs = s; best = p; } }
+  return bs >= 0.86 && best ? { name:best.name, sure:Math.round(Math.min(1, (bs - 0.80) / 0.17) * 100) } : null;
+}
+let voiceBusy = false;
+async function faceVoiceListen(sec){
+  const out = $("faceOut");
+  await getVoiceID(m => out.textContent = "🗣 " + m);
+  const audio = await recordVoice(sec, i => out.textContent = "🎙 حرف بزن… " + faNum(i));
+  if(audio.length < 16000) throw new Error("صدای کافی ضبط نشد");
+  out.textContent = "دارم صدا را بررسی می‌کنم…";
+  return await voiceEmbed(audio);
+}
+$("voiceAdd").onclick = async () => {
+  const out = $("faceOut"), name = $("faceName").value.trim();
+  if(voiceBusy) return;
+  if(!name){ out.textContent = "اول اسم را بنویس."; return; }
+  voiceBusy = true;
+  try{
+    stopSpeaking();
+    const emb = await faceVoiceListen(6);
+    let p = people.find(x => x.name === name);
+    if(!p){ p = { name, descs:[], voices:[] }; people.push(p); }
+    p.voices = p.voices || []; p.voices.push(emb); if(p.voices.length > 10) p.voices.shift();
+    await savePeople();
+    out.textContent = "✅ صدای «" + name + "» ثبت شد (" + faNum(p.voices.length) + " نمونه). ۲ یا ۳ نمونه با جمله‌های مختلف دقت را بیشتر می‌کند.";
+  }catch(err){ out.textContent = "❌ " + err.message; }
+  finally{ voiceBusy = false; }
+};
+$("voiceWho").onclick = async () => {
+  const out = $("faceOut");
+  if(voiceBusy) return; voiceBusy = true;
+  try{
+    stopSpeaking();
+    const faces = faceLast.slice();
+    const emb = await faceVoiceListen(4);
+    const v = voiceWho(emb);
+    let msg = "🗣 صدا: " + (v ? v.name + " (" + faNum(v.sure) + "٪ مطمئن)" : "ناشناس (صدای ثبت‌شده‌ای نیست که شبیه باشد)");
+    if(faceSrc && (faceCamOn ? faceLast : faces).length){
+      const fl = faceCamOn ? faceLast : faces;
+      fl.forEach(f => { f.who = faceWho(f.desc); });
+      const names = fl.filter(f => f.who).map(f => f.who.name);
+      msg += "\n👤 چهره‌ها: " + (fl.length ? fl.map(f => f.who ? f.who.name : "ناشناس").join("، ") : "—");
+      if(v && names.includes(v.name)) msg += "\n✅ تطبیق دارد: صدا و چهرهٔ «" + v.name + "» با هم می‌خوانند.";
+      else if(v && names.length) msg += "\n⚠️ تطبیق ندارد: صدا مال «" + v.name + "» است ولی چهرهٔ او در تصویر نیست.";
+      else if(!v && names.length) msg += "\n⚠️ چهره شناخته شد ولی صدا با صدای ثبت‌شدهٔ او جور نیست (یا صدایش هنوز ثبت نشده).";
+    }
+    out.textContent = msg; voiceLastMsg = msg;
+  }catch(err){ out.textContent = "❌ " + err.message; }
+  finally{ voiceBusy = false; }
+};
+let voiceLastMsg = "";
+
+/* --- تطبیق پیوسته: هر بار کسی حرف می‌زند، صدا و چهرهٔ گوینده را خودکار شناسایی و تطبیق می‌دهد --- */
+let live = null;   // { ctx, stream, node, seg, pre, inSpeech, floor, lastLoud, t0, mouth, queue, busy }
+function liveFeedFaces(list){
+  if(!live) return;
+  list.forEach((f, i) => { f.talking = live.talkIdx === i; if(live.inSpeech){ (live.mouth[i] = live.mouth[i] || []).push(f.mouth || 0); } });
+}
+function liveLog(line){
+  const box = $("liveLog"); box.style.display = "block";
+  const d = document.createElement("div");
+  d.textContent = new Date().toLocaleTimeString("fa-IR", { hour:"2-digit", minute:"2-digit", second:"2-digit" }) + " — " + line;
+  box.prepend(d); while(box.children.length > 40) box.lastChild.remove();
+  liveLines.unshift(line); liveLines.length = Math.min(liveLines.length, 20);
+}
+let liveLines = [];
+function stdDev(a){ if(a.length < 3) return 0; const m = a.reduce((x,y) => x+y, 0) / a.length; return Math.sqrt(a.reduce((x,y) => x + (y-m)*(y-m), 0) / a.length); }
+async function toMono16k(chunks, rate){
+  const n = chunks.reduce((x, c) => x + c.length, 0);
+  const off = new OfflineAudioContext(1, Math.ceil(n * 16000 / rate), 16000);
+  const buf = off.createBuffer(1, n, rate); const ch = buf.getChannelData(0);
+  let o = 0; for(const c of chunks){ ch.set(c, o); o += c.length; }
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+async function liveProcess(seg){
+  const audio = await toMono16k(seg.chunks, seg.rate);
+  const emb = await voiceEmbed(audio);
+  const v = voiceWho(emb);
+  // چهره‌ای که لب‌هایش در این مدت بیشتر از بقیه حرکت کرده
+  let ti = -1, best = 0;
+  Object.entries(seg.mouth).forEach(([i, arr]) => { const sd = stdDev(arr); if(sd > best){ best = sd; ti = +i; } });
+  const f = (best > 0.012 && faceLast[ti]) ? faceLast[ti] : null;
+  if(f) f.who = faceWho(f.desc);
+  const who = v ? v.name + " (" + faNum(v.sure) + "٪)" : "ناشناس";
+  let line = "🗣 صدا: " + who;
+  if(f){
+    const fn = f.who ? f.who.name : "ناشناس";
+    line += " · 👄 لب‌های: " + fn;
+    if(v && f.who) line += v.name === f.who.name ? " · ✅ تطبیق دارد" : " · ⚠️ تطبیق ندارد";
+    else if(!v && f.who) line += " · ⚠️ صدای «" + f.who.name + "» ثبت نشده یا جور نیست";
+    if(live) live.talkIdx = ti;
+    setTimeout(() => { if(live && live.talkIdx === ti) live.talkIdx = -1; }, 1500);
+  }else line += faceLast.length ? " · 👄 حرکت لب واضحی دیده نشد (شاید گوینده بیرون از تصویر است)" : " · کسی در تصویر نیست";
+  liveLog(line);
+}
+async function liveStart(){
+  const out = $("faceOut");
+  try{
+    await getFace(m => out.textContent = m);
+    await getVoiceID(m => out.textContent = "🗣 " + m);
+    if(!faceCamOn) await faceStartCam();
+    if(!faceCamOn) return;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, channelCount:1 } });
+    const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC();
+    const node = ctx.createScriptProcessor(4096, 1, 1);
+    live = { ctx, stream, node, chunks:[], pre:[], inSpeech:false, floor:0.01, lastLoud:0, t0:0, mouth:{}, queue:[], busy:false, talkIdx:-1 };
+    node.onaudioprocess = ev => {
+      if(!live) return;
+      const d = new Float32Array(ev.inputBuffer.getChannelData(0));
+      let sum = 0; for(let i = 0; i < d.length; i++) sum += d[i]*d[i];
+      const rms = Math.sqrt(sum / d.length), now = performance.now();
+      if(axiomSpeaking){ if(live.inSpeech){ live.inSpeech = false; live.chunks = []; live.mouth = {}; } return; }
+      const loud = rms > Math.max(live.floor * 3, 0.02);
+      if(!live.inSpeech){
+        live.floor = live.floor * 0.95 + rms * 0.05;
+        live.pre.push(d); if(live.pre.length > 3) live.pre.shift();
+        if(loud){ live.inSpeech = true; live.chunks = live.pre.slice(); live.pre = []; live.t0 = now; live.lastLoud = now; live.mouth = {}; }
+        return;
+      }
+      live.chunks.push(d); if(loud) live.lastLoud = now;
+      if(now - live.lastLoud > 800 || now - live.t0 > 8000){
+        const dur = now - live.t0;
+        if(dur >= 1200) live.queue.push({ chunks:live.chunks, rate:ctx.sampleRate, mouth:live.mouth });
+        live.inSpeech = false; live.chunks = []; live.mouth = {};
+        liveDrain();
+      }
+    };
+    ctx.createMediaStreamSource(stream).connect(node); node.connect(ctx.destination);
+    $("liveBtn").textContent = "⏹ توقف تطبیق"; $("liveBtn").classList.add("active");
+    out.textContent = "🔁 تطبیق پیوسته روشن است. هر کس حرف بزند، صدا و چهره‌اش اینجا ثبت می‌شود.";
+    $("liveLog").style.display = "block";
+  }catch(err){ liveStop(); out.textContent = "❌ تطبیق پیوسته روشن نشد: " + err.message; }
+}
+async function liveDrain(){
+  if(!live || live.busy) return;
+  live.busy = true;
+  try{ while(live && live.queue.length){ const seg = live.queue.shift(); try{ await liveProcess(seg); }catch(e){ liveLog("❌ " + e.message); } } }
+  finally{ if(live) live.busy = false; }
+}
+function liveStop(){
+  if(!live) return;
+  const l = live; live = null;
+  try{ l.node.disconnect(); }catch(e){}
+  try{ l.stream.getTracks().forEach(t => t.stop()); }catch(e){}
+  try{ l.ctx.close(); }catch(e){}
+  $("liveBtn").textContent = "🔁 تطبیق پیوسته"; $("liveBtn").classList.remove("active");
+  faceLast.forEach(f => { f.talking = false; });
+}
+$("liveBtn").onclick = () => { if(live) liveStop(); else liveStart(); };
+
+/* --- دانلود و ورود داده‌های چهره و صدا (فقط برای کسی که رمز و دسترسی تنظیمات دارد) --- */
+async function exportPeople(){
+  const out = $("pplOut");
+  if(!people.length){ out.textContent = "روی این دستگاه هنوز چهره یا صدایی ثبت نشده."; return; }
+  if(!sessionPass){ out.textContent = "برای دانلود امن، اول فایل تنظیمات را با رمز بساز و با رمز وارد شو."; return; }
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(sessionPass, salt);
+  const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify({ v:1, people })));
+  const blob = new Blob([JSON.stringify({ axiom:"people", v:1, salt:b64(salt), iv:b64(iv), ct:b64(ct) })], { type:"application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "axiom-people-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  out.textContent = "✅ دانلود شد (" + faNum(people.length) + " نفر، رمزگذاری‌شده با رمز اکس). این فایل را در GitHub آپلود نکن؛ روی سیستم اصلی‌ات نگه دار.";
+}
+async function importPeople(file){
+  const out = $("pplOut");
+  try{
+    const d = JSON.parse(await file.text());
+    if(d.axiom !== "people") throw new Error("این فایل داده‌های چهرهٔ اکس نیست");
+    if(!sessionPass) throw new Error("اول با رمز وارد شو");
+    const key = await deriveKey(sessionPass, unb64(d.salt));
+    let data;
+    try{ data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:unb64(d.iv) }, key, unb64(d.ct)))); }
+    catch(e){ throw new Error("باز نشد؛ این فایل با رمز دیگری ساخته شده"); }
+    let added = 0;
+    for(const q of (data.people || [])){
+      let p = people.find(x => x.name === q.name);
+      if(!p){ p = { name:q.name, descs:[], voices:[] }; people.push(p); added++; }
+      p.descs = p.descs.concat(q.descs || []).slice(-20);
+      p.voices = (p.voices || []).concat(q.voices || []).slice(-10);
+    }
+    await savePeople();
+    out.textContent = "✅ وارد شد: " + faNum((data.people || []).length) + " نفر (" + faNum(added) + " نفر تازه). نمونه‌های هم‌نام با هم ادغام شدند.";
+  }catch(err){ out.textContent = "❌ " + err.message; }
+}
+$("pplExport").onclick = exportPeople;
+$("pplImport").onclick = () => $("pplFile").click();
+$("pplFile").onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if(f) await importPeople(f); };
 
 /* --- پیوست: عکس (متن‌خوانی)، PDF، فایل متنی --- */
 let attachment = null;
@@ -1827,7 +2082,7 @@ async function piperSpeak(text){
   player.onplay = () => setOrb("speaking");
   player.onended = player.onerror = () => { setOrb(""); hpResume(); voskResumeAfterSpeech(); };
   player.src = url;
-  try{ await player.play(); }catch(err){ axiomSpeaking = false; setOrb(""); showPlayButton(url); setStatus("گوشی اجازهٔ پخش خودکار نداد؛ دکمهٔ «🔊 پخش صدا» را بزن."); }
+  try{ await player.play(); }catch(err){ setSpeaking(false); setOrb(""); showPlayButton(url); setStatus("گوشی اجازهٔ پخش خودکار نداد؛ دکمهٔ «🔊 پخش صدا» را بزن."); }
 }
 
 /* --- شنیدن فارسی آفلاین و کلمهٔ بیدارباش «اکس»: Vosk (github.com/ccoreilly/vosk-browser) --- */
@@ -1835,7 +2090,25 @@ const VOSK_JS = "https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js";
 const VOSK_MODEL = "https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-fa-0.4.tar.gz";
 let voskModel = null, voskLoading = null;
 let vk = null;   // { ctx, stream, node, rec, mode:"wake"|"command"|"once", cmdTimer }
-let axiomSpeaking = false;
+let axiomSpeaking = false, speakGraceT = null;
+// وقتی اکس حرف می‌زند، گوش‌دادن متوقف می‌شود و تا کمی بعد از تمام شدن صدا (پژواک) هم نمی‌شنود
+function setSpeaking(on){
+  clearTimeout(speakGraceT);
+  if(on){
+    axiomSpeaking = true;
+    if(srw && !srw.paused){ srw.paused = true; try{ srw.rec.abort(); }catch(e){} }
+  }else{
+    speakGraceT = setTimeout(() => {
+      axiomSpeaking = false;
+      if(srw && srw.paused){ srw.paused = false; try{ srw.rec.start(); }catch(e){} }
+    }, 700);
+  }
+}
+function stopSpeaking(){
+  try{ speechSynthesis.cancel(); }catch(e){}
+  if(currentAudio){ try{ currentAudio.pause(); }catch(e){} }
+  setOrb(""); setSpeaking(false);
+}
 async function getVosk(onStatus){
   if(voskModel) return voskModel;
   if(voskLoading) return voskLoading;
@@ -1907,7 +2180,7 @@ function voskOnText(t){
   voskBackToIdle();
   handle(t);
 }
-function voskResumeAfterSpeech(){ axiomSpeaking = false; }
+function voskResumeAfterSpeech(){ setSpeaking(false); }
 /* بیدارباش با تشخیص گفتار مرورگر (وقتی Vosk دانلود نشده) — Chrome و Edge */
 let srw = null;   // { rec, mode:"wake"|"command", timer, dead }
 function srwBackToWake(){ if(!srw) return; clearTimeout(srw.timer); srw.mode = "wake"; setListeningUI(false); setStatus("👂 گوش می‌دهم؛ هر وقت «اکس» گفتی بیدار می‌شوم."); }
@@ -1943,7 +2216,8 @@ function srwStart(){
   r.onend = () => {
     if(!srw || srw.rec !== r) return;
     if(srw.dead || !store.get("vkWake", false)){ srw = null; updateWakeBtn(); return; }
-    setTimeout(() => { try{ if(srw && srw.rec === r) r.start(); }catch(e){} }, 250);
+    if(srw.paused) return;   // اکس دارد حرف می‌زند؛ بعد از تمام شدن صدا دوباره گوش می‌دهد
+    setTimeout(() => { try{ if(srw && srw.rec === r && !srw.paused) r.start(); }catch(e){} }, 250);
   };
   try{ r.start(); }catch(e){ srw = null; return false; }
   setStatus("👂 گوش می‌دهم؛ هر وقت «اکس» گفتی بیدار می‌شوم.");
@@ -1969,8 +2243,8 @@ function autoWake(){ if(store.get("vkWake", false) && !vk && !srw) setWake(true)
 function speak(text, fa){
   if(!speakOn) return;
   if(fa && piperReady() && !(speech.forceTts && speechReady() && (speech.tts || "").trim())){
-    axiomSpeaking = true;
-    piperSpeak(plainForSpeech(text)).catch(err => { axiomSpeaking = false; setStatus("صدای آفلاین کار نکرد: " + err.message); });
+    setSpeaking(true);
+    piperSpeak(plainForSpeech(text)).catch(err => { setSpeaking(false); setStatus("صدای آفلاین کار نکرد: " + err.message); });
     return;
   }
   const v = ("speechSynthesis" in window) ? pickVoice(fa) : null;
@@ -1993,8 +2267,8 @@ function speak(text, fa){
     const u = new SpeechSynthesisUtterance(plainForSpeech(text));
     u.voice = v; u.lang = v.lang; u.rate = voicePrefs.rate || 1; u.pitch = voicePrefs.pitch || 1;
     u.onstart = () => setOrb("speaking");
-    u.onstart = () => { setOrb("speaking"); axiomSpeaking = true; };
-    u.onend = u.onerror = () => { setOrb(""); hpResume(); axiomSpeaking = false; };
+    u.onstart = () => { setOrb("speaking"); setSpeaking(true); };
+    u.onend = u.onerror = () => { setOrb(""); hpResume(); setSpeaking(false); };
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -2033,7 +2307,7 @@ async function toggleRecorder(){
   if(!speechReady()){ setStatus("برای حرف‌زدن در این مرورگر، از ⚙ ← «سرویس صدای ابری» را تنظیم کن."); return; }
   if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)){ setStatus("این مرورگر ضبط صدا را پشتیبانی نمی‌کند؛ لطفاً تایپ کن."); return; }
   let stream;
-  try{ stream = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+  try{ stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); }
   catch(e){ setStatus("اجازهٔ میکروفون داده نشد."); return; }
   try{ speechSynthesis.cancel(); }catch(e){}
   if(currentAudio){ try{ currentAudio.pause(); }catch(e){} }
@@ -2083,6 +2357,7 @@ function autoStopOnSilence(stream, recorder){
 
 function toggleMic(){
   if(mediaRec && mediaRec.state === "recording"){ mediaRec.stop(); return; }
+  if(axiomSpeaking){ stopSpeaking(); clearTimeout(speakGraceT); axiomSpeaking = false; if(srw && srw.paused){ srw.paused = false; try{ srw.rec.start(); }catch(e){} } }
   if(micLang === "fa-IR" && voskEnabled()){
     if(vk && vk.mode !== "wake"){ voskBackToIdle(); return; }
     try{ speechSynthesis.cancel(); }catch(e){}
