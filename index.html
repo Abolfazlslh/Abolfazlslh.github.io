@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl"><head>
+<html lang="fa" dir="rtl">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05080d">
@@ -117,8 +118,8 @@
     <div class="brain">
       <div class="row"><label>آدرس پایه</label><input type="text" id="spBase" placeholder="https://.../v1"></div>
       <div class="row"><label>کلید API</label><input type="password" id="spKey" placeholder="sk-..."></div>
-      <div class="row"><label>مدل شنیدن</label><input type="text" id="spStt" placeholder="whisper-1"></div>
-      <div class="row"><label>مدل گفتن</label><input type="text" id="spTts" placeholder="tts-1"><label style="width:auto">صدا</label><input type="text" id="spVoice" placeholder="alloy" style="max-width:90px"></div>
+      <div class="row"><label>مدل شنیدن</label><input type="text" id="spStt" placeholder="whisper-1"><button class="icon-btn small" id="spListStt">لیست</button></div>
+      <div class="row"><label>مدل گفتن</label><input type="text" id="spTts" placeholder="tts-1"><button class="icon-btn small" id="spListTts">لیست</button><label style="width:auto">صدا</label><input type="text" id="spVoice" placeholder="alloy" style="max-width:90px"></div>
       <label class="toggle"><input type="checkbox" id="spForceStt"> همیشه برای شنیدن از سرویس ابری استفاده کن</label>
       <label class="toggle"><input type="checkbox" id="spForceTts"> همیشه برای گفتن از سرویس ابری استفاده کن</label>
       <div class="row"><button class="icon-btn small" id="spCopy">کپی آدرس و کلید از مغز اول</button><button class="icon-btn small" id="spTest">آزمایش صدا</button></div>
@@ -133,14 +134,15 @@
       <button class="icon-btn small" id="clearChat">پاک‌کردن گفتگو</button>
     </div>
 
-    <h3>ساختن فایل نهایی (فقط یک بار)</h3>
-    <p class="hint">بعد از اینکه مغزها را تنظیم کردی و «آزمایش» ✅ داد، یک رمز بگذار. اکس یک فایل <code>index.html</code> جدید می‌سازد که تنظیماتت <b>رمزگذاری‌شده</b> داخلش است. همان را در GitHub آپلود کن.
-      از آن به بعد روی هر دستگاه فقط یک بار رمز را می‌زنی و دیگر هیچ‌وقت API نمی‌خواهد.
-      رمز را حداقل ۱۰ حرف بگذار (مثلاً یک جملهٔ کوتاه)، چون فایل روی اینترنت عمومی است.</p>
+    <h3>ذخیرهٔ تنظیمات در فایل جدا (axiom-config.json)</h3>
+    <p class="hint">مغزها و سرویس صدا با رمز تو <b>رمزگذاری</b> می‌شوند و در فایل جدای <code>axiom-config.json</code> ذخیره می‌شوند. این فایل را کنار <code>index.html</code> در GitHub آپلود کن.
+      وقتی نسخهٔ جدید اکس می‌آید، فقط <code>index.html</code> را عوض می‌کنی و این فایل دست نمی‌خورد؛ پس دیگر لازم نیست مغزها را دوباره وارد کنی.
+      وقتی این فایل روی سایت باشد، اکس با هر باز کردن یا رفرش صفحه رمز می‌خواهد و کلیدها را روی هیچ دستگاهی ذخیره نمی‌کند.
+      رمز را حداقل ۱۰ حرف بگذار.</p>
     <div class="brain">
-      <div class="row"><label>رمز</label><input type="password" id="sealPass" placeholder="حداقل ۱۰ حرف"></div>
+      <div class="row"><label>رمز</label><input type="password" id="sealPass" placeholder="حداقل ۱۰ حرف (اگر قفل را باز کرده‌ای، خالی = همان رمز)"></div>
       <div class="row"><label>تکرار رمز</label><input type="password" id="sealPass2"></div>
-      <div class="row"><button class="icon-btn small" id="sealBtn">ساختن و دانلود فایل نهایی</button></div>
+      <div class="row"><button class="icon-btn small" id="sealBtn">ساختن و دانلود فایل تنظیمات</button></div>
       <div class="hint" id="sealOut"></div>
     </div>
 
@@ -151,7 +153,7 @@
 <div id="unlock" style="position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20">
   <div class="sheet" style="width:min(380px,92%)">
     <h2>🔒 رمز AXIOM</h2>
-    <p class="hint">فقط همین یک بار روی این دستگاه لازم است.</p>
+    <p class="hint">برای امنیت، هر بار که صفحه باز یا رفرش می‌شود رمز لازم است.</p>
     <div class="brain">
       <div class="row"><input type="password" id="unlockPass" placeholder="رمز" style="direction:rtl;text-align:right"></div>
       <div class="row"><button class="icon-btn" id="unlockBtn">باز کن</button><span style="flex:1"></span><button class="icon-btn small" id="unlockSkip">بعداً</button></div>
@@ -162,9 +164,12 @@
 
 <script>
 "use strict";
-/* تنظیمات قفل‌شده (رمزگذاری‌شده). این خط را خود AXIOM موقع ساختن «فایل نهایی» پر می‌کند. */
-const SEALED = {"v":1,"salt":"KkrN1s7P5WS9ghUMN+riHA==","iv":"uKdbiJuKa3LzU8FT","ct":"f3mVfnViqUpCFMXMDEK3wAGCgRHk5GcUC3dfQniBSBFnNdZ9EDDhhn7vZMlwgyTUP6beovhM9u5E6Iw5EErybJv7pwM3L9a98zcus77lfpMDXlXXFyi4G1uJRGDLWnEPs8Pr336/bxx0p4cdC7WbydMILZU3mrR6DwZxXTLim7f5ck0BPhnEWnN6SUe5eWoD7s2GBLmOFmB7DSFJk2AV8MsYwn3bB0ELUe4OA50Oqs/+MVLEuiyhbnyZpwgfLHnDUqeIO4H5iLUyEbtZ+DU/j8MPrgPwN5K7Rh9hmKHJq1/NIBmkMREMXukycuDCknL7q++xxGe2z3Nhya43Ub1+8I+TvJya/ZUicBTxkOVlCWOgApjPKa7bG6yva568qQ/vn7dtVuQtZfCEQCt053mUe/V1KbuQWFrnb3P911CQIR6qn7sZNccCGZh1aJT1yxk/5BBO7A29U6AwdVbaxaO3TYUHvdRgQD5YGlVBl174ngmEseNtSNUW1+Gvh2i0bmLZbTu887+Lt/ponkIINeDBmtX/dcB0U3GZk3J1O/PTYC9Ubn1w748SGmBL9vTm3r97/uf3hOlK0wRgJrHTRKcu9vKS7u1LqEKYDl6qLaEqCa9DiZvGFzC6ZLD98PbnjY/tz/r8u7CPZwUSvJ6NX2oUImVWuMYc8+bM6BGAGgFaMU/WELVhycCierG17+LhAJ6qvrt6plQh7ezU4lFOPtt/Ux74muD3GVYNR7Xjb86xcBgWmJMwCRjLyXldQBxq+cThqdqIjD1i1D+ZQ1HD+/B3OK43Zv9ICXM2D9tuEwmO1I0NY6G1RP3CJhpaEtZRH4F7flM2OIjD6sPHItxMTMtY+R0CDrqPWnf6pvRaqaGkwGBlOl+7lW7w0T+6vPKjVc0tWB096Mf2SF2jDTU9IeWRKP1vi8uyxSnyfH55C2JcgH1ii9sgSqw4kxgt/xvmvR5im3ypQAmvaHrbPuDw"};
-const PAGE_SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+/* حالت قفل: وقتی فایل axiom-config.json کنار صفحه باشد، کلیدها فقط در حافظهٔ همین جلسه می‌مانند */
+let LOCKED = false, UNLOCKED = false, CONFIG = null, sessionPass = "";
+function persist(){
+  if(!LOCKED){ store.set("brains", brains); store.set("speech", speech); }
+  else { const o = document.getElementById("sealOut"); if(o) o.textContent = "تغییری دادی. این تغییر فقط تا بستن صفحه می‌ماند؛ برای ماندگاری، دکمهٔ پایین را بزن و فایل تنظیمات جدید را آپلود کن."; }
+}
 /* ============ ذخیره‌سازی امن روی دستگاه ============ */
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("jarvis."+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -335,7 +340,7 @@ async function requestOnce(b, messages){
     try{
       const nb = res.headers.get("X-Dibachain-Api-Base");
       if(nb && /^https:\/\//.test(nb) && nb.replace(/\/+$/, "") !== b.base.trim().replace(/\/+$/, "")){
-        b.base = nb; store.set("brains", brains);
+        b.base = nb; persist();
       }
     }catch(e){}
     if(!res.ok){
@@ -379,7 +384,7 @@ async function askBrain(b, messages){
     if(!err.retryAddress) throw err;
     const nb = await discoverBase(b);
     if(!nb || nb === b.base.trim().replace(/\/+$/, "")) throw err;
-    b.base = nb; store.set("brains", brains);
+    b.base = nb; persist();
     return await requestOnce(b, messages);
   }
 }
@@ -631,7 +636,7 @@ async function toggleRecorder(){
 
 function toggleMic(){
   if(mediaRec && mediaRec.state === "recording"){ mediaRec.stop(); return; }
-  if(!SR || speech.forceStt){ toggleRecorder(); return; }
+  if(!SR || speech.forceStt || store.get("forceSttDevice", false)){ toggleRecorder(); return; }
   if(listening){ rec && rec.stop(); return; }
   try{ speechSynthesis.cancel(); }catch(e){}
   rec = new SR();
@@ -645,7 +650,7 @@ function toggleMic(){
   };
   rec.onerror = ev => {
     if(ev.error === "network" && speechReady()){
-      speech.forceStt = true; store.set("speech", speech);
+      store.set("forceSttDevice", true);
       setStatus("تشخیص گفتار مرورگر در دسترس نیست؛ از این به بعد از سرویس صدای ابری استفاده می‌کنم. دوباره 🎙 را بزن.");
       return;
     }
@@ -680,7 +685,7 @@ function renderBrains(){
       <div class="hint" data-out></div>`;
     d.querySelectorAll("input").forEach(inp => {
       inp.addEventListener("input", () => {
-        const k = inp.dataset.k; b[k] = inp.type === "checkbox" ? inp.checked : inp.value; store.set("brains", brains);
+        const k = inp.dataset.k; b[k] = inp.type === "checkbox" ? inp.checked : inp.value; persist();
       });
     });
     d.querySelectorAll("button[data-act]").forEach(btn => btn.addEventListener("click", async () => {
@@ -703,7 +708,7 @@ function renderBrains(){
           out.innerHTML = "✅ " + faNum(ids.length) + " مدل پیدا شد. روی یکی کلیک کن:<br>" +
             ids.map(x => `<button class="icon-btn small" style="margin:3px" data-pick="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join("");
           out.querySelectorAll("[data-pick]").forEach(pb => pb.onclick = () => {
-            b.model = pb.dataset.pick; store.set("brains", brains);
+            b.model = pb.dataset.pick; persist();
             d.querySelector('input[data-k="model"]').value = b.model;
             out.textContent = "انتخاب شد: " + b.model + " — حالا «آزمایش» را بزن.";
           });
@@ -720,7 +725,7 @@ function renderBrains(){
         }catch(err){ out.textContent = "❌ " + err.message; }
         return;
       }
-      store.set("brains", brains); renderBrains();
+      persist(); renderBrains();
     }));
     box.appendChild(d);
   });
@@ -733,16 +738,37 @@ function renderSpeech(){
   $("spForceStt").checked = !!speech.forceStt; $("spForceTts").checked = !!speech.forceTts;
 }
 [["spBase","base"],["spKey","key"],["spStt","stt"],["spTts","tts"],["spVoice","voice"]].forEach(([id,k]) => {
-  $(id).addEventListener("input", e => { speech[k] = e.target.value; store.set("speech", speech); });
+  $(id).addEventListener("input", e => { speech[k] = e.target.value; persist(); });
 });
-$("spForceStt").onchange = e => { speech.forceStt = e.target.checked; store.set("speech", speech); };
-$("spForceTts").onchange = e => { speech.forceTts = e.target.checked; store.set("speech", speech); };
+$("spForceStt").onchange = e => { speech.forceStt = e.target.checked; persist(); };
+$("spForceTts").onchange = e => { speech.forceTts = e.target.checked; persist(); };
 $("spCopy").onclick = () => {
   const b = brains.find(x => x.base && x.key);
   if(!b){ $("spOut").textContent = "اول یک مغز را تنظیم کن."; return; }
-  speech.base = b.base; speech.key = b.key; store.set("speech", speech); renderSpeech();
+  speech.base = b.base; speech.key = b.key; persist(); renderSpeech();
   $("spOut").textContent = "کپی شد (" + b.name + "). حالا «آزمایش صدا» را بزن.";
 };
+async function listSpeechModels(field, re, label){
+  const out = $("spOut");
+  if(!speechReady()){ out.textContent = "❌ اول آدرس و کلید را وارد کن."; return; }
+  out.textContent = "در حال گرفتن لیست…";
+  try{
+    const res = await fetch(spUrl("/models"), { headers:{ "Authorization":"Bearer " + speech.key.trim() } });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const ids = ((data && data.data) || data || []).map(m => typeof m === "string" ? m : (m.id || m.name)).filter(Boolean);
+    const hits = ids.filter(x => re.test(x)).sort();
+    if(!hits.length){ out.textContent = "❌ در این سرویس هیچ مدل " + label + " پیدا نشد (" + faNum(ids.length) + " مدل گشتم). یعنی این سرویس این قابلیت را ندارد."; return; }
+    out.innerHTML = "مدل‌های " + label + ": روی یکی بزن<br>" + hits.map(x => `<button class="icon-btn small" style="margin:3px" data-pick="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join("");
+    out.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => {
+      speech[field] = b.dataset.pick; persist(); renderSpeech();
+      out.textContent = "انتخاب شد: " + b.dataset.pick + " — حالا «آزمایش صدا» را بزن.";
+    });
+  }catch(err){ out.textContent = "❌ لیست گرفته نشد: " + (err instanceof TypeError ? "اتصال یا CORS" : err.message); }
+}
+$("spListStt").onclick = () => listSpeechModels("stt", /whisper|transcri|stt|asr|speech-to-text/i, "شنیدن");
+$("spListTts").onclick = () => listSpeechModels("tts", /tts|speech|audio|voice|sound/i, "گفتن");
+
 $("spTest").onclick = async () => {
   const out = $("spOut");
   if(!speechReady()){ out.textContent = "❌ آدرس و کلید را وارد کن."; return; }
@@ -751,10 +777,10 @@ $("spTest").onclick = async () => {
   catch(err){ out.textContent = "❌ گفتن کار نکرد: " + err.message; }
 };
 
-$("gear").onclick = () => { renderSpeech(); renderBrains(); voiceInfo(); $("speakOn").checked = speakOn; $("settings").classList.add("open"); };
+$("gear").onclick = () => { if(LOCKED && !UNLOCKED){ showUnlock(); return; } renderSpeech(); renderBrains(); voiceInfo(); $("speakOn").checked = speakOn; $("settings").classList.add("open"); };
 $("closeSet").onclick = () => $("settings").classList.remove("open");
 $("settings").onclick = e => { if(e.target.id === "settings") $("settings").classList.remove("open"); };
-$("addBrain").onclick = () => { brains.push({ name:"مغز جدید", base:"", key:"", model:"", on:true }); store.set("brains", brains); renderBrains(); };
+$("addBrain").onclick = () => { brains.push({ name:"مغز جدید", base:"", key:"", model:"", on:true }); persist(); renderBrains(); };
 $("speakOn").onchange = e => { speakOn = e.target.checked; store.set("speakOn", speakOn); if(!speakOn) try{ speechSynthesis.cancel(); }catch(x){} };
 $("exportMem").onclick = () => {
   const blob = new Blob([JSON.stringify(store.get("memory", []), null, 1)], {type:"application/json"});
@@ -794,7 +820,8 @@ async function unseal(sealed, pass){
 }
 
 $("sealBtn").onclick = async () => {
-  const p1 = $("sealPass").value, p2 = $("sealPass2").value, out = $("sealOut");
+  let p1 = $("sealPass").value, p2 = $("sealPass2").value; const out = $("sealOut");
+  if(!p1 && !p2 && sessionPass){ p1 = p2 = sessionPass; }
   const ready = brains.filter(b => b.base.trim() && b.key.trim() && b.model.trim());
   if(!ready.length){ out.textContent = "❌ اول حداقل یک مغز را کامل تنظیم کن."; return; }
   if(p1.length < 10){ out.textContent = "❌ رمز باید حداقل ۱۰ حرف باشد."; return; }
@@ -803,13 +830,11 @@ $("sealBtn").onclick = async () => {
   out.textContent = "در حال ساختن…";
   try{
     const sealed = await seal({ brains, speech:{ ...speech, forceStt:false } }, p1);
-    const marker = new RegExp("const SEALED = " + "(null|\\{[^\\n]*\\});");
-    if(!marker.test(PAGE_SOURCE)){ out.textContent = "❌ ساختن فایل ممکن نشد."; return; }
-    const html = PAGE_SOURCE.replace(marker, () => "const SEALED = " + JSON.stringify(sealed) + ";");
-    const blob = new Blob([html], {type:"text/html"});
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "index.html"; a.click();
+    const blob = new Blob([JSON.stringify(sealed)], {type:"application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "axiom-config.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    out.textContent = "✅ فایل index.html دانلود شد. همین را در GitHub آپلود کن.";
+    sessionPass = p1;
+    out.textContent = "✅ فایل axiom-config.json دانلود شد. آن را کنار index.html در GitHub آپلود کن (اگر قبلی هست، جایگزینش کن).";
   }catch(err){ out.textContent = "❌ " + err.message; }
 };
 
@@ -817,21 +842,36 @@ function showUnlock(){ $("unlock").style.display = "flex"; setTimeout(() => $("u
 async function tryUnlock(){
   const out = $("unlockOut"); out.textContent = "در حال باز کردن…";
   try{
-    const data = await unseal(SEALED, $("unlockPass").value);
-    brains = data.brains; store.set("brains", brains);
-    if(data.speech){ speech = { ...speech, ...data.speech }; store.set("speech", speech); }
+    const pass = $("unlockPass").value;
+    const data = await unseal(CONFIG, pass);
+    brains = data.brains || [];
+    if(data.speech){ speech = { ...speech, ...data.speech }; }
+    UNLOCKED = true; sessionPass = pass; $("unlockPass").value = "";
     $("unlock").style.display = "none";
-    addMsg("bot", "قفل باز شد. مغزها وصل‌اند و دیگر روی این دستگاه رمز نمی‌خواهم.", "اکس");
+    addMsg("bot", "قفل باز شد. مغزها وصل‌اند. (با بستن یا رفرش صفحه دوباره رمز می‌خواهم.)", "اکس");
   }catch(err){ out.textContent = "❌ رمز اشتباه است."; }
 }
 $("unlockBtn").onclick = tryUnlock;
 $("unlockPass").addEventListener("keydown", e => { if(e.key === "Enter") tryUnlock(); });
 $("unlockSkip").onclick = () => { $("unlock").style.display = "none"; };
 
-const configured = brains.some(b => b.base && b.key && b.model);
-if(!configured && SEALED){
-  showUnlock();
-}else if(!configured){
-  addMsg("bot", "سلام! من AXIOM هستم؛ می‌تونی «اکس» صدام کنی. رفلکس‌هایم از همین حالا کار می‌کنند (ساعت، تاریخ، تایمر، حساب). برای فکرکردن جدی، از دکمهٔ ⚙ یک مغز به من وصل کن.", "اکس");
+async function boot(){
+  let cfg = null;
+  try{
+    const r = await fetch("axiom-config.json", { cache:"no-store" });
+    if(r.ok){ const j = await r.json(); if(j && j.ct && j.salt && j.iv) cfg = j; }
+  }catch(e){}
+  if(cfg){
+    LOCKED = true; CONFIG = cfg;
+    // کلیدهای قدیمی که روی دستگاه مانده‌اند پاک می‌شوند
+    try{ localStorage.removeItem("jarvis.brains"); localStorage.removeItem("jarvis.speech"); }catch(e){}
+    brains = []; speech = { base:"", key:"", stt:"whisper-1", tts:"tts-1", voice:"alloy", forceStt:false, forceTts:false };
+    showUnlock();
+  }else if(!brains.some(b => b.base && b.key && b.model)){
+    addMsg("bot", "سلام! من AXIOM هستم؛ می‌تونی «اکس» صدام کنی. رفلکس‌هایم از همین حالا کار می‌کنند (ساعت، تاریخ، تایمر، حساب). برای فکرکردن جدی، از دکمهٔ ⚙ یک مغز به من وصل کن.", "اکس");
+  }
 }
-</script></body></html>
+boot();
+</script>
+</body>
+</html>
