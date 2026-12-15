@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05080d">
+<title>A.X.I.O.M</title>
+<style>
+  :root{
+    --bg:#05080d; --panel:#0b1119; --line:#16324a; --cyan:#3fd8ff; --cyan2:#0e7fa6;
+    --text:#d8ecf5; --muted:#6f8a9b; --red:#ff5a6e; --ok:#46e3a0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:"Vazirmatn","Vazir",Tahoma,"Segoe UI",sans-serif}
+  body{display:flex;flex-direction:column;height:100dvh;
+    background:radial-gradient(ellipse at 50% -10%,#0c2638 0%,var(--bg) 60%)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .brand{letter-spacing:.35em;font-weight:700;color:var(--cyan);font-family:"Segoe UI",sans-serif;direction:ltr}
+  .icon-btn{background:none;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 11px;cursor:pointer;font:inherit;font-size:14px}
+  .icon-btn:hover{border-color:var(--cyan2)}
+  .icon-btn.active{border-color:var(--cyan);color:var(--cyan)}
+
+  #stage{display:flex;flex-direction:column;align-items:center;padding:18px 0 6px}
+  .orb{width:120px;height:120px;border-radius:50%;position:relative;cursor:pointer;
+    background:radial-gradient(circle,#e9fbff 0%,#7fe6ff 14%,#1aa8d6 34%,#06324a 62%,transparent 72%);
+    box-shadow:0 0 30px #1aa8d655,0 0 80px #1aa8d622;transition:transform .2s}
+  .orb::before,.orb::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #3fd8ff55;border-top-color:var(--cyan)}
+  .orb::after{inset:-22px;border:1px dashed #3fd8ff33}
+  .orb.listening{background:radial-gradient(circle,#fff0f2 0%,#ff9aa8 14%,#e0405a 34%,#4a0613 62%,transparent 72%);box-shadow:0 0 40px #ff5a6e66}
+  .orb.listening::before{border-color:#ff5a6e88;border-top-color:var(--red);animation:spin 1.2s linear infinite}
+  .orb.thinking::before{animation:spin .8s linear infinite}
+  .orb.thinking::after{animation:spin 3s linear infinite reverse}
+  .orb.speaking{animation:pulse .6s ease-in-out infinite alternate}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+  #status{margin-top:32px;font-size:13px;color:var(--muted);min-height:18px}
+
+  #log{flex:1;overflow-y:auto;padding:10px 14px 16px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:88%;padding:10px 13px;border-radius:14px;line-height:1.75;white-space:normal;word-wrap:break-word;font-size:15px}
+  .me{align-self:flex-start;background:#0f2233;border:1px solid #1b3c56}
+  .bot{align-self:flex-end;background:var(--panel);border:1px solid var(--line)}
+  .bot .tag{display:block;font-size:11px;color:var(--cyan2);margin-top:6px}
+  .msg.err{border-color:#5a1f2a;color:#ffc2ca}
+  .msg[dir=ltr]{text-align:left}
+  pre{background:#04070b;border:1px solid var(--line);padding:8px;border-radius:8px;overflow-x:auto;direction:ltr;text-align:left;font-size:13px}
+  code{font-family:Consolas,monospace}
+
+  footer{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#060a10}
+  #input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;outline:none}
+  #input:focus{border-color:var(--cyan2)}
+  #mic,#send{border:none;border-radius:12px;width:48px;cursor:pointer;font-size:19px}
+  #mic{background:#0f2233;color:var(--cyan)}
+  #mic.on{background:var(--red);color:#fff}
+  #send{background:var(--cyan2);color:#fff}
+
+  #settings{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:10}
+  #settings.open{display:flex}
+  .sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:24px 12px;padding:16px;width:min(560px,100%)}
+  .sheet h2{margin:0 0 4px;font-size:18px;color:var(--cyan)}
+  .sheet h3{margin:18px 0 6px;font-size:15px}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.8;margin:4px 0 10px}
+  .brain{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;display:grid;gap:7px}
+  .brain .row{display:flex;gap:6px;align-items:center}
+  .brain input[type=text],.brain input[type=password]{flex:1;background:#060a10;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;font:inherit;font-size:13px;direction:ltr;text-align:left;min-width:0}
+  .brain .name{direction:rtl;text-align:right}
+  .brain label{font-size:12px;color:var(--muted);width:72px;flex:none}
+  .small{font-size:12px;padding:5px 9px}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button>
+  <div class="brand">A.X.I.O.M</div>
+  <button class="icon-btn" id="gear" title="تنظیمات">⚙</button>
+</header>
+
+<div id="stage">
+  <div class="orb" id="orb" title="برای صحبت کلیک کن"></div>
+  <div id="status">آماده‌ام.</div>
+</div>
+
+<div id="log"></div>
+
+<footer>
+  <button id="mic" title="صحبت کن">🎙</button>
+  <input id="input" placeholder="بپرس... (مثلاً: ساعت چنده؟ یا ۲۵×۴)" autocomplete="off">
+  <button id="send" title="ارسال">➤</button>
+</footer>
+
+<div id="settings">
+  <div class="sheet">
+    <h2>تنظیمات AXIOM</h2>
+    <p class="hint">همه‌چیز فقط روی همین دستگاه ذخیره می‌شود. کلیدهای API هیچ‌وقت داخل خود فایل صفحه نوشته نمی‌شوند.</p>
+
+    <h3>استخر مغز (طبقهٔ ۲)</h3>
+    <p class="hint">اکس از بالا به پایین امتحان می‌کند؛ اگر مغزی جواب نداد یا سقفش پر شد، سراغ بعدی می‌رود.
+      «آدرس پایه» همان base URL سازگار با OpenAI است که در پنل سرویس نوشته شده (معمولاً به <code>/v1</code> ختم می‌شود).</p>
+    <div id="brains"></div>
+    <div class="actions"><button class="icon-btn small" id="addBrain">+ افزودن مغز</button></div>
+
+    <h3>صدا</h3>
+    <label class="toggle"><input type="checkbox" id="speakOn"> جواب‌ها را بلند بخوان</label>
+    <p class="hint" id="voiceInfo"></p>
+
+    <h3>حافظهٔ یادگیری</h3>
+    <p class="hint">جواب‌های مغزها اینجا جمع می‌شود تا در فاز ۳ مغز کوچک با آن‌ها آموزش ببیند. <span id="memCount"></span></p>
+    <div class="actions">
+      <button class="icon-btn small" id="exportMem">دانلود حافظه (JSON)</button>
+      <button class="icon-btn small" id="clearMem">پاک‌کردن حافظه</button>
+      <button class="icon-btn small" id="clearChat">پاک‌کردن گفتگو</button>
+    </div>
+
+    <h3>ساختن فایل نهایی (فقط یک بار)</h3>
+    <p class="hint">بعد از اینکه مغزها را تنظیم کردی و «آزمایش» ✅ داد، یک رمز بگذار. اکس یک فایل <code>index.html</code> جدید می‌سازد که تنظیماتت <b>رمزگذاری‌شده</b> داخلش است. همان را در GitHub آپلود کن.
+      از آن به بعد روی هر دستگاه فقط یک بار رمز را می‌زنی و دیگر هیچ‌وقت API نمی‌خواهد.
+      رمز را حداقل ۱۰ حرف بگذار (مثلاً یک جملهٔ کوتاه)، چون فایل روی اینترنت عمومی است.</p>
+    <div class="brain">
+      <div class="row"><label>رمز</label><input type="password" id="sealPass" placeholder="حداقل ۱۰ حرف"></div>
+      <div class="row"><label>تکرار رمز</label><input type="password" id="sealPass2"></div>
+      <div class="row"><button class="icon-btn small" id="sealBtn">ساختن و دانلود فایل نهایی</button></div>
+      <div class="hint" id="sealOut"></div>
+    </div>
+
+    <div class="actions" style="margin-top:18px"><button class="icon-btn" id="closeSet">بستن</button></div>
+  </div>
+</div>
+
+<div id="unlock" style="position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20">
+  <div class="sheet" style="width:min(380px,92%)">
+    <h2>🔒 رمز AXIOM</h2>
+    <p class="hint">فقط همین یک بار روی این دستگاه لازم است.</p>
+    <div class="brain">
+      <div class="row"><input type="password" id="unlockPass" placeholder="رمز" style="direction:rtl;text-align:right"></div>
+      <div class="row"><button class="icon-btn" id="unlockBtn">باز کن</button><span style="flex:1"></span><button class="icon-btn small" id="unlockSkip">بعداً</button></div>
+      <div class="hint" id="unlockOut"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* تنظیمات قفل‌شده (رمزگذاری‌شده). این خط را خود AXIOM موقع ساختن «فایل نهایی» پر می‌کند. */
+const SEALED = {"v":1,"salt":"0oLuA60bmcfmbbaHZfDFYA==","iv":"CokHRWUJf0CyVoLr","ct":"S+N64FwbJ6ndANuZkzDHLFf14KVzPMP9aJ5GuQO3QO1DliW+wIgOMbZ0VcepT17QUIvILS9nUM00LptT31E9kNMCHp0u4yE3fn6kN/FdxNndlEHWU47yLCIm9MykNRqMABB3t7J/q8I4qpQJ21kh84sfbfVBhzLovkohXKKc8IeBsbgEIFAgnjGX0HjYh110N3XVm5Q6kcELYgsSCdVcwnPF7VGCbEzxxus24HYJEu93ADxmhEcJbcbPIHyKltoFkr0OiDBTZ6K1u5pvltNQaO8lICmHieWGpzcFmeoTZeIXA02RhLb6C2gnk6apizvjiMt8bpkTlLdbiMf4SFC8ut5/NMkCjl1FvAXkQTz/MzCp5e7/vbGpj9ZwrNf5rKFSD7Cb/KFYWiPtw2iqvOF1QP4mqXOLrkFdzWUD00tlnOEihD4l6oWYRKj2SG6vi1F9s1NMYBy1StP6Xx7giuR4LkmWNfeebHf65rBpLzL4itJ32LwRuEEbtRkFopxTbYTnr/ZdU+m5H8pxEO3VuDODPTccp0XZj3liJFBVOOEElOF/h9tYeisXQxV6M+QNFE6DuzCRI2UUyZgtQseY+6VbdQJFV/ViuaLrY7m+499EqC/cJ11oMTxHcT8F8wHm8neMo+DLUibCLSjZJR2uMJAXG8o4K0jNCEffMsogJfEurCseslkmzIhccxnHKEK4SNT+TCPwozA5LsSlRdfwgdqheDOzi+JTctoC/St00rMhCBWxdGtnOu6V50frMd2Clcm86KLv8UDnO4Zspq+DyzTU"};
+const PAGE_SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+/* ============ ذخیره‌سازی امن روی دستگاه ============ */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("jarvis."+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("jarvis."+k, JSON.stringify(v)); }catch(e){} }
+};
+
+const SYSTEM_PROMPT =
+`Your name is AXIOM. The user may call you "AXIOM", "Ax", or in Persian "اکس" or "اکسیوم".
+You are a calm, witty and highly capable personal assistant, in the spirit of JARVIS from Iron Man.
+- When you refer to yourself in Persian, use "اکس"; in English, use "AXIOM" (or "Ax" casually).
+- Reply in the same language the user writes in (Persian/فارسی or English).
+- Your replies are often read aloud, so keep them short (1-4 sentences) unless the user asks for detail.
+- For math or equations: solve carefully, show brief steps in plain text, no LaTeX.
+- If you are not sure about a fact, say so instead of guessing.`;
+
+let brains = store.get("brains", [
+  { name:"دیباروتر (رایگان)", base:"", key:"", model:"", on:true },
+  { name:"پشتیبان", base:"", key:"", model:"", on:false }
+]);
+let micLang = store.get("micLang", "fa-IR");
+let speakOn = store.get("speakOn", true);
+let history = [];            // گفتگوی همین جلسه
+const MAX_TURNS = 10;
+
+/* ============ ابزارهای متن ============ */
+const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹", AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+function toLatinDigits(s){
+  return s.replace(/[۰-۹]/g, d => FA_DIGITS.indexOf(d)).replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d));
+}
+function isPersian(s){ return /[؀-ۿ]/.test(s); }
+function faNum(n){ return Number(n).toLocaleString("fa-IR", {maximumFractionDigits:10}); }
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function renderMd(s){
+  let h = escapeHtml(s);
+  h = h.replace(/```[a-zA-Z]*\n?([\s\S]*?)```/g, (m, c) => "<pre><code>"+c+"</code></pre>");
+  h = h.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+  h = h.replace(/\n/g, "<br>");
+  return h;
+}
+function plainForSpeech(s){
+  return s.replace(/```[\s\S]*?```/g, " ").replace(/[*_`#>]/g, "").replace(/\s+/g, " ").trim();
+}
+
+/* ============ طبقهٔ ۰: رفلکس (بدون اینترنت، آنی) ============ */
+// ماشین‌حساب امن (بدون eval)
+function calc(expr){
+  let i = 0; const s = expr.replace(/\s+/g, "");
+  const peek = () => s[i];
+  function num(){
+    const m = /^\d+(\.\d+)?/.exec(s.slice(i));
+    if(!m) throw new Error("bad");
+    i += m[0].length; return parseFloat(m[0]);
+  }
+  function primary(){
+    if(peek() === "("){ i++; const v = expr_(); if(peek() !== ")") throw new Error("paren"); i++; return v; }
+    return num();
+  }
+  function unary(){
+    if(peek() === "-"){ i++; return -unary(); }
+    if(peek() === "+"){ i++; return unary(); }
+    return primary();
+  }
+  function power(){
+    const b = unary();
+    if(peek() === "^"){ i++; return Math.pow(b, power()); }
+    return b;
+  }
+  function term(){
+    let v = power();
+    while(peek() === "*" || peek() === "/" || peek() === "%"){
+      const op = s[i++]; const r = power();
+      v = op === "*" ? v*r : op === "/" ? v/r : v%r;
+    }
+    return v;
+  }
+  function expr_(){
+    let v = term();
+    while(peek() === "+" || peek() === "-"){
+      const op = s[i++]; const r = term();
+      v = op === "+" ? v+r : v-r;
+    }
+    return v;
+  }
+  const v = expr_();
+  if(i !== s.length) throw new Error("trailing");
+  if(!isFinite(v)) throw new Error("inf");
+  return v;
+}
+
+const timers = [];
+function reflex(raw){
+  const fa = isPersian(raw);
+  const t = toLatinDigits(raw).replace(/[×✕]/g, "*").replace(/÷/g, "/").replace(/٫/g, ".").replace(/[−–]/g, "-").trim();
+  const low = t.toLowerCase();
+
+  // تایمر (قبل از «ساعت» بررسی می‌شود)
+  let m = /تایمر[^\d]*(\d+(?:\.\d+)?)\s*(ثانیه|دقیقه|ساعت)/.exec(t)
+       || /(\d+(?:\.\d+)?)\s*(ثانیه|دقیقه|ساعت)\s*تایمر/.exec(t);
+  let mEn = /timer\s*(?:for\s*)?(\d+(?:\.\d+)?)\s*(sec|second|min|minute|hour|h|m|s)/i.exec(t);
+  if(m || mEn){
+    const n = parseFloat((m||mEn)[1]); const u = (m||mEn)[2].toLowerCase();
+    const sec = /ساعت|hour|^h$/.test(u) ? n*3600 : /دقیقه|min|^m$/.test(u) ? n*60 : n;
+    startTimer(sec, fa);
+    return fa ? `باشه، تایمر ${faNum(n)} ${m ? m[2] : "واحد"} شروع شد.` : `Timer set for ${n} ${u}.`;
+  }
+
+  // ساعت
+  if(/ساعت\s*چند|what\s*time\s*is\s*it|what'?s\s*the\s*time|current\s*time/.test(low)){
+    const now = new Date();
+    return fa ? `ساعت ${now.toLocaleTimeString("fa-IR", {hour:"2-digit", minute:"2-digit"})} است.`
+              : `It's ${now.toLocaleTimeString("en-US", {hour:"2-digit", minute:"2-digit"})}.`;
+  }
+
+  // تاریخ
+  if(/امروز\s*چند|تاریخ\s*امروز|امروز\s*چه\s*روزی|چندم\s*ماه|what'?s\s*(the\s*)?date|what\s*day\s*is\s*(it|today)|today'?s\s*date/.test(low)){
+    const now = new Date();
+    if(fa){
+      const parts = {};
+      new Intl.DateTimeFormat("fa-IR-u-ca-persian", {weekday:"long", year:"numeric", month:"long", day:"numeric"})
+        .formatToParts(now).forEach(p => { parts[p.type] = p.value; });
+      return `امروز ${parts.weekday} ${parts.day} ${parts.month} ${parts.year} است.`;
+    }
+    return `Today is ${now.toLocaleDateString("en-US", {weekday:"long", year:"numeric", month:"long", day:"numeric"})}.`;
+  }
+
+  // ماشین‌حساب
+  const e = t.replace(/(چند\s*می\s*?‌?\s*شه|چند\s*میشود|چند\s*می‌شود|چقدر\s*میشه|=|؟|\?|what\s*is|calculate)/gi, "").trim();
+  if(e && /^[\d+\-*/^().%\s]+$/.test(e) && /\d\s*[+\-*/^%]\s*[\d(]/.test(e)){
+    try{
+      const v = calc(e);
+      const r = Math.round(v*1e10)/1e10;
+      return fa || !/[a-z]/i.test(raw) ? `${faNum(r)}` : `${r}`;
+    }catch(err){ /* بگذار مغز ابری حلش کند */ }
+  }
+
+  // پاک‌کردن گفتگو
+  if(/^(پاک\s*کن|گفتگو\s*رو\s*پاک\s*کن|clear(\s*chat)?)$/.test(low)){
+    clearChat(); return fa ? "گفتگو پاک شد." : "Chat cleared.";
+  }
+  return null;
+}
+
+function startTimer(sec, fa){
+  const id = setTimeout(() => {
+    const msg = fa ? "⏰ وقت تمام شد!" : "⏰ Time's up!";
+    addMsg("bot", msg, "تایمر");
+    speak(fa ? "وقت تمام شد" : "Time's up", fa);
+    try{ if("Notification" in window && Notification.permission === "granted") new Notification("AXIOM", {body:msg}); }catch(e){}
+    try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){}
+  }, sec*1000);
+  timers.push(id);
+  try{ if("Notification" in window && Notification.permission === "default") Notification.requestPermission(); }catch(e){}
+}
+
+/* ============ طبقهٔ ۲: استخر مغز ============ */
+async function requestOnce(b, messages){
+  const url = b.base.trim().replace(/\/+$/, "") + "/chat/completions";
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 45000);
+  try{
+    const res = await fetch(url, {
+      method:"POST", signal:ctrl.signal,
+      headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + b.key.trim() },
+      body: JSON.stringify({ model:b.model.trim(), messages, temperature:0.6, max_tokens:900 })
+    });
+    // اگر سرور آدرس پایهٔ جدیدی اعلام کرد، برای دفعه‌های بعد ذخیره‌اش کن
+    try{
+      const nb = res.headers.get("X-Dibachain-Api-Base");
+      if(nb && /^https:\/\//.test(nb) && nb.replace(/\/+$/, "") !== b.base.trim().replace(/\/+$/, "")){
+        b.base = nb; store.set("brains", brains);
+      }
+    }catch(e){}
+    if(!res.ok){
+      let detail = ""; try{ detail = (await res.text()).slice(0, 160); }catch(e){}
+      const e = new Error("HTTP " + res.status + (detail ? " — " + detail : ""));
+      e.retryAddress = [404, 410, 421].includes(res.status);
+      throw e;
+    }
+    const data = await res.json();
+    const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    // مدل‌های استدلالی گاهی فکرهایشان را داخل <think> می‌فرستند؛ فقط جواب نهایی را نگه دار
+    const clean = String(text || "").replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/i, "").trim();
+    if(!clean) throw new Error("جواب خالی");
+    return clean;
+  }catch(err){
+    if(err.name === "AbortError") throw new Error("زمان تمام شد (۴۵ ثانیه)");
+    if(err instanceof TypeError){ const e = new Error("اتصال برقرار نشد (اینترنت یا CORS)"); e.retryAddress = true; throw e; }
+    throw err;
+  }finally{ clearTimeout(to); }
+}
+
+// کشف خودکار آدرس پایه (برای سرویس‌هایی مثل دیباروتر که آدرسشان ممکن است عوض شود)
+async function discoverBase(b){
+  const base = b.base.trim().replace(/\/+$/, "");
+  let origin = ""; try{ origin = new URL(base).origin; }catch(e){ return null; }
+  for(const u of [base + "/discovery", origin + "/.well-known/dibachain.json"]){
+    try{
+      const r = await fetch(u);
+      if(!r.ok) continue;
+      const j = await r.json();
+      if(j && typeof j.api_base === "string" && /^https:\/\//.test(j.api_base)) return j.api_base.replace(/\/+$/, "");
+    }catch(e){}
+  }
+  return null;
+}
+
+async function askBrain(b, messages){
+  try{
+    return await requestOnce(b, messages);
+  }catch(err){
+    if(!err.retryAddress) throw err;
+    const nb = await discoverBase(b);
+    if(!nb || nb === b.base.trim().replace(/\/+$/, "")) throw err;
+    b.base = nb; store.set("brains", brains);
+    return await requestOnce(b, messages);
+  }
+}
+
+async function think(text){
+  const ready = brains.filter(b => b.on && b.base.trim() && b.key.trim() && b.model.trim());
+  if(!ready.length){
+    throw new Error("هنوز هیچ مغزی تنظیم نشده. از دکمهٔ ⚙ آدرس پایه، کلید و نام مدل را وارد کن.");
+  }
+  const messages = [{role:"system", content:SYSTEM_PROMPT}, ...history.slice(-MAX_TURNS*2), {role:"user", content:text}];
+  const errors = [];
+  for(const b of ready){
+    setStatus("دارم با «" + b.name + "» فکر می‌کنم…");
+    try{
+      const ans = await askBrain(b, messages);
+      return { ans, brain:b.name };
+    }catch(err){
+      errors.push("«" + b.name + "»: " + err.message);
+    }
+  }
+  throw new Error("هیچ مغزی جواب نداد:\n" + errors.join("\n"));
+}
+
+function remember(q, a, brain){
+  const mem = store.get("memory", []);
+  mem.push({ q, a, brain, t: new Date().toISOString() });
+  while(mem.length > 1000) mem.shift();
+  store.set("memory", mem);
+}
+
+/* ============ رابط کاربری ============ */
+const $ = id => document.getElementById(id);
+const log = $("log"), orb = $("orb");
+function setStatus(s){ $("status").textContent = s; }
+function setOrb(state){ orb.className = "orb" + (state ? " " + state : ""); }
+
+function addMsg(who, text, tag, isErr){
+  const d = document.createElement("div");
+  d.className = "msg " + (who === "me" ? "me" : "bot") + (isErr ? " err" : "");
+  d.dir = isPersian(text) ? "rtl" : "ltr";
+  d.innerHTML = renderMd(text) + (tag ? `<span class="tag">— ${escapeHtml(tag)}</span>` : "");
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+function clearChat(){ history = []; log.innerHTML = ""; }
+
+const NAME_RE = /^\s*(?:(?:هی|سلام|ببین|hey|hi|ok|okay)\s*[,،]?\s*)?(?:اکسیوم|اکس|axiom|ax)(?=$|[\s,،.!?؟:])[\s,،.!?؟:]*/i;
+function stripName(t){ return t.replace(NAME_RE, "").trim(); }
+
+let busy = false;
+async function handle(text){
+  text = (text || "").trim();
+  if(!text || busy) return;
+  addMsg("me", text);
+  $("input").value = "";
+  const fa = isPersian(text);
+
+  // اگر با اسمش صدا زده شد («اکس، ...» / «AXIOM ...»)، اسم را جدا کن
+  const called = stripName(text);
+  if(called === ""){
+    const hi = fa ? "بله؟ گوش می‌دم." : "Yes? I'm listening.";
+    addMsg("bot", hi, "اکس"); speak(hi, fa); return;
+  }
+  text = called;
+
+  const r = reflex(text);
+  if(r !== null){
+    addMsg("bot", r, "رفلکس");
+    speak(r, fa);
+    setStatus("آماده‌ام.");
+    return;
+  }
+
+  busy = true; setOrb("thinking");
+  try{
+    const { ans, brain } = await think(text);
+    history.push({role:"user", content:text}, {role:"assistant", content:ans});
+    addMsg("bot", ans, brain);
+    remember(text, ans, brain);
+    setStatus("آماده‌ام.");
+    speak(ans, isPersian(ans));
+  }catch(err){
+    addMsg("bot", err.message, "خطا", true);
+    setStatus("مشکلی پیش آمد.");
+    setOrb("");
+  }finally{
+    busy = false;
+    if(!speechSynthesis.speaking) setOrb("");
+  }
+}
+
+/* ============ صدا: خروجی ============ */
+let faVoiceWarned = false;
+function pickVoice(fa){
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  return vs.find(v => fa ? /^fa/i.test(v.lang) : /^en/i.test(v.lang)) || null;
+}
+function speak(text, fa){
+  if(!speakOn || !("speechSynthesis" in window)) return;
+  const v = pickVoice(fa);
+  if(!v){
+    if(fa && !faVoiceWarned){
+      faVoiceWarned = true;
+      setStatus("این دستگاه صدای فارسی ندارد؛ جواب‌های فارسی فعلاً فقط نوشته می‌شوند.");
+    }
+    return;
+  }
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(plainForSpeech(text));
+    u.voice = v; u.lang = v.lang; u.rate = 1.03;
+    u.onstart = () => setOrb("speaking");
+    u.onend = u.onerror = () => setOrb("");
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function voiceInfo(){
+  const vs = ("speechSynthesis" in window) ? speechSynthesis.getVoices() : [];
+  const hasFa = vs.some(v => /^fa/i.test(v.lang)), hasEn = vs.some(v => /^en/i.test(v.lang));
+  $("voiceInfo").textContent = "صدای فارسی روی این دستگاه: " + (hasFa ? "دارد ✅" : "ندارد ❌ (در فاز ۲ صدای Piper اضافه می‌شود)")
+    + " — صدای انگلیسی: " + (hasEn ? "دارد ✅" : "ندارد ❌");
+}
+if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = voiceInfo; }
+
+/* ============ صدا: ورودی ============ */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+function toggleMic(){
+  if(!SR){ setStatus("مرورگرت تشخیص گفتار ندارد؛ لطفاً تایپ کن (Chrome را امتحان کن)."); return; }
+  if(listening){ rec && rec.stop(); return; }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  rec = new SR();
+  rec.lang = micLang; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec.onstart = () => { listening = true; $("mic").classList.add("on"); setOrb("listening"); setStatus(micLang === "fa-IR" ? "می‌شنوم…" : "Listening…"); };
+  rec.onresult = ev => {
+    let txt = ""; let final = false;
+    for(const r of ev.results){ txt += r[0].transcript; if(r.isFinal) final = true; }
+    $("input").value = txt;
+    if(final){ rec.stop(); handle(txt); }
+  };
+  rec.onerror = ev => {
+    const map = { "network":"تشخیص گفتار به اینترنتِ سرویس گوگل نیاز دارد و در دسترس نیست؛ فعلاً تایپ کن.",
+                  "not-allowed":"اجازهٔ میکروفون داده نشد.", "no-speech":"صدایی نشنیدم." };
+    setStatus(map[ev.error] || ("خطای میکروفون: " + ev.error));
+  };
+  rec.onend = () => { listening = false; $("mic").classList.remove("on"); if(orb.classList.contains("listening")) setOrb(""); };
+  try{ rec.start(); }catch(e){ setStatus("میکروفون شروع نشد."); }
+}
+
+/* ============ تنظیمات ============ */
+function renderBrains(){
+  const box = $("brains"); box.innerHTML = "";
+  brains.forEach((b, i) => {
+    const d = document.createElement("div"); d.className = "brain";
+    d.innerHTML = `
+      <div class="row"><label>نام</label><input type="text" class="name" data-k="name" value="${escapeHtml(b.name)}"></div>
+      <div class="row"><label>آدرس پایه</label><input type="text" data-k="base" placeholder="https://.../v1" value="${escapeHtml(b.base)}"></div>
+      <div class="row"><label>کلید API</label><input type="password" data-k="key" placeholder="sk-..." value="${escapeHtml(b.key)}"></div>
+      <div class="row"><label>نام مدل</label><input type="text" data-k="model" list="models-${i}" placeholder="دکمهٔ «لیست مدل‌ها» را بزن" value="${escapeHtml(b.model)}">
+        <button class="icon-btn small" data-act="models">لیست مدل‌ها</button><datalist id="models-${i}"></datalist></div>
+      <div class="hint" data-models></div>
+      <div class="row">
+        <label class="toggle" style="width:auto;margin:0"><input type="checkbox" data-k="on" ${b.on ? "checked" : ""}> فعال</label>
+        <span style="flex:1"></span>
+        <button class="icon-btn small" data-act="test">آزمایش</button>
+        <button class="icon-btn small" data-act="up" ${i === 0 ? "disabled" : ""}>▲</button>
+        <button class="icon-btn small" data-act="down" ${i === brains.length-1 ? "disabled" : ""}>▼</button>
+        <button class="icon-btn small" data-act="del">حذف</button>
+      </div>
+      <div class="hint" data-out></div>`;
+    d.querySelectorAll("input").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const k = inp.dataset.k; b[k] = inp.type === "checkbox" ? inp.checked : inp.value; store.set("brains", brains);
+      });
+    });
+    d.querySelectorAll("button[data-act]").forEach(btn => btn.addEventListener("click", async () => {
+      const a = btn.dataset.act;
+      if(a === "up"){ [brains[i-1], brains[i]] = [brains[i], brains[i-1]]; }
+      else if(a === "down"){ [brains[i+1], brains[i]] = [brains[i], brains[i+1]]; }
+      else if(a === "del"){ brains.splice(i, 1); }
+      else if(a === "models"){
+        const out = d.querySelector("[data-models]");
+        if(!b.base.trim() || !b.key.trim()){ out.textContent = "اول آدرس پایه و کلید API را وارد کن."; return; }
+        out.textContent = "در حال گرفتن لیست مدل‌ها…";
+        try{
+          const res = await fetch(b.base.trim().replace(/\/+$/, "") + "/models", { headers:{ "Authorization":"Bearer " + b.key.trim() } });
+          if(!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          const ids = ((data && data.data) || data || []).map(m => typeof m === "string" ? m : (m.id || m.name)).filter(Boolean);
+          if(!ids.length) throw new Error("لیستی برنگشت");
+          ids.sort();
+          d.querySelector("datalist").innerHTML = ids.map(x => `<option value="${escapeHtml(x)}">`).join("");
+          out.innerHTML = "✅ " + faNum(ids.length) + " مدل پیدا شد. روی یکی کلیک کن:<br>" +
+            ids.map(x => `<button class="icon-btn small" style="margin:3px" data-pick="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join("");
+          out.querySelectorAll("[data-pick]").forEach(pb => pb.onclick = () => {
+            b.model = pb.dataset.pick; store.set("brains", brains);
+            d.querySelector('input[data-k="model"]').value = b.model;
+            out.textContent = "انتخاب شد: " + b.model + " — حالا «آزمایش» را بزن.";
+          });
+        }catch(err){
+          out.textContent = "❌ لیست گرفته نشد (" + (err instanceof TypeError ? "اتصال یا CORS" : err.message) + "). اسم مدل را از صفحهٔ مدل‌های پنل سرویس کپی کن.";
+        }
+        return;
+      }
+      else if(a === "test"){
+        const out = d.querySelector("[data-out]"); out.textContent = "در حال آزمایش…";
+        try{
+          const ans = await askBrain(b, [{role:"user", content:"فقط بنویس: سلام، آماده‌ام."}]);
+          out.textContent = "✅ کار می‌کند: " + ans.slice(0, 80);
+        }catch(err){ out.textContent = "❌ " + err.message; }
+        return;
+      }
+      store.set("brains", brains); renderBrains();
+    }));
+    box.appendChild(d);
+  });
+  $("memCount").textContent = "(" + faNum(store.get("memory", []).length) + " مورد ذخیره شده)";
+}
+
+$("gear").onclick = () => { renderBrains(); voiceInfo(); $("speakOn").checked = speakOn; $("settings").classList.add("open"); };
+$("closeSet").onclick = () => $("settings").classList.remove("open");
+$("settings").onclick = e => { if(e.target.id === "settings") $("settings").classList.remove("open"); };
+$("addBrain").onclick = () => { brains.push({ name:"مغز جدید", base:"", key:"", model:"", on:true }); store.set("brains", brains); renderBrains(); };
+$("speakOn").onchange = e => { speakOn = e.target.checked; store.set("speakOn", speakOn); if(!speakOn) try{ speechSynthesis.cancel(); }catch(x){} };
+$("exportMem").onclick = () => {
+  const blob = new Blob([JSON.stringify(store.get("memory", []), null, 1)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "axiom-memory.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("clearMem").onclick = () => { if(confirm("حافظهٔ یادگیری پاک شود؟")){ store.set("memory", []); renderBrains(); } };
+$("clearChat").onclick = () => { clearChat(); $("settings").classList.remove("open"); };
+
+function syncLangBtn(){ $("langBtn").textContent = micLang === "fa-IR" ? "FA" : "EN"; }
+$("langBtn").onclick = () => { micLang = micLang === "fa-IR" ? "en-US" : "fa-IR"; store.set("micLang", micLang); syncLangBtn(); setStatus(micLang === "fa-IR" ? "میکروفون: فارسی" : "Mic: English"); };
+syncLangBtn();
+
+$("send").onclick = () => handle($("input").value);
+$("input").addEventListener("keydown", e => { if(e.key === "Enter") handle($("input").value); });
+$("mic").onclick = toggleMic;
+orb.onclick = toggleMic;
+
+/* ============ قفل: رمزگذاری تنظیمات داخل فایل ============ */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pass, salt){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:600000, hash:"SHA-256"},
+    base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function seal(obj, pass){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(pass, salt);
+  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { v:1, salt:b64(salt), iv:b64(iv), ct:b64(ct) };
+}
+async function unseal(sealed, pass){
+  const key = await deriveKey(pass, unb64(sealed.salt));
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(sealed.iv)}, key, unb64(sealed.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+$("sealBtn").onclick = async () => {
+  const p1 = $("sealPass").value, p2 = $("sealPass2").value, out = $("sealOut");
+  const ready = brains.filter(b => b.base.trim() && b.key.trim() && b.model.trim());
+  if(!ready.length){ out.textContent = "❌ اول حداقل یک مغز را کامل تنظیم کن."; return; }
+  if(p1.length < 10){ out.textContent = "❌ رمز باید حداقل ۱۰ حرف باشد."; return; }
+  if(p1 !== p2){ out.textContent = "❌ دو رمز یکی نیستند."; return; }
+  if(!(window.crypto && crypto.subtle)){ out.textContent = "❌ این مرورگر رمزگذاری را پشتیبانی نمی‌کند."; return; }
+  out.textContent = "در حال ساختن…";
+  try{
+    const sealed = await seal({ brains }, p1);
+    const marker = new RegExp("const SEALED = " + "(null|\\{[^\\n]*\\});");
+    if(!marker.test(PAGE_SOURCE)){ out.textContent = "❌ ساختن فایل ممکن نشد."; return; }
+    const html = PAGE_SOURCE.replace(marker, () => "const SEALED = " + JSON.stringify(sealed) + ";");
+    const blob = new Blob([html], {type:"text/html"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "index.html"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    out.textContent = "✅ فایل index.html دانلود شد. همین را در GitHub آپلود کن.";
+  }catch(err){ out.textContent = "❌ " + err.message; }
+};
+
+function showUnlock(){ $("unlock").style.display = "flex"; setTimeout(() => $("unlockPass").focus(), 50); }
+async function tryUnlock(){
+  const out = $("unlockOut"); out.textContent = "در حال باز کردن…";
+  try{
+    const data = await unseal(SEALED, $("unlockPass").value);
+    brains = data.brains; store.set("brains", brains);
+    $("unlock").style.display = "none";
+    addMsg("bot", "قفل باز شد. مغزها وصل‌اند و دیگر روی این دستگاه رمز نمی‌خواهم.", "اکس");
+  }catch(err){ out.textContent = "❌ رمز اشتباه است."; }
+}
+$("unlockBtn").onclick = tryUnlock;
+$("unlockPass").addEventListener("keydown", e => { if(e.key === "Enter") tryUnlock(); });
+$("unlockSkip").onclick = () => { $("unlock").style.display = "none"; };
+
+const configured = brains.some(b => b.base && b.key && b.model);
+if(!configured && SEALED){
+  showUnlock();
+}else if(!configured){
+  addMsg("bot", "سلام! من AXIOM هستم؛ می‌تونی «اکس» صدام کنی. رفلکس‌هایم از همین حالا کار می‌کنند (ساعت، تاریخ، تایمر، حساب). برای فکرکردن جدی، از دکمهٔ ⚙ یک مغز به من وصل کن.", "اکس");
+}
+</script></body></html>
