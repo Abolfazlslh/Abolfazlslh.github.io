@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl"><head>
+<html lang="fa" dir="rtl">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05080d">
@@ -65,6 +66,7 @@
   .brain .name{direction:rtl;text-align:right}
   .brain label{font-size:12px;color:var(--muted);width:72px;flex:none}
   .small{font-size:12px;padding:5px 9px}
+  .vsel{flex:1;min-width:0;background:#060a10;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;font:inherit;font-size:13px}
   .toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
   .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 </style>
@@ -103,6 +105,26 @@
     <h3>صدا</h3>
     <label class="toggle"><input type="checkbox" id="speakOn"> جواب‌ها را بلند بخوان</label>
     <p class="hint" id="voiceInfo"></p>
+    <div class="brain">
+      <div class="row"><label>صدای فارسی</label><select id="voiceFa" class="vsel"></select><button class="icon-btn small" id="tryFa">▶</button></div>
+      <div class="row"><label>صدای انگلیسی</label><select id="voiceEn" class="vsel"></select><button class="icon-btn small" id="tryEn">▶</button></div>
+      <div class="row"><label>سرعت</label><input type="range" id="vRate" min="0.6" max="1.6" step="0.05" style="flex:1"><span id="vRateOut" style="width:40px;text-align:center;font-size:13px"></span></div>
+      <div class="row"><label>زیر و بمی</label><input type="range" id="vPitch" min="0.5" max="1.5" step="0.05" style="flex:1"><span id="vPitchOut" style="width:40px;text-align:center;font-size:13px"></span></div>
+    </div>
+
+    <h3>سرویس صدای ابری (برای همهٔ مرورگرها و گوشی‌ها)</h3>
+    <p class="hint">بعضی مرورگرها (مثل فایرفاکس یا Edge روی گوشی) تشخیص گفتار ندارند، یا دستگاه صدای فارسی ندارد. در این حالت اکس صدایت را ضبط می‌کند و برای تبدیل به متن به این سرویس می‌فرستد، و جواب را هم با همین سرویس بلند می‌خواند.
+      هر سرویسی که API صوتی سازگار با OpenAI دارد کار می‌کند (<code>/audio/transcriptions</code> و <code>/audio/speech</code>). این بخش پولی است ولی خیلی کم مصرف می‌کند.</p>
+    <div class="brain">
+      <div class="row"><label>آدرس پایه</label><input type="text" id="spBase" placeholder="https://.../v1"></div>
+      <div class="row"><label>کلید API</label><input type="password" id="spKey" placeholder="sk-..."></div>
+      <div class="row"><label>مدل شنیدن</label><input type="text" id="spStt" placeholder="whisper-1"></div>
+      <div class="row"><label>مدل گفتن</label><input type="text" id="spTts" placeholder="tts-1"><label style="width:auto">صدا</label><input type="text" id="spVoice" placeholder="alloy" style="max-width:90px"></div>
+      <label class="toggle"><input type="checkbox" id="spForceStt"> همیشه برای شنیدن از سرویس ابری استفاده کن</label>
+      <label class="toggle"><input type="checkbox" id="spForceTts"> همیشه برای گفتن از سرویس ابری استفاده کن</label>
+      <div class="row"><button class="icon-btn small" id="spCopy">کپی آدرس و کلید از مغز اول</button><button class="icon-btn small" id="spTest">آزمایش صدا</button></div>
+      <div class="hint" id="spOut"></div>
+    </div>
 
     <h3>حافظهٔ یادگیری</h3>
     <p class="hint">جواب‌های مغزها اینجا جمع می‌شود تا در فاز ۳ مغز کوچک با آن‌ها آموزش ببیند. <span id="memCount"></span></p>
@@ -142,7 +164,7 @@
 <script>
 "use strict";
 /* تنظیمات قفل‌شده (رمزگذاری‌شده). این خط را خود AXIOM موقع ساختن «فایل نهایی» پر می‌کند. */
-const SEALED = {"v":1,"salt":"0oLuA60bmcfmbbaHZfDFYA==","iv":"CokHRWUJf0CyVoLr","ct":"S+N64FwbJ6ndANuZkzDHLFf14KVzPMP9aJ5GuQO3QO1DliW+wIgOMbZ0VcepT17QUIvILS9nUM00LptT31E9kNMCHp0u4yE3fn6kN/FdxNndlEHWU47yLCIm9MykNRqMABB3t7J/q8I4qpQJ21kh84sfbfVBhzLovkohXKKc8IeBsbgEIFAgnjGX0HjYh110N3XVm5Q6kcELYgsSCdVcwnPF7VGCbEzxxus24HYJEu93ADxmhEcJbcbPIHyKltoFkr0OiDBTZ6K1u5pvltNQaO8lICmHieWGpzcFmeoTZeIXA02RhLb6C2gnk6apizvjiMt8bpkTlLdbiMf4SFC8ut5/NMkCjl1FvAXkQTz/MzCp5e7/vbGpj9ZwrNf5rKFSD7Cb/KFYWiPtw2iqvOF1QP4mqXOLrkFdzWUD00tlnOEihD4l6oWYRKj2SG6vi1F9s1NMYBy1StP6Xx7giuR4LkmWNfeebHf65rBpLzL4itJ32LwRuEEbtRkFopxTbYTnr/ZdU+m5H8pxEO3VuDODPTccp0XZj3liJFBVOOEElOF/h9tYeisXQxV6M+QNFE6DuzCRI2UUyZgtQseY+6VbdQJFV/ViuaLrY7m+499EqC/cJ11oMTxHcT8F8wHm8neMo+DLUibCLSjZJR2uMJAXG8o4K0jNCEffMsogJfEurCseslkmzIhccxnHKEK4SNT+TCPwozA5LsSlRdfwgdqheDOzi+JTctoC/St00rMhCBWxdGtnOu6V50frMd2Clcm86KLv8UDnO4Zspq+DyzTU"};
+const SEALED = null;
 const PAGE_SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
 /* ============ ذخیره‌سازی امن روی دستگاه ============ */
 const store = {
@@ -452,24 +474,67 @@ async function handle(text){
 
 /* ============ صدا: خروجی ============ */
 let faVoiceWarned = false;
-function pickVoice(fa){
+let voicePrefs = store.get("voice", { fa:"", en:"", rate:1.03, pitch:1 });
+function voicesFor(fa){
   const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-  return vs.find(v => fa ? /^fa/i.test(v.lang) : /^en/i.test(v.lang)) || null;
+  return vs.filter(v => fa ? /^fa/i.test(v.lang) : /^en/i.test(v.lang));
 }
+function pickVoice(fa){
+  const list = voicesFor(fa);
+  const want = fa ? voicePrefs.fa : voicePrefs.en;
+  return list.find(v => v.name === want) || list.find(v => /natural|online/i.test(v.name)) || list[0] || null;
+}
+let speech = store.get("speech", { base:"", key:"", stt:"whisper-1", tts:"tts-1", voice:"alloy", forceStt:false, forceTts:false });
+const speechReady = () => !!(speech.base.trim() && speech.key.trim());
+const spUrl = path => speech.base.trim().replace(/\/+$/, "") + path;
+
+let currentAudio = null;
+async function cloudSpeak(text){
+  const res = await fetch(spUrl("/audio/speech"), {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + speech.key.trim() },
+    body: JSON.stringify({ model:(speech.tts || "tts-1").trim(), voice:(speech.voice || "alloy").trim(), input:text.slice(0, 1500) })
+  });
+  if(!res.ok){ let d=""; try{ d=(await res.text()).slice(0,140); }catch(e){} throw new Error("HTTP " + res.status + (d ? " — " + d : "")); }
+  const blob = await res.blob();
+  if(currentAudio){ try{ currentAudio.pause(); }catch(e){} }
+  const a = new Audio(URL.createObjectURL(blob)); currentAudio = a;
+  a.onplay = () => setOrb("speaking");
+  a.onended = a.onerror = () => { setOrb(""); URL.revokeObjectURL(a.src); };
+  await a.play();
+}
+async function cloudTranscribe(blob){
+  const type = blob.type || "";
+  const ext = /ogg/.test(type) ? "ogg" : /mp4|m4a|aac/.test(type) ? "m4a" : /wav/.test(type) ? "wav" : "webm";
+  const fd = new FormData();
+  fd.append("file", blob, "voice." + ext);
+  fd.append("model", (speech.stt || "whisper-1").trim());
+  fd.append("language", micLang === "fa-IR" ? "fa" : "en");
+  const res = await fetch(spUrl("/audio/transcriptions"), { method:"POST", headers:{ "Authorization":"Bearer " + speech.key.trim() }, body:fd });
+  if(!res.ok){ let d=""; try{ d=(await res.text()).slice(0,140); }catch(e){} throw new Error("HTTP " + res.status + (d ? " — " + d : "")); }
+  const ct = res.headers.get("content-type") || "";
+  const data = /json/.test(ct) ? await res.json() : { text: await res.text() };
+  return String(data.text || "").trim();
+}
+
 function speak(text, fa){
-  if(!speakOn || !("speechSynthesis" in window)) return;
-  const v = pickVoice(fa);
+  if(!speakOn) return;
+  const v = ("speechSynthesis" in window) ? pickVoice(fa) : null;
+  if(speechReady() && (speech.forceTts || !v)){
+    cloudSpeak(plainForSpeech(text)).catch(err => setStatus("صدای ابری کار نکرد: " + err.message));
+    return;
+  }
   if(!v){
     if(fa && !faVoiceWarned){
       faVoiceWarned = true;
-      setStatus("این دستگاه صدای فارسی ندارد؛ جواب‌های فارسی فعلاً فقط نوشته می‌شوند.");
+      setStatus("این دستگاه صدای فارسی ندارد؛ از ⚙ ← «سرویس صدای ابری» می‌شود صدا را فعال کرد.");
     }
     return;
   }
   try{
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(plainForSpeech(text));
-    u.voice = v; u.lang = v.lang; u.rate = 1.03;
+    u.voice = v; u.lang = v.lang; u.rate = voicePrefs.rate || 1; u.pitch = voicePrefs.pitch || 1;
     u.onstart = () => setOrb("speaking");
     u.onend = u.onerror = () => setOrb("");
     speechSynthesis.speak(u);
@@ -478,16 +543,66 @@ function speak(text, fa){
 function voiceInfo(){
   const vs = ("speechSynthesis" in window) ? speechSynthesis.getVoices() : [];
   const hasFa = vs.some(v => /^fa/i.test(v.lang)), hasEn = vs.some(v => /^en/i.test(v.lang));
+  fillVoiceSelects();
   $("voiceInfo").textContent = "صدای فارسی روی این دستگاه: " + (hasFa ? "دارد ✅" : "ندارد ❌ (در فاز ۲ صدای Piper اضافه می‌شود)")
     + " — صدای انگلیسی: " + (hasEn ? "دارد ✅" : "ندارد ❌");
 }
+function fillVoiceSelects(){
+  [["voiceFa", true], ["voiceEn", false]].forEach(([id, fa]) => {
+    const sel = $(id), list = voicesFor(fa), cur = pickVoice(fa);
+    sel.innerHTML = list.length ? list.map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name.replace(/^Microsoft\s*/i, "").replace(/\s*-\s*.*$/, ""))}${/natural|online/i.test(v.name) ? " ✨" : ""}</option>`).join("")
+                                : `<option value="">(صدایی نیست)</option>`;
+    if(cur) sel.value = cur.name;
+  });
+  $("vRate").value = voicePrefs.rate; $("vRateOut").textContent = faNum(voicePrefs.rate);
+  $("vPitch").value = voicePrefs.pitch; $("vPitchOut").textContent = faNum(voicePrefs.pitch);
+}
+function saveVoice(){ store.set("voice", voicePrefs); }
+$("voiceFa").onchange = e => { voicePrefs.fa = e.target.value; saveVoice(); speak("سلام، من اکس هستم.", true); };
+$("voiceEn").onchange = e => { voicePrefs.en = e.target.value; saveVoice(); speak("Hello, I am AXIOM.", false); };
+$("tryFa").onclick = () => { const o = speakOn; speakOn = true; speak("سلام، من اکس هستم. چطور می‌تونم کمکت کنم؟", true); speakOn = o; };
+$("tryEn").onclick = () => { const o = speakOn; speakOn = true; speak("Hello, I am AXIOM. How can I help you?", false); speakOn = o; };
+$("vRate").oninput = e => { voicePrefs.rate = parseFloat(e.target.value); $("vRateOut").textContent = faNum(voicePrefs.rate); saveVoice(); };
+$("vPitch").oninput = e => { voicePrefs.pitch = parseFloat(e.target.value); $("vPitchOut").textContent = faNum(voicePrefs.pitch); saveVoice(); };
 if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = voiceInfo; }
 
 /* ============ صدا: ورودی ============ */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, listening = false;
+let mediaRec = null, recTimer = null;
+async function toggleRecorder(){
+  if(mediaRec && mediaRec.state === "recording"){ mediaRec.stop(); return; }
+  if(!speechReady()){ setStatus("برای حرف‌زدن در این مرورگر، از ⚙ ← «سرویس صدای ابری» را تنظیم کن."); return; }
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)){ setStatus("این مرورگر ضبط صدا را پشتیبانی نمی‌کند؛ لطفاً تایپ کن."); return; }
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+  catch(e){ setStatus("اجازهٔ میکروفون داده نشد."); return; }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  if(currentAudio){ try{ currentAudio.pause(); }catch(e){} }
+  const chunks = [];
+  mediaRec = new MediaRecorder(stream);
+  mediaRec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+  mediaRec.onstart = () => { $("mic").classList.add("on"); setOrb("listening"); setStatus(micLang === "fa-IR" ? "می‌شنوم… (دوباره بزن تا تمام شود)" : "Listening… (tap again to stop)"); };
+  mediaRec.onstop = async () => {
+    clearTimeout(recTimer);
+    stream.getTracks().forEach(t => t.stop());
+    $("mic").classList.remove("on"); setOrb("thinking"); setStatus("دارم صدایت را می‌فهمم…");
+    try{
+      const blob = new Blob(chunks, { type: mediaRec.mimeType || "audio/webm" });
+      if(blob.size < 1500){ setStatus("صدایی ضبط نشد."); setOrb(""); return; }
+      const txt = await cloudTranscribe(blob);
+      setOrb("");
+      if(!txt){ setStatus("صدایی نشنیدم."); return; }
+      handle(txt);
+    }catch(err){ setOrb(""); setStatus("تبدیل صدا به متن کار نکرد: " + err.message); }
+  };
+  mediaRec.start();
+  recTimer = setTimeout(() => { if(mediaRec && mediaRec.state === "recording") mediaRec.stop(); }, 30000);
+}
+
 function toggleMic(){
-  if(!SR){ setStatus("مرورگرت تشخیص گفتار ندارد؛ لطفاً تایپ کن (Chrome را امتحان کن)."); return; }
+  if(mediaRec && mediaRec.state === "recording"){ mediaRec.stop(); return; }
+  if(!SR || speech.forceStt){ toggleRecorder(); return; }
   if(listening){ rec && rec.stop(); return; }
   try{ speechSynthesis.cancel(); }catch(e){}
   rec = new SR();
@@ -500,7 +615,12 @@ function toggleMic(){
     if(final){ rec.stop(); handle(txt); }
   };
   rec.onerror = ev => {
-    const map = { "network":"تشخیص گفتار به اینترنتِ سرویس گوگل نیاز دارد و در دسترس نیست؛ فعلاً تایپ کن.",
+    if(ev.error === "network" && speechReady()){
+      speech.forceStt = true; store.set("speech", speech);
+      setStatus("تشخیص گفتار مرورگر در دسترس نیست؛ از این به بعد از سرویس صدای ابری استفاده می‌کنم. دوباره 🎙 را بزن.");
+      return;
+    }
+    const map = { "network":"تشخیص گفتار مرورگر در دسترس نیست؛ از ⚙ ← «سرویس صدای ابری» را تنظیم کن یا تایپ کن.",
                   "not-allowed":"اجازهٔ میکروفون داده نشد.", "no-speech":"صدایی نشنیدم." };
     setStatus(map[ev.error] || ("خطای میکروفون: " + ev.error));
   };
@@ -578,7 +698,31 @@ function renderBrains(){
   $("memCount").textContent = "(" + faNum(store.get("memory", []).length) + " مورد ذخیره شده)";
 }
 
-$("gear").onclick = () => { renderBrains(); voiceInfo(); $("speakOn").checked = speakOn; $("settings").classList.add("open"); };
+function renderSpeech(){
+  $("spBase").value = speech.base; $("spKey").value = speech.key; $("spStt").value = speech.stt;
+  $("spTts").value = speech.tts; $("spVoice").value = speech.voice;
+  $("spForceStt").checked = !!speech.forceStt; $("spForceTts").checked = !!speech.forceTts;
+}
+[["spBase","base"],["spKey","key"],["spStt","stt"],["spTts","tts"],["spVoice","voice"]].forEach(([id,k]) => {
+  $(id).addEventListener("input", e => { speech[k] = e.target.value; store.set("speech", speech); });
+});
+$("spForceStt").onchange = e => { speech.forceStt = e.target.checked; store.set("speech", speech); };
+$("spForceTts").onchange = e => { speech.forceTts = e.target.checked; store.set("speech", speech); };
+$("spCopy").onclick = () => {
+  const b = brains.find(x => x.base && x.key);
+  if(!b){ $("spOut").textContent = "اول یک مغز را تنظیم کن."; return; }
+  speech.base = b.base; speech.key = b.key; store.set("speech", speech); renderSpeech();
+  $("spOut").textContent = "کپی شد (" + b.name + "). حالا «آزمایش صدا» را بزن.";
+};
+$("spTest").onclick = async () => {
+  const out = $("spOut");
+  if(!speechReady()){ out.textContent = "❌ آدرس و کلید را وارد کن."; return; }
+  out.textContent = "در حال آزمایش گفتن…";
+  try{ await cloudSpeak("سلام، من اکس هستم."); out.textContent = "✅ گفتن کار می‌کند. برای آزمایش شنیدن، «همیشه برای شنیدن…» را روشن کن و 🎙 را بزن."; }
+  catch(err){ out.textContent = "❌ گفتن کار نکرد: " + err.message; }
+};
+
+$("gear").onclick = () => { renderSpeech(); renderBrains(); voiceInfo(); $("speakOn").checked = speakOn; $("settings").classList.add("open"); };
 $("closeSet").onclick = () => $("settings").classList.remove("open");
 $("settings").onclick = e => { if(e.target.id === "settings") $("settings").classList.remove("open"); };
 $("addBrain").onclick = () => { brains.push({ name:"مغز جدید", base:"", key:"", model:"", on:true }); store.set("brains", brains); renderBrains(); };
@@ -629,7 +773,7 @@ $("sealBtn").onclick = async () => {
   if(!(window.crypto && crypto.subtle)){ out.textContent = "❌ این مرورگر رمزگذاری را پشتیبانی نمی‌کند."; return; }
   out.textContent = "در حال ساختن…";
   try{
-    const sealed = await seal({ brains }, p1);
+    const sealed = await seal({ brains, speech:{ ...speech, forceStt:false } }, p1);
     const marker = new RegExp("const SEALED = " + "(null|\\{[^\\n]*\\});");
     if(!marker.test(PAGE_SOURCE)){ out.textContent = "❌ ساختن فایل ممکن نشد."; return; }
     const html = PAGE_SOURCE.replace(marker, () => "const SEALED = " + JSON.stringify(sealed) + ";");
@@ -646,6 +790,7 @@ async function tryUnlock(){
   try{
     const data = await unseal(SEALED, $("unlockPass").value);
     brains = data.brains; store.set("brains", brains);
+    if(data.speech){ speech = { ...speech, ...data.speech }; store.set("speech", speech); }
     $("unlock").style.display = "none";
     addMsg("bot", "قفل باز شد. مغزها وصل‌اند و دیگر روی این دستگاه رمز نمی‌خواهم.", "اکس");
   }catch(err){ out.textContent = "❌ رمز اشتباه است."; }
@@ -660,4 +805,6 @@ if(!configured && SEALED){
 }else if(!configured){
   addMsg("bot", "سلام! من AXIOM هستم؛ می‌تونی «اکس» صدام کنی. رفلکس‌هایم از همین حالا کار می‌کنند (ساعت، تاریخ، تایمر، حساب). برای فکرکردن جدی، از دکمهٔ ⚙ یک مغز به من وصل کن.", "اکس");
 }
-</script></body></html>
+</script>
+</body>
+</html>
