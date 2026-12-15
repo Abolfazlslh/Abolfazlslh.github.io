@@ -286,7 +286,7 @@ window.coi = {
     <div id="liveLog" class="hint" style="display:none;max-height:160px;overflow-y:auto;border:1px solid #ffffff22;border-radius:10px;padding:6px 8px;margin-top:6px"></div>
     <div class="brain">
       <div class="row"><b style="font-size:13.5px">➕ ثبت چهره</b></div>
-      <div class="row"><input id="faceName" placeholder="اسم این شخص (مثلاً ابوالفضل)" style="flex:1"><button class="icon-btn small" id="faceAdd">ثبت</button></div>
+      <div class="row"><input id="faceName" placeholder="اسم این شخص (مثلاً ابوالفضل)" style="flex:1"><button class="icon-btn small" id="faceAdd">ثبت</button><button class="icon-btn small" id="faceAngles">📐 ثبت چند زاویه (وبکم)</button></div>
       <div class="row"><button class="icon-btn small" id="voiceAdd">🎙 ثبت صدای همین اسم (۶ ثانیه حرف بزن)</button><button class="icon-btn small" id="voiceWho">🗣 کی داره حرف می‌زنه؟</button></div>
       <div class="hint">وقتی فقط یک چهره در تصویر است، اسمش را بنویس و «ثبت» را بزن. هرچه چند عکس مختلف از یک نفر ثبت کنی، دقیق‌تر می‌شناسد. فقط چهرهٔ کسانی را ثبت کن که راضی‌اند.</div>
       <div id="facePeople"></div>
@@ -1670,7 +1670,7 @@ async function getFace(st){
     await F.tf.ready();
     st && st("در حال دانلود مدل‌ها (حدود ۱۴ مگ)…");
     const M = FACE_BASE + "model";
-    await Promise.all([F.nets.ssdMobilenetv1.loadFromUri(M), F.nets.faceLandmark68Net.loadFromUri(M), F.nets.faceRecognitionNet.loadFromUri(M), F.nets.ageGenderNet.loadFromUri(M), F.nets.faceExpressionNet.loadFromUri(M)]);
+    await Promise.all([F.nets.ssdMobilenetv1.loadFromUri(M), (F.nets.tinyFaceDetector ? F.nets.tinyFaceDetector.loadFromUri(M).then(() => { F.__tiny = true; }).catch(() => {}) : null), F.nets.faceLandmark68Net.loadFromUri(M), F.nets.faceRecognitionNet.loadFromUri(M), F.nets.ageGenderNet.loadFromUri(M), F.nets.faceExpressionNet.loadFromUri(M)]);
     F.__axiomReady = true; store.set("comp.face", true);
     return F;
   })();
@@ -1679,24 +1679,52 @@ async function getFace(st){
 async function loadPeople(){ people = await secureGet("faces", []); renderPeople(); }
 async function savePeople(){ await secureSet("faces", people); renderPeople(); }
 const FACE_EXPR = { neutral:"خنثی", happy:"خوشحال", sad:"ناراحت", angry:"عصبانی", fearful:"ترسیده", disgusted:"بیزار", surprised:"متعجب" };
-function faceWho(desc){
-  let best = null, bd = 1;
-  for(const p of people) for(const d of p.descs){ let s = 0; for(let i = 0; i < 128; i++){ const x = desc[i] - d[i]; s += x*x; } const dist = Math.sqrt(s); if(dist < bd){ bd = dist; best = p; } }
-  return bd < 0.5 && best ? { name:best.name, sure:Math.round(Math.max(0, Math.min(1, (0.6 - bd) / 0.35)) * 100) } : null;
+function faceWho(desc, yaw){
+  // فاصلهٔ هر نفر = نزدیک‌ترین نمونهٔ ثبت‌شده‌اش (نمونه‌های چند زاویه به نیم‌رخ کمک می‌کنند)
+  const per = people.map(p => { let m = 9; for(const d of p.descs){ let s = 0; for(let i = 0; i < 128; i++){ const x = desc[i] - d[i]; s += x*x; } m = Math.min(m, Math.sqrt(s)); } return { p, d:m }; }).sort((a,b) => a.d - b.d);
+  if(!per.length) return null;
+  const side = Math.abs(yaw || 0) > 0.22, thr = side ? 0.56 : 0.5;
+  const b = per[0], second = per[1] ? per[1].d : 9;
+  if(b.d >= thr) return null;
+  if(side && second - b.d < 0.05) return null;   // در نیم‌رخ، فقط وقتی مطمئن است که با نفر دوم فاصلهٔ کافی باشد
+  return { name:b.p.name, sure:Math.round(Math.max(0, Math.min(1, (0.62 - b.d) / 0.35)) * 100), side };
+}
+function faceYaw(P){
+  try{ const l = P[36], r = P[45], n = P[30]; const w = (r.x - l.x) || 1; return (n.x - (l.x + r.x) / 2) / Math.abs(w); }catch(e){ return 0; }
+}
+function iou(a, b){
+  const x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y), x2 = Math.min(a.x + a.width, b.x + b.width), y2 = Math.min(a.y + a.height, b.y + b.height);
+  const i = Math.max(0, x2 - x1) * Math.max(0, y2 - y1); return i / (a.width*a.height + b.width*b.height - i || 1);
+}
+// دنبال کردن چهره در وبکم: وقتی کسی شناخته شد و بعد سرش را چرخاند، اسمش تا چند ثانیه روی همان چهره می‌ماند
+let faceTrack = [];
+function applyTracking(list){
+  const now = Date.now();
+  faceTrack = faceTrack.filter(t => now - t.t < 4000);
+  for(const f of list){
+    let best = null, bi = 0.3;
+    for(const t of faceTrack){ const v = iou(f.box, t.box); if(v > bi){ bi = v; best = t; } }
+    if(f.who && !f.who.tracked){ if(best){ best.box = f.box; best.who = f.who; best.t = now; } else faceTrack.push({ box:f.box, who:f.who, t:now }); }
+    else if(!f.who && best){ f.who = { name:best.who.name, sure:best.who.sure, tracked:true }; best.box = f.box; }
+  }
 }
 async function analyzeFaces(input){
   const F = await getFace();
-  const res = await F.detectAllFaces(input, new F.SsdMobilenetv1Options({ minConfidence:0.5 })).withFaceLandmarks().withFaceDescriptors().withAgeAndGender().withFaceExpressions();
+  const run = opt => F.detectAllFaces(input, opt).withFaceLandmarks().withFaceDescriptors().withAgeAndGender().withFaceExpressions();
+  let res = await run(new F.SsdMobilenetv1Options({ minConfidence:0.4 }));
+  // چهرهٔ نیم‌رخ را گاهی آشکارساز اصلی نمی‌بیند؛ با آشکارساز دوم دوباره امتحان کن
+  if(!res.length && F.__tiny && F.TinyFaceDetectorOptions){ try{ res = await run(new F.TinyFaceDetectorOptions({ inputSize:512, scoreThreshold:0.35 })); }catch(e){} }
   return res.map(r => {
     const ex = Object.entries(r.expressions || {}).sort((a,b) => b[1]-a[1])[0];
     let mouth = 0;
     try{ const P = r.landmarks.positions; mouth = Math.hypot(P[62].x - P[66].x, P[62].y - P[66].y) / (r.detection.box.height || 1); }catch(e){}
-    return { box:r.detection.box, mouth, desc:Array.from(r.descriptor), who:faceWho(r.descriptor), age:Math.round(r.age), gender:r.gender === "male" ? "مرد" : "زن", gp:Math.round((r.genderProbability||0)*100), expr:ex ? (FACE_EXPR[ex[0]] || ex[0]) : "" };
+    let yaw = 0; try{ yaw = faceYaw(r.landmarks.positions); }catch(e){}
+    return { box:r.detection.box, mouth, yaw, desc:Array.from(r.descriptor), who:faceWho(r.descriptor, yaw), age:Math.round(r.age), gender:r.gender === "male" ? "مرد" : "زن", gp:Math.round((r.genderProbability||0)*100), expr:ex ? (FACE_EXPR[ex[0]] || ex[0]) : "" };
   }).sort((a,b) => a.box.x - b.box.x);
 }
 function faceSummary(list){
   if(!list.length) return "هیچ چهره‌ای پیدا نشد.";
-  return faceNum(list.length) + " چهره (از چپ به راست):\n" + list.map((f, i) => faceNum(i+1) + ". " + (f.who ? f.who.name + " (" + faceNum(f.who.sure) + "٪ مطمئن)" : "ناشناس") + " — حدود " + faceNum(f.age) + " ساله، " + f.gender + "، حالت: " + f.expr).join("\n");
+  return faceNum(list.length) + " چهره (از چپ به راست):\n" + list.map((f, i) => faceNum(i+1) + ". " + (f.who ? f.who.name + (f.who.tracked ? " (دنبال‌شده)" : " (" + faceNum(f.who.sure) + "٪ مطمئن" + (f.who.side ? "، نیم‌رخ" : "") + ")") : "ناشناس") + " — حدود " + faceNum(f.age) + " ساله، " + f.gender + "، حالت: " + f.expr).join("\n");
 }
 const faceNum = n => (typeof faNum === "function" ? faNum(n) : String(n));
 let faceLast = [], faceCamOn = false, faceStream = null, faceSrc = null;
@@ -1737,7 +1765,7 @@ async function faceStartCam(){
   let lastSay = "";
   (async function loop(){
     while(faceCamOn){
-      try{ if(v.readyState >= 2){ faceLast = await analyzeFaces(v); liveFeedFaces(faceLast); if(!live){ const sm = faceSummary(faceLast); if(sm !== lastSay){ out.textContent = sm; lastSay = sm; } } } }catch(e){}
+      try{ if(v.readyState >= 2){ faceLast = await analyzeFaces(v); applyTracking(faceLast); liveFeedFaces(faceLast); if(!live){ const sm = faceSummary(faceLast); if(sm !== lastSay){ out.textContent = sm; lastSay = sm; } } } }catch(e){}
       await new Promise(r => setTimeout(r, 120));
     }
   })();
@@ -1769,18 +1797,75 @@ $("faceClose").onclick = () => { faceStopCam(); $("face").style.display = "none"
 $("faceCam").onclick = () => { if(faceCamOn) faceStopCam(); else faceStartCam(); };
 $("facePhoto").onclick = () => $("faceFile").click();
 $("faceFile").onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if(f) await faceFromImage(f); };
+// توصیف چهره از تصویر آینه‌شده: نیم‌رخ چپ را به نیم‌رخ راست تبدیل می‌کند و برعکس
+async function flippedDesc(src, box){
+  try{
+    const F = await getFace();
+    const w = src.videoWidth || src.naturalWidth || src.width, h = src.videoHeight || src.naturalHeight || src.height;
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d"); g.translate(w, 0); g.scale(-1, 1); g.drawImage(src, 0, 0, w, h);
+    const r = await F.detectSingleFace(c, new F.SsdMobilenetv1Options({ minConfidence:0.4 })).withFaceLandmarks().withFaceDescriptor();
+    return r ? Array.from(r.descriptor) : null;
+  }catch(e){ return null; }
+}
+const rnd4 = a => a.map(x => Math.round(x * 10000) / 10000);
+async function addFaceSample(name, f){
+  let p = people.find(x => x.name === name);
+  if(!p){ p = { name, descs:[], voices:[] }; people.push(p); }
+  p.descs.push(rnd4(f.desc));
+  const fd = faceSrc ? await flippedDesc(faceSrc, f.box) : null;
+  if(fd) p.descs.push(rnd4(fd));
+  while(p.descs.length > 40) p.descs.shift();
+  return p;
+}
 $("faceAdd").onclick = async () => {
   const out = $("faceOut"), name = $("faceName").value.trim();
   if(!name){ out.textContent = "اول اسم را بنویس."; return; }
   if(!faceLast.length){ out.textContent = "چهره‌ای در تصویر نیست. عکس بده یا وبکم را روشن کن."; return; }
   if(faceLast.length > 1){ out.textContent = "بیش از یک چهره در تصویر است؛ برای ثبت، فقط یک نفر باید در تصویر باشد."; return; }
-  let p = people.find(x => x.name === name);
-  if(!p){ p = { name, descs:[], voices:[] }; people.push(p); }
-  p.descs.push(faceLast[0].desc.map(x => Math.round(x * 10000) / 10000));
-  if(p.descs.length > 20) p.descs.shift();
+  const p = await addFaceSample(name, faceLast[0]);
   await savePeople(); $("faceName").value = "";
   faceLast.forEach(f => { f.who = faceWho(f.desc); }); if(faceSrc && !faceCamOn) faceDraw(faceSrc, faceLast);
   out.textContent = "✅ چهرهٔ «" + name + "» ثبت شد (" + faceNum(p.descs.length) + " نمونه). برای دقت بیشتر، از زاویه یا نور دیگری هم ثبت کن.";
+};
+// ثبت راهنمایی‌شده از چند زاویه: روبه‌رو، کمی چرخیده و نیم‌رخ از هر دو طرف
+let anglesBusy = false;
+$("faceAngles").onclick = async () => {
+  const out = $("faceOut"), name = $("faceName").value.trim();
+  if(anglesBusy) return;
+  if(!name){ out.textContent = "اول اسم را بنویس."; return; }
+  anglesBusy = true;
+  try{
+    if(!faceCamOn) await faceStartCam();
+    if(!faceCamOn) return;
+    let sideSign = 0, saved = 0;
+    const steps = [
+      { say:"روبه‌رو به دوربین نگاه کن", ok:y => Math.abs(y) < 0.12 },
+      { say:"سرت را کمی به یک طرف بچرخان", ok:y => Math.abs(y) > 0.15 && Math.abs(y) < 0.35, mark:true },
+      { say:"بیشتر بچرخان تا نیم‌رخ شوی", ok:y => Math.abs(y) >= 0.3 && Math.sign(y) === sideSign },
+      { say:"حالا کمی به طرف دیگر بچرخان", ok:y => Math.abs(y) > 0.15 && Math.abs(y) < 0.35 && Math.sign(y) === -sideSign },
+      { say:"بیشتر به همان طرف، تا نیم‌رخ", ok:y => Math.abs(y) >= 0.3 && Math.sign(y) === -sideSign }
+    ];
+    for(let i = 0; i < steps.length; i++){
+      const st = steps[i]; let done = false; const t0 = Date.now();
+      while(!done && faceCamOn && Date.now() - t0 < 15000){
+        out.textContent = "📐 " + faNum(i + 1) + " از " + faNum(steps.length) + ": " + st.say + "…";
+        await new Promise(r => setTimeout(r, 300));
+        if(faceLast.length !== 1) continue;
+        const f = faceLast[0];
+        if(st.ok(f.yaw || 0)){
+          if(st.mark) sideSign = Math.sign(f.yaw);
+          await addFaceSample(name, f); saved++; done = true;
+          out.textContent = "✅ زاویهٔ " + faNum(i + 1) + " ثبت شد.";
+          await new Promise(r => setTimeout(r, 600));
+        }
+      }
+      if(!done && st.mark){ sideSign = 1; }
+    }
+    await savePeople();
+    out.textContent = "✅ «" + name + "» از " + faNum(saved) + " زاویه ثبت شد (هر زاویه همراه نسخهٔ آینه‌ای‌اش). حالا نیم‌رخ را هم بهتر می‌شناسد.";
+  }catch(err){ out.textContent = "❌ " + err.message; }
+  finally{ anglesBusy = false; }
 };
 $("faceAsk").onclick = () => {
   if(!faceSrc){ $("faceOut").textContent = "اول عکس بده یا وبکم را روشن کن."; return; }
@@ -2014,7 +2099,7 @@ async function importPeople(file){
     for(const q of (data.people || [])){
       let p = people.find(x => x.name === q.name);
       if(!p){ p = { name:q.name, descs:[], voices:[] }; people.push(p); added++; }
-      p.descs = p.descs.concat(q.descs || []).slice(-20);
+      p.descs = p.descs.concat(q.descs || []).slice(-40);
       p.voices = (p.voices || []).concat(q.voices || []).slice(-10);
     }
     await savePeople();
