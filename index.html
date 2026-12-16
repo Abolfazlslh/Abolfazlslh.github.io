@@ -108,7 +108,7 @@
 </head>
 <body>
 <header>
-  <div style="display:flex;gap:6px"><button class="icon-btn" id="installBtn" title="نصب اکس مثل یک برنامه" style="display:none">📲</button><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده">👂</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)">👤</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div>
+  <div style="display:flex;gap:6px"><button class="icon-btn" id="pcBtn" title="پل لپ‌تاپ" style="display:none">🖥</button><button class="icon-btn" id="installBtn" title="نصب اکس مثل یک برنامه" style="display:none">📲</button><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده">👂</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)">👤</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div>
   <div class="brand">A.X.I.O.M</div>
   <button class="icon-btn" id="gear" title="تنظیمات">⚙</button>
 </header>
@@ -502,8 +502,16 @@ function reflex(raw){
   { const m = /^(?:لطفا\s*)?(.{2,60}?)\s*(?:رو|را)\s*(?:برام\s*|واسم\s*)?باز\s*کن$/.exec(t);
     if(m){
       const target = m[1].trim();
-      if(/^(?:https?:\/\/)?[\w.-]+\.(?:com|ir|org|net|io|dev|app|co|edu|info|me|ai)(?:\/\S*)?$/i.test(target)){ openUrl(target); return "باز کردم: " + target + " 🔗"; }
-      if(bridgeAlive && !/سایت|صفحه|لینک/.test(target)){ bridgeCall("open_app", { name:target }).then(r => setStatus("🖥 " + r)).catch(err => addMsg("bot", "باز نشد: " + err.message, "پل", true)); return "دارم «" + target + "» را روی لپ‌تاپ باز می‌کنم. 🖥"; }
+      const clean = target.replace(/^(?:سایت|صفحهٔ?|صفحه‌ی|برنامهٔ?|برنامه‌ی|اپ)\s+/, "").trim();
+      const site = knownSite(clean);
+      if(/^(?:https?:\/\/)?[\w.-]+\.(?:com|ir|org|net|io|dev|app|co|edu|info|me|ai)(?:\/\S*)?$/i.test(clean) || (site && !(bridge.token && /برنامه|اپ/.test(target)))){
+        const u = site || clean; openUrl(u).then(r => { if(/laptop/.test(r)) setStatus("🖥 روی لپ‌تاپ باز شد."); }); return (bridge.token ? "دارم روی لپ‌تاپ باز می‌کنم: " : "باز کردم: ") + u.replace(/^https?:\/\//, "") + " 🔗";
+      }
+      if(bridge.token && !/سایت|صفحه|لینک/.test(target)){
+        bridgeCall("open_app", { name:clean }, 8000).then(r => setStatus("🖥 " + r))
+          .catch(err => addMsg("bot", "روی لپ‌تاپ باز نشد: " + err.message, "پل", true));
+        return "دارم «" + clean + "» را روی لپ‌تاپ باز می‌کنم. 🖥";
+      }
       if(isAndroid && phoneApp(target)){ phoneAction({ action:"open_app", app:target }); return "روی دکمه بزن تا «" + target + "» باز شود. 📱"; }
     }
   }
@@ -2230,6 +2238,14 @@ $("vlOn").onchange = async e => {
 };
 setInterval(vlSync, 3000);
 
+/* سایت‌های معروف با اسم فارسی */
+const SITES = { "گوگل":"google.com", "google":"google.com", "یوتیوب":"youtube.com", "youtube":"youtube.com", "جیمیل":"mail.google.com", "gmail":"mail.google.com",
+  "ویکی‌پدیا":"fa.wikipedia.org", "ویکی پدیا":"fa.wikipedia.org", "ویکیپدیا":"fa.wikipedia.org", "دیجی‌کالا":"digikala.com", "دیجیکالا":"digikala.com", "دیوار":"divar.ir",
+  "گیت‌هاب":"github.com", "گیت هاب":"github.com", "گیتهاب":"github.com", "github":"github.com", "آپارات":"aparat.com", "تلگرام وب":"web.telegram.org",
+  "واتساپ وب":"web.whatsapp.com", "واتس‌اپ وب":"web.whatsapp.com", "اینستاگرام":"instagram.com", "ترجمه گوگل":"translate.google.com", "گوگل ترنسلیت":"translate.google.com",
+  "نقشه گوگل":"maps.google.com", "گوگل مپ":"maps.google.com", "پاب‌مد":"pubmed.ncbi.nlm.nih.gov", "پابمد":"pubmed.ncbi.nlm.nih.gov", "pubmed":"pubmed.ncbi.nlm.nih.gov", "اکس":"abolfazlslh.github.io" };
+function knownSite(name){ const k = String(name || "").trim().toLowerCase(); return SITES[k] ? "https://" + SITES[k] : null; }
+
 /* ======================= پل لپ‌تاپ (AXIOM Bridge) ======================= */
 let bridge = { addr:"http://localhost:47321", token:"", cmd:false }, bridgeAlive = false, bridgeInfo = null;
 async function loadBridge(){
@@ -2238,7 +2254,15 @@ async function loadBridge(){
   if(bridge.token) bridgePing().catch(() => {});
 }
 async function saveBridge(){ await secureSet("bridge", bridge); }
+function renderBridgeBtn(){
+  const b = $("pcBtn"); if(!b) return;
+  b.style.display = bridge.token ? "" : "none";
+  b.style.opacity = bridgeAlive ? "1" : ".45";
+  b.title = bridgeAlive ? "پل لپ‌تاپ وصل است" + (bridgeInfo ? " (" + bridgeInfo.host + ")" : "") : "پل لپ‌تاپ وصل نیست — برای اتصال دوباره بزن";
+}
+setInterval(() => { if(bridge.token && !bridgeAlive && !document.hidden) bridgePing().catch(() => {}); }, 20000);
 function renderBridge(){
+  renderBridgeBtn();
   if(!$("brAddr")) return;
   $("brAddr").value = bridge.addr || "";
   $("brToken").value = bridge.token ? MASK : "";
@@ -2255,12 +2279,12 @@ async function bridgeCall(action, args, ms){
     if(r.status === 401) throw new Error("رمز پل اشتباه است");
     if(r.status === 403) throw new Error("پل این سایت را نمی‌شناسد");
     const j = await r.json();
-    bridgeAlive = true;
+    if(!bridgeAlive){ bridgeAlive = true; renderBridgeBtn(); }
     if(!j.ok) throw new Error(j.error || "خطای پل");
     return j.result;
   }catch(err){
     if(err.name === "AbortError"){ if(cancelCtrl && cancelCtrl.signal.aborted) throw cancelErr(); throw new Error("پل جواب نداد"); }
-    if(err instanceof TypeError){ bridgeAlive = false; throw new Error("به پل لپ‌تاپ وصل نشد (پنجرهٔ «AXIOM Bridge» روی لپ‌تاپ باز است؟)"); }
+    if(err instanceof TypeError){ bridgeAlive = false; renderBridgeBtn(); throw new Error("به پل لپ‌تاپ وصل نشد (پنجرهٔ «AXIOM Bridge» روی لپ‌تاپ باز است؟)"); }
     throw err;
   }finally{ clearTimeout(to); if(cancelCtrl) cancelCtrl.signal.removeEventListener("abort", onCancel); }
 }
@@ -2274,6 +2298,10 @@ $("brAddr").onchange = async e => { bridge.addr = e.target.value.trim() || "http
 $("brToken").onfocus = e => { if(e.target.value === MASK) e.target.value = ""; };
 $("brToken").onchange = async e => { const v = e.target.value.trim(); if(v && v !== MASK){ bridge.token = v; await saveBridge(); } renderBridge(); };
 $("brCmd").onchange = async e => { bridge.cmd = e.target.checked; await saveBridge(); };
+$("pcBtn").onclick = async () => {
+  try{ const i = await bridgePing(); addMsg("bot", "✅ پل لپ‌تاپ وصل است: " + i.host + " (" + i.user + ")", "پل"); }
+  catch(err){ addMsg("bot", "❌ " + err.message + "\n\nچک کن: ۱) پنجرهٔ سیاه «AXIOM Bridge» روی لپ‌تاپ باز باشد. ۲) اگر مرورگر دربارهٔ «دسترسی به دستگاه‌های محلی» پرسید، Allow بزنی. ۳) رمز پل در ⚙ ← پل لپ‌تاپ درست باشد.", "پل", true); }
+};
 $("brTest").onclick = async () => {
   const v = $("brToken").value.trim(); if(v && v !== MASK){ bridge.token = v; await saveBridge(); }
   $("brOut").textContent = "در حال اتصال…";
@@ -2323,7 +2351,7 @@ function linkCard(href, label, note){
 }
 async function openUrl(url){
   let u = String(url || "").trim(); if(!/^https?:\/\//i.test(u)) u = "https://" + u;
-  if(bridgeAlive){ try{ await bridgeCall("open", { target:u }); return "Opened in the laptop's browser: " + u; }catch(e){} }
+  if(bridge.token){ try{ await bridgeCall("open", { target:u }, 6000); return "Opened in the laptop's browser: " + u; }catch(e){ if(e.cancelled) throw e; } }
   let w = null; try{ w = window.open(u, "_blank", "noopener"); }catch(e){}
   linkCard(u, "🔗 باز کردن " + u.replace(/^https?:\/\//, "").slice(0, 50), w ? "" : "مرورگر باز کردن خودکار را بست؛ روی دکمه بزن.");
   return "Shown to the user as a link (and opened if the browser allowed): " + u;
@@ -2347,7 +2375,7 @@ async function googleViaBridge(q){
 async function researchTopic(topic, sources){
   setStatus("🔍 دارم دربارهٔ «" + topic + "» می‌گردم…");
   let cands = [];
-  if(bridgeAlive){ try{ cands = await googleViaBridge(topic); }catch(e){} }
+  if(bridge.token){ try{ cands = await googleViaBridge(topic); }catch(e){ if(e.cancelled) throw e; } }
   try{ cands = cands.concat(await metaSearch(topic)); }catch(e){}
   const hosts = new Set(), pick = [];
   for(const c of cands){ let h = ""; try{ h = new URL(c.url).host; }catch(e){ continue; } if(hosts.has(h)) continue; hosts.add(h); pick.push(c); if(pick.length >= 6) break; }
@@ -2357,7 +2385,7 @@ async function researchTopic(topic, sources){
     checkCancel();
     let txt = "";
     try{ txt = await readPage(c.url); }catch(e){}
-    if(!txt && bridgeAlive){ try{ txt = stripHtml(await bridgeCall("fetch", { url:c.url }, 20000)); }catch(e){} }
+    if(!txt && bridge.token && bridgeAlive){ try{ txt = stripHtml(await bridgeCall("fetch", { url:c.url }, 20000)); }catch(e){} }
     return { title:c.title, url:c.url, from:c.source, text:(txt || c.snippet || "").slice(0, 2500) };
   }));
   read.forEach(r => { if(r.text && !sources.some(s => s.url === r.url)) sources.push({ title:String(r.title).slice(0, 50), url:r.url }); });
