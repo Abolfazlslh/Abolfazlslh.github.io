@@ -261,6 +261,14 @@
       <select id="idleSel" class="vsel" style="max-width:160px"><option value="5">۵ دقیقه</option><option value="15">۱۵ دقیقه</option><option value="30">۳۰ دقیقه</option><option value="60">۱ ساعت</option><option value="0">هرگز</option></select>
       <button class="icon-btn small" id="lockNow">🔒 همین الان قفل کن</button></div>
 
+    <h3>🛡 حریم خصوصی و صدای من</h3>
+    <div class="brain">
+      <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="redactOn"> قبل از فرستادن به مغزهای ابری، شماره کارت، شبا، کدهای یک‌بارمصرف، رمزها و کلیدها پاک شوند</label></div>
+      <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="vlOn"> در بیدارباش فقط به صدای من جواب بده</label></div>
+      <div class="row"><label style="font-size:13px">صاحب صدا:</label><select id="vlOwner" class="vsel" style="flex:1"></select></div>
+      <div class="hint" id="vlOut">اول در پنل 👤 صدای خودت را ثبت کن (۲ یا ۳ نمونه). بعد از روشن کردن، اکس به صدای بقیه، تلویزیون و صدای خودش جواب نمی‌دهد. این قفل امنیتی نیست؛ رمز همچنان قفل اصلی است.</div>
+    </div>
+
     <h3>🖥 پل لپ‌تاپ (کنترل برنامه‌ها)</h3>
     <p class="hint">با «پل اکس» که روی لپ‌تاپ ویندوزی اجرا می‌شود، اکس می‌تواند برنامه‌ها را باز و بسته کند، تایپ کند، کلید بزند، روی دکمه‌ها کلیک کند، صدا و پخش را کنترل کند و اسکرین‌شات بگیرد. پل فقط روی همان لپ‌تاپ گوش می‌دهد و فقط با رمز خودش کار می‌کند؛ این تنظیم فقط روی همین دستگاه ذخیره می‌شود. کارهای خطرناک (بستن برنامه، خاموش کردن، اجرای دستور) همیشه اول از تو تأیید می‌گیرند.</p>
     <div class="brain">
@@ -592,6 +600,29 @@ function startTimer(sec, fa){
 let cancelCtrl = null;
 function cancelErr(){ const e = new Error("لغو شد"); e.cancelled = true; return e; }
 function checkCancel(){ if(cancelCtrl && cancelCtrl.signal.aborted) throw cancelErr(); }
+/* پاک کردن اطلاعات حساس قبل از فرستادن به مغزهای ابری (ایده از Open Ultron) */
+function luhnOk(d){ let s = 0, alt = false; for(let i = d.length - 1; i >= 0; i--){ let n = +d[i]; if(alt){ n *= 2; if(n > 9) n -= 9; } s += n; alt = !alt; } return s % 10 === 0; }
+function redactSecrets(t){
+  if(typeof t !== "string" || !t) return t;
+  const fa2en = x => x.replace(/[۰-۹]/g, c => "0123456789"["۰۱۲۳۴۵۶۷۸۹".indexOf(c)]).replace(/[٠-٩]/g, c => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(c)]);
+  let out = t;
+  // شماره کارت بانکی (۱۶ رقم، با بررسی لوهن)
+  out = out.replace(/(?:[0-9۰-۹][ -]?){15}[0-9۰-۹]/g, m => { const d = fa2en(m).replace(/\D/g, ""); return d.length === 16 && luhnOk(d) ? "[شماره کارت حذف شد]" : m; });
+  // شبا
+  out = out.replace(/\bIR\s?(?:[0-9]\s?){24}\b/gi, "[شبا حذف شد]");
+  // کد یک‌بارمصرف / رمز پویا / کد تأیید
+  out = out.replace(/(?<![A-Za-z])((?:رمز(?:\s*دوم)?|رمز\s*پویا|کد(?:\s*(?:تایید|تأیید|ورود|یکبار\s*مصرف|یک‌بارمصرف|فعال‌سازی|فعالسازی|امنیتی))?|OTP|code|verification\s*code|password|passcode|cvv2?|pin)(?![A-Za-z]))([^0-9۰-۹\n]{0,25}?)([0-9۰-۹]{4,8})(?![0-9۰-۹])/gi, "$1$2[کد حذف شد]");
+  // رمز عبور نوشته‌شده
+  out = out.replace(/((?:password|رمز\s*عبور|پسورد)\s*[:：=]\s*)(\S{4,})/gi, "$1[رمز حذف شد]");
+  // کلیدهای API و توکن‌ها
+  out = out.replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|sk-or-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abp]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|nvapi-[A-Za-z0-9_-]{20,})\b/g, "[کلید حذف شد]");
+  return out;
+}
+const redactOn = () => store.get("redact", true);
+function redactMessages(messages){
+  if(!redactOn()) return messages;
+  return messages.map(m => typeof m.content === "string" ? Object.assign({}, m, { content: redactSecrets(m.content) }) : m);
+}
 async function requestOnce(b, messages, tools){
   checkCancel();
   const maxTok = builderOn ? 6000 : 1500;
@@ -611,7 +642,7 @@ async function requestOnce(b, messages, tools){
     const res = await fetch(url, {
       method:"POST", signal:ctrl.signal,
       headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + b.key.trim() },
-      body: JSON.stringify(Object.assign({ model:b.model.trim(), messages, temperature:0.6, max_tokens:maxTok }, tools ? { tools, tool_choice:"auto" } : {}))
+      body: JSON.stringify(Object.assign({ model:b.model.trim(), messages: redactMessages(messages), temperature:0.6, max_tokens:maxTok }, tools ? { tools, tool_choice:"auto" } : {}))
     });
     // اگر سرور آدرس پایهٔ جدیدی اعلام کرد، برای دفعه‌های بعد ذخیره‌اش کن
     try{
@@ -757,7 +788,7 @@ const deepReady = () => !!(deep.on && deep.base && deep.key && deep.model);
 async function deepWebSearch(question){
   const res = await fetch(deep.base.trim().replace(/\/+$/, "") + "/chat/completions", {
     method:"POST", headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + deep.key.trim() },
-    body: JSON.stringify({ model: deep.model.trim(), messages:[{ role:"user", content: question }], max_tokens: 900 })
+    body: JSON.stringify({ model: deep.model.trim(), messages:[{ role:"user", content: redactOn() ? redactSecrets(question) : question }], max_tokens: 900 })
   });
   if(!res.ok){ let d = ""; try{ d = (await res.text()).slice(0, 140); }catch(e){} throw new Error("HTTP " + res.status + (d ? " — " + d : "")); }
   const j = await res.json();
@@ -815,10 +846,12 @@ function getTools(){
       number:{ type:"string" }, text:{ type:"string" }, query:{ type:"string" }, app:{ type:"string", description:"app name (e.g. whatsapp, تلگرام, نشان, اسنپ) or Android package" },
       url:{ type:"string" }, to:{ type:"string" }, subject:{ type:"string" }, name:{ type:"string", description:"iOS Shortcut name" } }, required:["action"] } } });
   if(bridge.token){
-    const acts = ["open_app","list_apps","open","windows","focus","close_app","type","keys","media","ui_list","click","screenshot","lock","power"];
+    const acts = ["open_app","list_apps","open","windows","focus","close_app","window","snapshot","click","type","keys","scroll","move","wait_for","media","ui_list","screenshot","clipboard","processes","kill","files","notify","display","lock","power"];
     if(bridge.cmd) acts.push("run_command");
-    t.push({ type:"function", function:{ name:"pc_control", description:"Control the user's Windows LAPTOP through the AXIOM bridge. open_app {name} (any installed app, Persian or English name; use list_apps if unsure), open {target: URL/file/folder}, windows (list open windows), focus {name}, close_app {name}, type {text, window?} (types into the focused app; supports Persian), keys {keys, window?} in SendKeys syntax (^=Ctrl, %=Alt, +=Shift, {ENTER}, {TAB}, ^s save, ^n new, %{F4} close), media {key: volume_up|volume_down|mute|play_pause|next|previous, times?}, ui_list {window?} (names of buttons/menus on screen), click {name, window?} (click a button/menu by its name — call ui_list first), screenshot (also returns the text on screen), lock, power {mode: shutdown|restart|sleep|cancel}" + (bridge.cmd ? ", run_command {command} (PowerShell; the user must approve)" : "") + ". To work inside an app: open_app, then focus, then ui_list/click/type/keys step by step, checking results.",
-      parameters:{ type:"object", properties:{ action:{ type:"string", enum:acts }, name:{ type:"string" }, target:{ type:"string" }, text:{ type:"string" }, keys:{ type:"string" }, window:{ type:"string" }, key:{ type:"string" }, times:{ type:"number" }, mode:{ type:"string" }, command:{ type:"string" } }, required:["action"] } } });
+    t.push({ type:"function", function:{ name:"pc_control", description:"Control the user's Windows LAPTOP through the AXIOM bridge. open_app {name} (any installed app, Persian or English name; use list_apps if unsure), open {target: URL/file/folder}, windows (list open windows), focus {name}, close_app {name}, type {text, window?} (types into the focused app; supports Persian), keys {keys, window?} in SendKeys syntax (^=Ctrl, %=Alt, +=Shift, {ENTER}, {TAB}, ^s save, ^n new, %{F4} close), media {key: volume_up|volume_down|mute|play_pause|next|previous, times?}, ui_list {window?} (names of buttons/menus on screen), click {name, window?} (click a button/menu by its name — call ui_list first), screenshot (also returns the text on screen), lock, power {mode: shutdown|restart|sleep|cancel}" + (bridge.cmd ? ", run_command {command} (PowerShell; the user must approve)" : "") + ". BEST WAY to work inside an app: snapshot (numbered list of the buttons/fields/menus of the active window with their positions) → click {id} or type {id, text, clear?, enter?} → snapshot again to check. Also: click {x,y,button}, scroll {direction, amount, x?, y?}, move {x,y,x2?,y2?} (drag if x2/y2), wait_for {text|window, seconds}, window {name, op: maximize|minimize|restore|move|resize, x,y,width,height}, clipboard {op: get|set, text}, processes, kill {name} (needs approval), files {op: list|read|search|write|delete, path, pattern?, text?} (write/delete need approval), notify {text}, display.",
+      parameters:{ type:"object", properties:{ action:{ type:"string", enum:acts }, name:{ type:"string" }, target:{ type:"string" }, text:{ type:"string" }, keys:{ type:"string" }, window:{ type:"string" }, key:{ type:"string" }, times:{ type:"number" }, mode:{ type:"string" }, command:{ type:"string" },
+        id:{ type:"number", description:"element number from snapshot" }, x:{ type:"number" }, y:{ type:"number" }, x2:{ type:"number" }, y2:{ type:"number" }, button:{ type:"string", enum:["left","right","double"] }, clear:{ type:"boolean" }, enter:{ type:"boolean" },
+        direction:{ type:"string", enum:["up","down","left","right"] }, amount:{ type:"number" }, op:{ type:"string" }, path:{ type:"string" }, pattern:{ type:"string" }, seconds:{ type:"number" }, width:{ type:"number" }, height:{ type:"number" } }, required:["action"] } } });
   }
   if(deepReady()) t.push({ type:"function", function:{ name:"deep_web_search", description:"Live search of the entire internet with citations. Costs more; use for news, recent events, prices, or when other tools fail.",
       parameters:{ type:"object", properties:{ question:{ type:"string" } }, required:["question"] } } });
@@ -1737,7 +1770,7 @@ async function getFace(st){
   try{ return await faceLoading; }catch(e){ faceLoading = null; throw e; }
 }
 async function loadPeople(){ people = await secureGet("faces", []); renderPeople(); }
-async function savePeople(){ await secureSet("faces", people); renderPeople(); }
+async function savePeople(){ await secureSet("faces", people); renderPeople(); try{ renderVoiceLock(); }catch(e){} }
 const FACE_EXPR = { neutral:"خنثی", happy:"خوشحال", sad:"ناراحت", angry:"عصبانی", fearful:"ترسیده", disgusted:"بیزار", surprised:"متعجب" };
 function faceWho(desc, yaw){
   // فاصلهٔ هر نفر = نزدیک‌ترین نمونهٔ ثبت‌شده‌اش (نمونه‌های چند زاویه به نیم‌رخ کمک می‌کنند)
@@ -2131,6 +2164,72 @@ function liveStop(){
 }
 $("liveBtn").onclick = () => { if(live) liveStop(); else liveStart(); };
 
+/* ======================= فقط صدای من (قفل صدا در بیدارباش) ======================= */
+let vlCap = null;   // { ctx, stream, node, chunks:[{t, d}] , rate }
+const vlEnabled = () => !!store.get("vlOn", false);
+function vlOwnerPerson(){ const n = store.get("vlOwner", ""); return people.find(p => p.name === n && (p.voices || []).length); }
+async function vlStartCapture(){
+  if(vlCap) return;
+  const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, channelCount:1 } });
+  const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC();
+  const node = ctx.createScriptProcessor(4096, 1, 1);
+  vlCap = { ctx, stream, node, chunks:[], rate:ctx.sampleRate };
+  node.onaudioprocess = ev => {
+    if(!vlCap) return;
+    const now = performance.now();
+    vlCap.chunks.push({ t:now, d:new Float32Array(ev.inputBuffer.getChannelData(0)) });
+    while(vlCap.chunks.length && now - vlCap.chunks[0].t > 9000) vlCap.chunks.shift();
+  };
+  ctx.createMediaStreamSource(stream).connect(node); node.connect(ctx.destination);
+}
+function vlStopCapture(){
+  if(!vlCap) return; const c = vlCap; vlCap = null;
+  try{ c.node.disconnect(); }catch(e){} try{ c.stream.getTracks().forEach(t => t.stop()); }catch(e){} try{ c.ctx.close(); }catch(e){}
+}
+function vlSync(){
+  const want = vlEnabled() && wakeActive() && !!vlOwnerPerson();
+  if(want && !vlCap) vlStartCapture().catch(() => {});
+  if(!want && vlCap) vlStopCapture();
+}
+// آیا چند ثانیهٔ اخیر صدای صاحب اکس بوده؟ اگر قفل خاموش یا آماده نباشد، همیشه بله
+async function voiceGateOK(){
+  if(!vlEnabled()) return true;
+  const owner = vlOwnerPerson();
+  if(!owner || !vlCap || !voiceM) return true;
+  const now = performance.now();
+  const seg = vlCap.chunks.filter(c => now - c.t < 5000).map(c => c.d);
+  // فقط تکه‌های صدادار
+  const loud = seg.filter(d => { let s = 0; for(let i = 0; i < d.length; i += 8) s += d[i]*d[i]; return Math.sqrt(s / (d.length / 8)) > 0.008; });
+  if(loud.length < 4) return true;
+  try{
+    const audio = await toMono16k(loud, vlCap.rate);
+    const emb = await voiceEmbed(audio);
+    let best = -1; for(const v of owner.voices){ let s = 0; for(let i = 0; i < v.length; i++) s += v[i] * emb[i]; best = Math.max(best, s); }
+    return best >= 0.80;
+  }catch(e){ return true; }
+}
+async function gated(fn){
+  if(!(await voiceGateOK())){ setStatus("🔇 صدای ناشناس بود؛ جواب ندادم."); return; }
+  fn();
+}
+function renderVoiceLock(){
+  if(!$("vlOwner")) return;
+  const withVoice = people.filter(p => (p.voices || []).length);
+  $("vlOwner").innerHTML = withVoice.length ? withVoice.map(p => "<option>" + escapeHtml(p.name) + "</option>").join("") : "<option value=''>— هنوز صدایی ثبت نشده —</option>";
+  if(store.get("vlOwner", "")) $("vlOwner").value = store.get("vlOwner", "");
+  if(!store.get("vlOwner", "") && withVoice[0]) store.set("vlOwner", withVoice[0].name);
+  $("vlOn").checked = vlEnabled(); $("redactOn").checked = redactOn();
+  if(vlEnabled()) $("vlOut").textContent = !withVoice.length ? "⚠️ هنوز صدایی ثبت نشده؛ قفل کار نمی‌کند." : (!store.get("comp.voiceid", false) ? "⚠️ مدل تشخیص صدا روی این دستگاه دانلود نشده (🧩)؛ تا دانلود نشود قفل کار نمی‌کند." : "✅ فقط به صدای «" + store.get("vlOwner", "") + "» جواب می‌دهد.");
+}
+$("redactOn").onchange = e => store.set("redact", e.target.checked);
+$("vlOwner").onchange = e => { store.set("vlOwner", e.target.value); renderVoiceLock(); };
+$("vlOn").onchange = async e => {
+  store.set("vlOn", e.target.checked);
+  if(e.target.checked && store.get("comp.voiceid", false)){ try{ await getVoiceID(m => $("vlOut").textContent = m); }catch(err){} }
+  renderVoiceLock(); vlSync();
+};
+setInterval(vlSync, 3000);
+
 /* ======================= پل لپ‌تاپ (AXIOM Bridge) ======================= */
 let bridge = { addr:"http://localhost:47321", token:"", cmd:false }, bridgeAlive = false, bridgeInfo = null;
 async function loadBridge(){
@@ -2198,7 +2297,7 @@ function confirmAction(desc){
     speak("اجازه می‌دهی؟", true);
   });
 }
-const PC_RISKY = { close_app:a => "بستن برنامهٔ «" + (a.name || "") + "»", power:a => a.mode === "cancel" ? null : ({ shutdown:"خاموش کردن لپ‌تاپ (۳۰ ثانیه بعد)", restart:"ری‌استارت لپ‌تاپ (۳۰ ثانیه بعد)", sleep:"خواباندن لپ‌تاپ" })[a.mode] || "تغییر وضعیت برق", run_command:a => "اجرای این دستور در ویندوز:\n" + (a.command || "") };
+const PC_RISKY = { kill:a => "بستن اجباری فرایند «" + (a.name || "") + "»", files:a => a.op === "write" ? "نوشتن در فایل:\n" + (a.path || "") : a.op === "delete" ? "حذف فایل یا پوشه:\n" + (a.path || "") : null, close_app:a => "بستن برنامهٔ «" + (a.name || "") + "»", power:a => a.mode === "cancel" ? null : ({ shutdown:"خاموش کردن لپ‌تاپ (۳۰ ثانیه بعد)", restart:"ری‌استارت لپ‌تاپ (۳۰ ثانیه بعد)", sleep:"خواباندن لپ‌تاپ" })[a.mode] || "تغییر وضعیت برق", run_command:a => "اجرای این دستور در ویندوز:\n" + (a.command || "") };
 async function pcControl(a){
   const act = String(a.action || "");
   if(act === "run_command" && !bridge.cmd) return "Running arbitrary commands is disabled by the user (Settings → laptop bridge). Do it another way or tell the user.";
@@ -2523,6 +2622,8 @@ const WAKE_START_RE = /^\s*(?:عکس|اکس‌|ایکس)(?:[\s,،.!?؟]+|$)([\s\
 function wakeMatch(t){ return WAKE_RE.exec(t) || WAKE_START_RE.exec(t); }
 function voskOnText(t){
   if(!vk || !t) return;
+  if(vlEnabled() && (vk.mode === "wake" || store.get("vkWake", false)) && !t.__ok){ const s = new String(t); s.__ok = true; gated(() => voskOnText(s)); return; }
+  t = String(t);
   if(vk.mode === "wake"){
     const m = wakeMatch(t);
     if(!m) return;
@@ -2544,6 +2645,8 @@ let srw = null;   // { rec, mode:"wake"|"command", timer, dead }
 function srwBackToWake(){ if(!srw) return; clearTimeout(srw.timer); srw.mode = "wake"; setListeningUI(false); setStatus("👂 گوش می‌دهم؛ هر وقت «اکس» گفتی بیدار می‌شوم."); }
 function srwOnText(t){
   if(!srw || !t || axiomSpeaking || busy) return;
+  if(vlEnabled() && !t.__ok){ if(srw.mode === "wake" && !wakeMatch(String(t))) return; const s = new String(t); s.__ok = true; gated(() => srwOnText(s)); return; }
+  t = String(t);
   if(srw.mode === "wake"){
     const m = wakeMatch(t); if(!m) return;
     const rest = (m[1] || "").trim();
@@ -3096,7 +3199,8 @@ async function tryUnlock(){
     $("unlock").style.display = "none"; lastAuth = Date.now(); lastActivity = Date.now();
     addMsg("bot", "قفل باز شد. مغزها وصل‌اند. (با بستن یا رفرش صفحه، یا بعد از مدتی بی‌کاری، دوباره رمز می‌خواهم.)", "اکس");
     showComponents(true);
-    loadReminders(); loadProjects(); loadPeople(); loadBridge();
+    loadReminders(); loadProjects(); loadPeople().then(renderVoiceLock); loadBridge();
+    if(vlEnabled() && store.get("comp.voiceid", false)) getVoiceID().catch(() => {});
     autoWake();
   }catch(err){ out.textContent = "❌ رمز اشتباه است."; }
 }
@@ -3127,7 +3231,7 @@ async function boot(){
     showUnlock();
   }else{
     facts = store.get("facts", []);
-    loadReminders(); loadProjects(); loadPeople(); loadBridge();
+    loadReminders(); loadProjects(); loadPeople().then(renderVoiceLock); loadBridge();
   }
   if(!LOCKED && !brains.some(b => b.base && b.key && b.model)){
     addMsg("bot", "سلام! من AXIOM هستم؛ می‌تونی «اکس» صدام کنی. رفلکس‌هایم از همین حالا کار می‌کنند (ساعت، تاریخ، تایمر، حساب). برای فکرکردن جدی، از دکمهٔ ⚙ یک مغز به من وصل کن.", "اکس");
