@@ -5,17 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05080d">
 <title>A.X.I.O.M</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AXIOM">
 <script>
-/* حالت ایزوله (برای اجرای C/C++/Ruby/PHP/SQL با Runno). فقط وقتی کاربر روشنش کند فعال می‌شود. */
-window.coi = {
-  shouldRegister: () => { try{ return localStorage.getItem("jarvis.runnoOn") === "true"; }catch(e){ return false; } },
-  shouldDeregister: () => { try{ return localStorage.getItem("jarvis.runnoOn") !== "true"; }catch(e){ return false; } },
-  coepCredentialless: () => true,
-  coepDegrade: () => false,
-  quiet: true
-};
+/* سرویس‌ورکر اکس: نصب مثل برنامه، باز شدن بدون اینترنت، و حالت ایزوله برای Runno (فقط اگر روشن باشد) */
+(function(){
+  var want = false; try{ want = localStorage.getItem("jarvis.runnoOn") === "true"; }catch(e){}
+  if(!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  window.axiomSW = navigator.serviceWorker.register("sw.js").then(function(){ return navigator.serviceWorker.ready; }).then(function(reg){
+    return new Promise(function(res){
+      var ch = new MessageChannel(); var done = false;
+      ch.port1.onmessage = function(){ done = true; res(reg); };
+      reg.active.postMessage({ type:"coi", value:want }, [ch.port2]);
+      setTimeout(function(){ if(!done) res(reg); }, 1500);
+    });
+  }).then(function(reg){
+    // اگر وضعیت ایزوله با تنظیم جور نیست، یک بار صفحه را دوباره باز کن
+    var mismatch = want ? !window.crossOriginIsolated : !!window.crossOriginIsolated;
+    var key = "axiomSwReload:" + (want ? "1" : "0");
+    if(mismatch){
+      if(!sessionStorage.getItem(key)){ sessionStorage.setItem(key, "1"); location.reload(); }
+    }else{ sessionStorage.removeItem("axiomSwReload:1"); sessionStorage.removeItem("axiomSwReload:0"); }
+    return reg;
+  }).catch(function(){});
+})();
 </script>
-<script src="coi-serviceworker.js"></script>
 <style>
   :root{
     --bg:#05080d; --panel:#0b1119; --line:#16324a; --cyan:#3fd8ff; --cyan2:#0e7fa6;
@@ -89,7 +108,7 @@ window.coi = {
 </head>
 <body>
 <header>
-  <div style="display:flex;gap:6px"><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده">👂</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)">👤</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div>
+  <div style="display:flex;gap:6px"><button class="icon-btn" id="installBtn" title="نصب اکس مثل یک برنامه" style="display:none">📲</button><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده">👂</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)">👤</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div>
   <div class="brand">A.X.I.O.M</div>
   <button class="icon-btn" id="gear" title="تنظیمات">⚙</button>
 </header>
@@ -169,7 +188,7 @@ window.coi = {
     <div class="brain">
       <div class="row"><b style="font-size:13.5px">⚙️ اجرای C، C++، Ruby، PHP و SQL (Runno)</b></div>
       <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="runnoOn"> فعال (صفحه یک بار دوباره بارگذاری می‌شود)</label></div>
-      <div class="hint" id="runnoOut">نیاز به فایل <code>coi-serviceworker.js</code> کنار index.html در GitHub دارد. روی Chrome، Edge و Firefox کار می‌کند؛ روی Safari و آیفون نه.</div>
+      <div class="hint" id="runnoOut">نیاز به فایل <code>sw.js</code> کنار index.html در GitHub دارد. روی Chrome، Edge و Firefox کار می‌کند؛ روی Safari و آیفون نه.</div>
     </div>
 
     <h3>صدا</h3>
@@ -2595,8 +2614,8 @@ $("llmDl").onclick = async () => {
   catch(err){ out.textContent = "❌ " + err.message; }
 };
 async function enableRunno(){
-  try{ const r = await fetch("coi-serviceworker.js", { method:"HEAD", cache:"no-store" }); if(!r.ok) throw 0; }
-  catch(e){ throw new Error("فایل coi-serviceworker.js روی سایت نیست. آن را کنار index.html در GitHub آپلود کن."); }
+  try{ const r = await fetch("sw.js", { method:"HEAD", cache:"no-store" }); if(!r.ok) throw 0; }
+  catch(e){ throw new Error("فایل sw.js روی سایت نیست. آن را کنار index.html در GitHub آپلود کن."); }
   store.set("runnoOn", true);
   setTimeout(() => location.reload(), 400);
 }
@@ -2730,6 +2749,18 @@ function cancelCurrent(){
   if(currentAudio){ try{ currentAudio.pause(); }catch(e){} }
   return true;
 }
+/* نصب مثل برنامه (PWA) */
+let installEvt = null;
+const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if(!isStandalone()) $("installBtn").style.display = ""; });
+window.addEventListener("appinstalled", () => { installEvt = null; $("installBtn").style.display = "none"; setStatus("✅ اکس نصب شد. از این به بعد از آیکونش بازش کن."); });
+if(isIOS && !isStandalone()) $("installBtn").style.display = "";
+$("installBtn").onclick = async () => {
+  if(installEvt){ installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if(r && r.outcome === "accepted") $("installBtn").style.display = "none"; installEvt = null; return; }
+  if(isIOS) addMsg("bot", "برای نصب روی آیفون: در Safari دکمهٔ Share (مربع با فلش رو به بالا) را بزن، بعد «Add to Home Screen» را انتخاب کن.", "نصب");
+  else addMsg("bot", "برای نصب: در منوی مرورگر (⋮ یا …) گزینهٔ «Install AXIOM» یا «Add to Home screen» را بزن.", "نصب");
+};
 $("send").onclick = () => { if(busy){ cancelCurrent(); return; } handle($("input").value); };
 document.addEventListener("keydown", e => { if(e.key === "Escape" && busy) cancelCurrent(); });
 $("input").addEventListener("keydown", e => { if(e.key === "Enter") handle($("input").value); });
