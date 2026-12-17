@@ -35,86 +35,424 @@
   }).catch(function(){});
 })();
 </script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
-  :root{
-    --bg:#05080d; --panel:#0b1119; --line:#16324a; --cyan:#3fd8ff; --cyan2:#0e7fa6;
-    --text:#d8ecf5; --muted:#6f8a9b; --red:#ff5a6e; --ok:#46e3a0;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-    font-family:"Vazirmatn","Vazir",Tahoma,"Segoe UI",sans-serif}
-  body{display:flex;flex-direction:column;height:100dvh;
-    background:radial-gradient(ellipse at 50% -10%,#0c2638 0%,var(--bg) 60%)}
-  header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
-  .brand{letter-spacing:.35em;font-weight:700;color:var(--cyan);font-family:"Segoe UI",sans-serif;direction:ltr}
-  .icon-btn{background:none;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 11px;cursor:pointer;font:inherit;font-size:14px}
-  .icon-btn:hover{border-color:var(--cyan2)}
-  .icon-btn.active{border-color:var(--cyan);color:var(--cyan)}
 
-  #stage{display:flex;flex-direction:column;align-items:center;padding:18px 0 6px}
-  .orb{width:120px;height:120px;border-radius:50%;position:relative;cursor:pointer;
-    background:radial-gradient(circle,#e9fbff 0%,#7fe6ff 14%,#1aa8d6 34%,#06324a 62%,transparent 72%);
-    box-shadow:0 0 30px #1aa8d655,0 0 80px #1aa8d622;transition:transform .2s}
-  .orb::before,.orb::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #3fd8ff55;border-top-color:var(--cyan)}
-  .orb::after{inset:-22px;border:1px dashed #3fd8ff33}
-  .orb.listening{background:radial-gradient(circle,#fff0f2 0%,#ff9aa8 14%,#e0405a 34%,#4a0613 62%,transparent 72%);box-shadow:0 0 40px #ff5a6e66}
-  .orb.listening::before{border-color:#ff5a6e88;border-top-color:var(--red);animation:spin 1.2s linear infinite}
-  .orb.thinking::before{animation:spin .8s linear infinite}
-  .orb.thinking::after{animation:spin 3s linear infinite reverse}
-  .orb.speaking{animation:pulse .6s ease-in-out infinite alternate}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
-  #status{margin-top:32px;font-size:13px;color:var(--muted);min-height:18px}
 
-  #log{flex:1;overflow-y:auto;padding:10px 14px 16px;display:flex;flex-direction:column;gap:10px}
-  .msg{max-width:88%;padding:10px 13px;border-radius:14px;line-height:1.75;white-space:normal;word-wrap:break-word;font-size:15px}
-  .me{align-self:flex-start;background:#0f2233;border:1px solid #1b3c56}
-  .bot{align-self:flex-end;background:var(--panel);border:1px solid var(--line)}
-  .bot .tag{display:block;font-size:11px;color:var(--cyan2);margin-top:6px}
-  .msg.err{border-color:#5a1f2a;color:#ffc2ca}
-  .msg[dir=ltr]{text-align:left}
-  pre{background:#04070b;border:1px solid var(--line);padding:8px;border-radius:8px;overflow-x:auto;direction:ltr;text-align:left;font-size:13px}
-  code{font-family:Consolas,monospace}
+:root{
+  color-scheme:dark;
+  --bg:#050a12;
+  --panel:#0b1421;
+  --panel-2:#0e1b2b;
+  --panel-3:#122337;
+  --line:rgba(112,177,211,.18);
+  --line-strong:rgba(63,216,255,.42);
+  --cyan:#54ddff;
+  --cyan2:#1597bd;
+  --cyan-soft:rgba(84,221,255,.12);
+  --text:#e5f2f8;
+  --muted:#91a9b8;
+  --red:#ff6678;
+  --ok:#55e2ad;
+  --shadow:0 22px 70px rgba(0,0,0,.42);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:"Vazirmatn","Vazir",Tahoma,"Segoe UI",sans-serif}
+html{scroll-behavior:smooth}
+body{
+  display:flex;flex-direction:column;height:100dvh;min-height:480px;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% -18%,rgba(17,91,124,.28),transparent 48%),
+    radial-gradient(ellipse at 100% 55%,rgba(12,56,83,.12),transparent 38%),
+    linear-gradient(145deg,#050a12 0%,#07111d 55%,#050a12 100%);
+  line-height:1.8;
+}
+button,input,select,textarea{font:inherit}
+button{ -webkit-tap-highlight-color:transparent }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
+.orb:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+::selection{background:rgba(84,221,255,.28);color:#fff}
+header{
+  position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:10px clamp(12px,2.2vw,28px);
+  border-bottom:1px solid var(--line);background:rgba(5,11,19,.78);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 8px 30px rgba(0,0,0,.14);
+}
+header>div:first-child{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1}
+.brand{order:2;white-space:nowrap;letter-spacing:.28em;font-weight:800;font-size:17px;color:var(--cyan);
+  font-family:"Segoe UI",sans-serif;direction:ltr;text-shadow:0 0 22px rgba(84,221,255,.3)}
+#gear{order:3;flex:none}
+.icon-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;
+  padding:7px 11px;border:1px solid var(--line);border-radius:11px;
+  color:#c8dce7;background:linear-gradient(180deg,rgba(18,36,54,.88),rgba(9,20,33,.92));
+  cursor:pointer;font-size:13px;line-height:1.35;transition:border-color .18s,background .18s,color .18s,transform .18s,box-shadow .18s;
+}
+.icon-btn:hover{border-color:var(--line-strong);color:var(--cyan);background:#10263a;box-shadow:0 0 18px rgba(63,216,255,.08)}
+.icon-btn:active{transform:translateY(1px)}
+.icon-btn.active{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-soft);box-shadow:inset 0 0 0 1px rgba(84,221,255,.08),0 0 18px rgba(84,221,255,.1)}
+.icon-btn.small{min-height:32px;padding:5px 9px;border-radius:9px;font-size:12px}
+#stage{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:17px 0 8px;flex:none}
+.orb{
+  width:clamp(84px,11vw,112px);height:clamp(84px,11vw,112px);border-radius:50%;position:relative;cursor:pointer;
+  background:radial-gradient(circle at 42% 38%,#f2fdff 0%,#9ceeff 10%,#36c5ed 25%,#08739b 48%,#07344d 66%,transparent 73%);
+  box-shadow:0 0 22px rgba(26,168,214,.34),0 0 68px rgba(26,168,214,.16),inset 0 0 22px rgba(255,255,255,.16);
+  transition:transform .25s,filter .25s;
+}
+.orb:hover{transform:scale(1.035);filter:brightness(1.12)}
+.orb::before,.orb::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(84,221,255,.48);border-top:2px solid var(--cyan);box-shadow:0 0 16px rgba(84,221,255,.12)}
+.orb::after{inset:-18px;border:1px dashed rgba(84,221,255,.27);border-left-color:transparent;border-right-color:transparent}
+.orb.listening{background:radial-gradient(circle at 42% 38%,#fff5f6 0%,#ffb0ba 12%,#f35c76 29%,#8c1835 54%,#390d20 68%,transparent 74%);box-shadow:0 0 32px rgba(255,90,110,.48),0 0 80px rgba(255,90,110,.18)}
+.orb.listening::before{border-color:rgba(255,102,120,.5);border-top-color:var(--red);animation:spin 1.15s linear infinite}
+.orb.thinking::before{animation:spin .85s linear infinite}
+.orb.thinking::after{animation:spin 3.2s linear infinite reverse}
+.orb.speaking{animation:pulse  .7s ease-in-out infinite alternate}
+.orb.speaking::before{animation:spin 5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.075)}}
+#status{margin-top:22px;font-size:13px;color:var(--muted);min-height:22px;letter-spacing:.01em}
+#log{
+  flex:1;min-height:0;width:min(100%,980px);margin:0 auto;overflow-y:auto;overscroll-behavior:contain;
+  padding:12px clamp(14px,3vw,34px) 22px;display:flex;flex-direction:column;gap:13px;
+  scrollbar-width:thin;scrollbar-color:#24465b transparent;
+}
+#log::-webkit-scrollbar,.sheet::-webkit-scrollbar{width:7px}
+#log::-webkit-scrollbar-thumb,.sheet::-webkit-scrollbar-thumb{background:#24465b;border-radius:20px}
+.msg{
+  position:relative;max-width:min(84%,760px);padding:13px 16px;border-radius:17px;
+  line-height:1.9;white-space:normal;overflow-wrap:anywhere;font-size:15px;
+  box-shadow:0 8px 24px rgba(0,0,0,.12);animation:msgIn .22s ease-out;
+}
+@keyframes msgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.me{align-self:flex-start;background:linear-gradient(145deg,#102b40,#0c1d2d);border:1px solid rgba(65,153,190,.25);border-bottom-left-radius:5px}
+.bot{align-self:flex-end;background:linear-gradient(145deg,rgba(15,29,44,.97),rgba(9,19,31,.98));border:1px solid var(--line);border-bottom-right-radius:5px}
+.bot .tag{display:block;font-size:11px;color:#75cde5;margin-top:8px;padding-top:6px;border-top:1px solid rgba(112,177,211,.12)}
+.msg.err{border-color:rgba(255,102,120,.55);color:#ffd2d8;background:rgba(70,17,31,.55)}
+.msg[dir=ltr]{text-align:left}
+.msg p{margin:0 0 9px}.msg p:last-child{margin-bottom:0}
+.msg ul,.msg ol{padding-right:22px;margin:7px 0}
+.msg a{color:var(--cyan);text-decoration:none;border-bottom:1px solid rgba(84,221,255,.35)}
+.msg a:hover{color:#b4f2ff}
+.msg img{max-width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+.msg button{margin:3px}
+pre{background:#050b13;border:1px solid var(--line);padding:11px 13px;border-radius:11px;overflow-x:auto;direction:ltr;text-align:left;font-size:13px;color:#c6e7f2}
+code{font-family:Consolas,"Cascadia Code",monospace;color:#9cecff}
+.msg code{background:rgba(84,221,255,.09);padding:2px 5px;border-radius:5px}
+footer{
+  display:flex;align-items:center;gap:9px;padding:11px clamp(12px,2.4vw,28px) calc(11px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);background:rgba(5,11,19,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+#input{
+  flex:1;min-width:0;height:46px;background:rgba(14,27,43,.94);border:1px solid rgba(112,177,211,.22);
+  color:var(--text);border-radius:14px;padding:10px 15px;font-size:15px;outline:none;transition:border-color .18s,box-shadow .18s;
+}
+#input::placeholder{color:#77909f}
+#input:focus{border-color:var(--cyan2);box-shadow:0 0 0 3px rgba(21,151,189,.13)}
+#mic,#send,#attach{border:1px solid transparent;border-radius:13px;height:46px;width:48px;flex:none;cursor:pointer;font-size:19px;transition:.18s}
+#attach{background:#10263a;color:var(--cyan);width:44px;border-color:var(--line)}
+#mic{background:#10263a;color:var(--cyan);border-color:var(--line)}
+#mic:hover,#attach:hover{border-color:var(--cyan2);background:#15334a}
+#mic.on{background:#8c2036;color:#fff;border-color:#ef6378;box-shadow:0 0 18px rgba(255,90,110,.2)}
+#send{background:linear-gradient(145deg,#20a8ce,#087b9f);color:#fff;box-shadow:0 5px 16px rgba(14,127,166,.2)}
+#send:hover{filter:brightness(1.13)}
+#send.stop{background:linear-gradient(145deg,#e34d60,#a9233b);box-shadow:0 5px 16px rgba(192,57,43,.2)}
+#chip{display:none;margin:0 auto 7px;width:min(950px,calc(100% - 24px));padding:7px 12px;border:1px dashed var(--cyan2);border-radius:11px;font-size:13px;color:var(--cyan);background:rgba(10,36,52,.75);cursor:pointer}
+#bld{display:none;border-bottom:1px solid var(--line);background:#07111d;padding:12px clamp(12px,2vw,24px)}
+#bld>div:first-child{gap:8px}
+#bld b{letter-spacing:.01em}
+#bldFiles{padding:7px 0}
+#bldEdit,#bldView{box-shadow:0 12px 30px rgba(0,0,0,.22)}
+#bldCode{font-family:Consolas,"Cascadia Code",monospace!important;line-height:1.6!important;resize:vertical}
+#bldView{background:#fff}
+#bldOut{color:var(--muted)}
+#settings,#comps,#study,#face{
+  position:fixed;inset:0;background:rgba(1,5,10,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  display:none;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;z-index:15;padding:18px 10px calc(18px + env(safe-area-inset-bottom));
+}
+#settings.open{display:flex!important}
+.sheet{
+  position:relative;background:linear-gradient(160deg,rgba(14,27,43,.99),rgba(7,16,27,.99));
+  border:1px solid rgba(84,221,255,.2);border-radius:22px;margin:0 auto;padding:22px;
+  width:min(760px,100%);max-height:none;box-shadow:var(--shadow);overflow:visible;
+}
+.sheet h2{
+  margin:0 0 12px;padding:0 0 12px;font-size:20px;font-weight:800;color:var(--cyan);
+  border-bottom:1px solid var(--line);letter-spacing:-.02em;
+}
+.sheet h3{margin:25px 0 10px;padding-right:11px;border-right:3px solid var(--cyan2);font-size:15px;font-weight:700;color:#d9f4fc}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.9;margin:5px 0 12px}
+.brain{
+  border:1px solid var(--line);border-radius:15px;padding:13px;margin:10px 0;
+  display:grid;gap:9px;background:linear-gradient(145deg,rgba(17,35,53,.74),rgba(9,20,32,.72));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+.brain .row,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.brain input[type=text],.brain input[type=password],.brain input:not([type]),.brain textarea{
+  flex:1;min-width:100px;background:#07111c;border:1px solid rgba(112,177,211,.22);color:var(--text);
+  border-radius:9px;padding:9px 10px;font-size:13px;outline:none;direction:ltr;text-align:left;
+}
+.brain input:focus,.brain textarea:focus,.vsel:focus{border-color:var(--cyan2);box-shadow:0 0 0 3px rgba(21,151,189,.12)}
+.brain .name{direction:rtl;text-align:right}
+.brain label{font-size:12px;color:#a8bdc9;width:72px;flex:none}
+.brain input[type=checkbox],.toggle input{accent-color:var(--cyan2)}
+.small{font-size:12px;padding:5px 9px}
+.vsel{flex:1;min-width:0;background:#07111c;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px;font-size:13px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:#c5d6df;margin:7px 0;line-height:1.7}
+.toggle input{width:16px;height:16px;flex:none}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:7px}
+#closeSet,#studyClose,#faceClose,#compClose{min-width:86px}
+#settings .actions:last-child,#study .actions:last-child,#face .actions:last-child{position:sticky;bottom:0;background:linear-gradient(180deg,transparent,rgba(7,16,27,.96) 32%);padding:14px 0 2px;z-index:2}
+#comps .sheet,#study .sheet,#face .sheet{width:min(720px,100%)}
+#unlock{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 35%,rgba(13,67,91,.38),rgba(1,5,10,.96) 65%);display:none;align-items:center;justify-content:center;z-index:20;padding:18px}
+#unlock .sheet{width:min(420px,100%);padding:28px 24px;text-align:center;border-color:rgba(84,221,255,.3)}
+#unlock .sheet h2{font-size:23px;justify-content:center}
+#unlock .brain{margin-top:18px}
+#unlockPass{direction:rtl!important;text-align:right!important;font-size:16px!important;min-height:46px}
+#unlockBtn{width:100%;min-height:44px;background:linear-gradient(120deg,#1597bd,#08708f);color:#fff;border-color:transparent;font-size:14px}
+#faceCv{border:1px solid var(--line);background:radial-gradient(circle,#12283b,#07111c)!important;max-height:360px;object-fit:contain}
+#revBox{padding:16px;background:linear-gradient(145deg,rgba(14,39,58,.92),rgba(8,19,31,.95));border-color:rgba(84,221,255,.25)}
+#revTitle{color:var(--cyan)}
+#revQ{padding:22px 18px;margin:13px 0!important;min-height:145px;display:flex;align-items:center;justify-content:center;text-align:center;
+  border:1px solid rgba(84,221,255,.22);border-radius:16px;background:linear-gradient(145deg,#122b40,#0a1929);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 12px 28px rgba(0,0,0,.18);font-size:19px!important;font-weight:600}
+#revA{padding:15px 16px!important;margin:0 0 12px;border:1px solid rgba(85,226,173,.22);border-radius:13px;background:rgba(22,70,62,.2);color:#d9f8ed}
+#revRate button{min-width:0;min-height:58px;white-space:normal}
+#docList,#schList,#factsBox,#facePeople,#pplDevices,#compList{display:grid;gap:8px}
+.comp{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:0;background:rgba(9,22,35,.72)}
+.comp .t{flex:1;min-width:0;font-size:13px;line-height:1.7}.comp .t small{display:block;color:var(--muted)}
+.comp .name{color:#dff7ff;font-weight:700}
+.comp .st{font-size:12px;color:var(--muted)}
+#study .brain,#face .brain{margin-top:13px}
+#study .sheet> .brain:first-of-type{margin-top:12px}
+#bld .vsel{max-width:180px}
+#bld .hint{font-size:12px}
+@media(min-width:900px){
+  header{padding-top:12px;padding-bottom:12px}
+  #stage{padding-top:20px;padding-bottom:10px}
+  .msg{font-size:15.5px}
+  .sheet{padding:26px}
+}
+@media(max-width:680px){
+  body{min-height:420px}
+  header{gap:8px;padding:8px 10px;flex-wrap:wrap}
+  header>div:first-child{order:2;flex:1 1 100%;justify-content:center;gap:5px}
+  .brand{order:0;margin-inline-start:auto;font-size:15px}
+  #gear{order:1}
+  header .icon-btn{min-height:34px;padding:5px 8px;font-size:12px;border-radius:9px}
+  #stage{padding:13px 0 4px}
+  .orb{width:76px;height:76px}
+  .orb::before{inset:-7px}.orb::after{inset:-14px}
+  #status{margin-top:16px;font-size:12px}
+  #log{padding:9px 11px 16px;gap:10px}
+  .msg{max-width:91%;padding:10px 12px;font-size:14px;border-radius:14px}
+  footer{gap:6px;padding:8px 9px calc(8px + env(safe-area-inset-bottom))}
+  #input{height:44px;padding:9px 11px;font-size:14px}
+  #mic,#send,#attach{height:44px;width:42px;border-radius:11px;font-size:17px}
+  #attach{width:39px}
+  .sheet{padding:16px 13px;border-radius:17px}
+  .sheet h2{font-size:18px}
+  .sheet h3{margin-top:21px;font-size:14px}
+  #settings,#comps,#study,#face{padding:9px 7px calc(10px + env(safe-area-inset-bottom))}
+  #unlock .sheet{padding:23px 17px}
+  #revQ{min-height:125px;font-size:17px!important;padding:17px 12px}
+  #revRate{flex-wrap:wrap}
+  #revRate button{flex:1 1 calc(50% - 6px)!important}
+  #bld{padding:9px}
+  #bldView{height:260px!important}
+}
+@media(max-width:390px){
+  header>div:first-child{gap:4px}
+  header .icon-btn{padding:5px 6px;font-size:11px;min-height:32px}
+  .brand{font-size:14px;letter-spacing:.2em}
+  footer{gap:5px}
+  #mic,#send{width:39px}
+  #attach{width:36px}
+  .msg{max-width:94%}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 
-  footer{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#060a10}
-  #input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;outline:none}
-  #input:focus{border-color:var(--cyan2)}
-  #mic,#send,#attach{border:none;border-radius:12px;width:48px;cursor:pointer;font-size:19px}
-  #attach{background:#0f2233;color:var(--cyan);width:42px}
-  #chip{display:none;margin:0 12px 6px;padding:6px 10px;border:1px dashed var(--cyan2);border-radius:10px;font-size:13px;color:var(--cyan)}
-  .comp{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin:7px 0}
-  .comp .t{flex:1;font-size:13.5px;line-height:1.7}.comp .t small{color:var(--muted)}
-  #mic{background:#0f2233;color:var(--cyan)}
-  #mic.on{background:var(--red);color:#fff}
-  #send{background:var(--cyan2);color:#fff}
-  #send.stop{background:#c0392b}
+/* ===== AXIOM / Obsidian Violet visual layer ===== */
+:root{
+  color-scheme:dark;
+  --bg:#05030a;--panel:#100a1c;--panel-2:#171027;--panel-3:#211638;
+  --line:rgba(177,126,255,.18);--line-strong:rgba(190,130,255,.55);
+  --cyan:#b88cff;--cyan2:#8d4de8;--cyan-soft:rgba(155,91,235,.15);
+  --text:#f4edff;--muted:#a99bbd;--red:#ff6b9f;--ok:#7fe6bd;
+  --shadow:0 24px 90px rgba(0,0,0,.62);--radius:20px;
+}
+html,body{background:#05030a;color:var(--text)}
+body{
+ background:radial-gradient(ellipse at 50% 34%,rgba(74,31,119,.18),transparent 42%),
+ radial-gradient(ellipse at 8% 85%,rgba(61,24,94,.12),transparent 34%),
+ linear-gradient(145deg,#05030a 0%,#090510 52%,#040208 100%);
+}
+header{background:rgba(7,4,13,.82);border-color:rgba(176,125,255,.15);box-shadow:0 10px 38px #0007}
+.brand{color:#d5b6ff;text-shadow:0 0 24px #a45cff66}
+.icon-btn{color:#e3d6f5;background:linear-gradient(180deg,#1a1128,#0e0918);border-color:rgba(177,126,255,.19)}
+.icon-btn:hover{color:#ead8ff;border-color:#ad76f5;background:#211333;box-shadow:0 0 22px #9b5beb25}
+.icon-btn.active{color:#e9d8ff;border-color:#bd8aff;background:#8c4de82b;box-shadow:inset 0 0 0 1px #d2aaff20,0 0 20px #9b5beb25}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.orb:focus-visible{outline:2px solid #c69aff;outline-offset:4px}
+::selection{background:#9b5beb66;color:white}
+/* Native details menu: works on touch and desktop without adding app JS. */
+header{gap:14px}
+header>div:first-child{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;flex:1}
+.top-menu{position:relative;order:1;z-index:30;flex:none}
+.menu-trigger{list-style:none;display:flex;align-items:center;justify-content:center;gap:9px;min-width:94px;min-height:42px;padding:8px 14px;border:1px solid #a56be955;border-radius:13px;background:linear-gradient(145deg,#241435,#10091b);color:#e7d4ff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 7px 24px #0005,inset 0 1px #ffffff10}
+.menu-trigger::-webkit-details-marker{display:none}
+.menu-trigger::marker{content:""}
+.menu-trigger:after{content:"⌄";font-size:15px;color:#bd91f4;transition:transform .2s}
+.top-menu[open] .menu-trigger:after{transform:rotate(180deg)}
+.menu-items{position:absolute;top:calc(100% + 10px);right:0;width:min(330px,calc(100vw - 24px));padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:1px solid #a56be955;border-radius:17px;background:linear-gradient(155deg,rgba(28,17,43,.98),rgba(9,6,16,.99));box-shadow:0 22px 65px #000b,0 0 35px #8e4de822;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);animation:menuIn .18s ease-out}
+.menu-items .icon-btn{width:100%;min-height:43px;justify-content:flex-start;padding:9px 10px;border-radius:11px;font-size:12px;white-space:nowrap}
+@keyframes menuIn{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+#gear{order:3;flex:none}
+/* The orb is a layered CSS 3D object: no raster texture, so it stays crisp at any size. */
+#stage{position:relative;isolation:isolate;min-height:340px;padding:30px 0 12px;overflow:visible}
+#stage:before{content:"";position:absolute;z-index:-1;width:min(64vw,440px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#6f36b51a 0%,#51228b0b 42%,transparent 72%);filter:blur(12px);pointer-events:none}
+.orb{
+ width:clamp(190px,25vw,270px);height:clamp(190px,25vw,270px);border-radius:50%;position:relative;isolation:isolate;cursor:pointer;
+ display:grid;place-items:center;transform-style:preserve-3d;perspective:900px;
+ background:radial-gradient(circle at 34% 27%,#9b69d4 0%,#54247f 12%,#29123f 32%,#13091f 58%,#090510 72%,#030207 100%);
+ border:1px solid rgba(202,160,255,.28);
+ box-shadow:inset -28px -30px 52px #020105,inset 15px 13px 34px #d2aaff20,0 0 30px #7136a944,0 0 95px #7136a929,0 28px 65px #000b;
+ transition:filter .55s ease,box-shadow .55s ease,transform .55s ease,background .55s ease;
+ animation:orbFloat 6s ease-in-out infinite;
+}
+.orb:before{content:"";position:absolute;inset:7%;border-radius:50%;z-index:0;background:radial-gradient(ellipse at 32% 22%,#fff5 0%,#d7b4ff24 10%,transparent 39%),radial-gradient(ellipse at 68% 78%,#020106a8 0%,transparent 58%);box-shadow:inset 0 0 35px #0009;pointer-events:none}
+.orb:after{content:"";position:absolute;inset:-9%;border-radius:50%;z-index:-1;border:1px solid #9d68d455;border-left-color:#d4a9ff88;border-right-color:#6b3ca355;box-shadow:0 0 24px #9856e52b,inset 0 0 20px #9856e51c;transform:rotateX(68deg) rotateZ(-20deg);animation:orbOrbit 19s linear infinite}
+.orb-ring{position:absolute;display:block;inset:11%;border-radius:50%;pointer-events:none;transform-style:preserve-3d}
+.ring-a{border:2px solid transparent;border-top-color:#bd8df0a8;border-bottom-color:#713bbd77;box-shadow:0 0 18px #a65cff25,inset 0 0 17px #9e61d51c;transform:rotateX(68deg) rotateZ(12deg);animation:ringSpinA 15s linear infinite}
+.ring-b{inset:18%;border:1px solid #b98be866;border-left:3px solid #d2aaffaa;border-right:2px solid #7840b988;box-shadow:0 0 18px #a65cff25;transform:rotateY(66deg) rotateX(18deg);animation:ringSpinB 21s linear infinite reverse}
+.ring-c{inset:27%;border:1px dashed #c59af277;border-top:2px solid #e0c3ff;transform:rotateX(76deg) rotateY(25deg);animation:ringSpinC 12s linear infinite}
+.orb-core{position:absolute;inset:31%;border-radius:50%;background:radial-gradient(circle at 35% 27%,#d8b8ff 0%,#a56be9 12%,#7137ae 31%,#351653 57%,#10091b 82%);box-shadow:inset -12px -14px 22px #07020c,inset 7px 6px 15px #f0dcff55,0 0 22px #b16cff66,0 0 60px #7f39c955;transform:translateZ(28px);animation:coreBreath 5s ease-in-out infinite}
+.orb-core:before,.orb-core:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.orb-core:before{inset:12%;border:1px solid #eedcff80;box-shadow:0 0 13px #d7b5ff88;transform:rotateX(70deg);animation:coreOrbit 9s linear infinite}
+.orb-core:after{inset:-20%;border:1px solid #b57bf755;border-top:2px solid #e1c4ffb0;transform:rotateY(70deg);animation:coreOrbit 13s linear infinite reverse}
+@keyframes orbFloat{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes orbOrbit{to{transform:rotateX(68deg) rotateZ(340deg)}}
+@keyframes ringSpinA{to{transform:rotateX(68deg) rotateZ(372deg)}}
+@keyframes ringSpinB{to{transform:rotateY(66deg) rotateX(18deg) rotateZ(360deg)}}
+@keyframes ringSpinC{to{transform:rotateX(76deg) rotateY(25deg) rotateZ(360deg)}}
+@keyframes coreBreath{0%,100%{filter:brightness(.88);scale:1}50%{filter:brightness(1.13);scale:1.035}}
+@keyframes coreOrbit{to{rotate:360deg}}
+/* Listening/thinking/speaking all represent an active orb: brighter violet and quicker motion. */
+.orb.listening,.orb.thinking,.orb.speaking,.orb.active{
+ background:radial-gradient(circle at 35% 26%,#f0dcff 0%,#c18bff 9%,#8c4bd5 24%,#4b1b78 48%,#1d0b31 72%,#090510 100%);
+ box-shadow:inset -24px -28px 48px #08020f,inset 14px 12px 32px #fff5,0 0 36px #c28aff99,0 0 105px #a65cff66,0 0 175px #7c37bb38,0 28px 65px #000b;
+ filter:brightness(1.16) saturate(1.2);
+}
+.orb.listening:after,.orb.thinking:after,.orb.speaking:after,.orb.active:after{border-color:#d6b2ffb0;border-top-color:#f0dcff;box-shadow:0 0 34px #bf8aff88;animation-duration:4s}
+.orb.listening .ring-a,.orb.thinking .ring-a,.orb.speaking .ring-a,.orb.active .ring-a{border-top-color:#f2e3ff;box-shadow:0 0 28px #d2aaff88;animation-duration:4.2s}
+.orb.listening .ring-b,.orb.thinking .ring-b,.orb.speaking .ring-b,.orb.active .ring-b{border-left-color:#f0ddff;border-right-color:#b77aff;animation-duration:6s}
+.orb.listening .ring-c,.orb.thinking .ring-c,.orb.speaking .ring-c,.orb.active .ring-c{border-color:#e5ccffb0;border-top-color:#fff;animation-duration:3.5s}
+.orb.listening .orb-core,.orb.thinking .orb-core,.orb.speaking .orb-core,.orb.active .orb-core{filter:brightness(1.32);animation-duration:2.1s}
+.orb.listening{animation:orbFloat 2.4s ease-in-out infinite}
+.orb.thinking{animation:orbFloat 1.8s ease-in-out infinite}
+.orb.speaking{animation:orbPulse .7s ease-in-out infinite alternate}
+@keyframes orbPulse{to{transform:scale(1.055);filter:brightness(1.28)}}
+#status{margin-top:29px;color:#b8a4d0;text-shadow:0 0 18px #9b5beb22;font-size:13px}
+#log{scrollbar-color:#60388b transparent}
+.me{background:linear-gradient(145deg,#29163e,#160d24);border-color:#a66be933}
+.bot{background:linear-gradient(145deg,rgba(24,15,37,.98),rgba(10,7,17,.98));border-color:#a66be92c}
+.bot .tag{color:#c09ae8;border-color:#a66be922}
+.msg a{color:#c69aff;border-color:#a66be966}
+.msg a:hover{color:#ead7ff}
+pre{background:#08050d;border-color:#a66be92b;color:#e0d1f5}
+code{color:#d0adff}.msg code{background:#a66be91a}
+footer{background:rgba(7,4,13,.94);border-color:#a66be926}
+#input{background:#120b1d;border-color:#a66be936;color:#f4edff}
+#input::placeholder{color:#9282a7}#input:focus{border-color:#a76be8;box-shadow:0 0 0 3px #9b5beb20}
+#mic,#attach{background:#1b1029;color:#d4b5ff;border-color:#a66be933}
+#mic:hover,#attach:hover{border-color:#b98af0;background:#29163e}
+#mic.on{background:#58203e;color:#fff;border-color:#e56baf;box-shadow:0 0 20px #e56baf33}
+#send{background:linear-gradient(145deg,#a66be9,#6732a7);box-shadow:0 5px 20px #7136a944}
+#send.stop{background:linear-gradient(145deg,#d94e88,#8f2456)}
+#chip{border-color:#9c61db;color:#d6b6ff;background:#170d25}
+#bld{background:#0b0612;border-color:#a66be92b}
+#bldView{background:#fff}
+#settings,#comps,#study,#face{background:#05020bd9;backdrop-filter:blur(13px)}
+.sheet{background:linear-gradient(155deg,rgba(25,15,39,.99),rgba(8,5,14,.99));border-color:#a66be944;box-shadow:0 28px 100px #000c,0 0 40px #6c36a51a}
+.sheet h2{color:#d1aaff;border-color:#a66be92b}
+.sheet h3{color:#eadcff;border-right-color:#9b5beb}
+.brain{background:linear-gradient(145deg,#1b1029bb,#0d0816cc);border-color:#a66be92b}
+.brain input[type=text],.brain input[type=password],.brain input:not([type]),.brain textarea,.vsel{background:#0b0612;border-color:#a66be936;color:#f4edff}
+.brain input:focus,.brain textarea:focus,.vsel:focus{border-color:#a76be8;box-shadow:0 0 0 3px #9b5beb20}
+.brain label,.toggle{color:#c9b9dc}.brain input[type=checkbox],.toggle input{accent-color:#a66be9}
+#unlock{background:radial-gradient(ellipse at 50% 35%,#48206a66,#05020bf5 68%)}
+#unlock .sheet{border-color:#bd8aff66}
+#unlockBtn{background:linear-gradient(120deg,#a66be9,#6732a7)}
+#faceCv{border-color:#a66be933;background:radial-gradient(circle,#25143a,#090510)!important}
+#revBox{background:linear-gradient(145deg,#211333,#0e0918);border-color:#a66be944}
+#revTitle{color:#d1aaff}
+#revQ{border-color:#a66be944;background:linear-gradient(145deg,#2a1740,#120b1e);box-shadow:inset 0 1px #fff1,0 12px 28px #0006}
+#revA{border-color:#7fe6bd44;background:#17443630;color:#d9f8ed}
+.comp{border-color:#a66be933;background:#100a1c}
+.comp .name{color:#e9d8ff}
+#log::-webkit-scrollbar-thumb,.sheet::-webkit-scrollbar-thumb{background:#563477}
+@media(min-width:900px){#stage{padding-top:27px;padding-bottom:15px}}
+@media(max-width:680px){
+ header{flex-wrap:nowrap;gap:8px}
+ header>div:first-child{flex:1;justify-content:flex-start}
+ .menu-trigger{min-width:78px;min-height:38px;padding:6px 10px}
+ .menu-items{right:0;width:min(310px,calc(100vw - 18px));padding:9px;gap:7px}
+ .menu-items .icon-btn{font-size:11px;min-height:40px;padding:8px}
+ #stage{min-height:285px;padding:25px 0 8px}
+ .orb{width:clamp(170px,52vw,220px);height:clamp(170px,52vw,220px)}
+ .orb:after{inset:-8%}
+ #status{margin-top:22px}
+}
+@media(max-width:390px){.menu-trigger{min-width:70px;font-size:12px}.menu-trigger span{display:none}.menu-items{grid-template-columns:1fr 1fr}.orb{width:164px;height:164px}}
+@media(prefers-reduced-motion:reduce){.orb,.orb:after,.orb-ring,.orb-core,.orb-core:before,.orb-core:after{animation:none!important}}
 
-  #settings{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:10}
-  #settings.open{display:flex}
-  .sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:24px 12px;padding:16px;width:min(560px,100%)}
-  .sheet h2{margin:0 0 4px;font-size:18px;color:var(--cyan)}
-  .sheet h3{margin:18px 0 6px;font-size:15px}
-  .hint{font-size:12.5px;color:var(--muted);line-height:1.8;margin:4px 0 10px}
-  .brain{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;display:grid;gap:7px}
-  .brain .row{display:flex;gap:6px;align-items:center}
-  .brain input[type=text],.brain input[type=password]{flex:1;background:#060a10;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;font:inherit;font-size:13px;direction:ltr;text-align:left;min-width:0}
-  .brain .name{direction:rtl;text-align:right}
-  .brain label{font-size:12px;color:var(--muted);width:72px;flex:none}
-  .small{font-size:12px;padding:5px 9px}
-  .vsel{flex:1;min-width:0;background:#060a10;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;font:inherit;font-size:13px}
-  .toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
-  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* ===== گوی سه‌بعدی کنار نوار چت (جای میکروفون) ===== */
+#stage{min-height:0!important;padding:4px 0 0!important}
+#stage:before{display:none!important}
+#status{margin-top:2px!important;min-height:18px}
+#mic{display:none!important}
+.xorb{width:60px;height:60px;flex:none;border-radius:50%;cursor:pointer;position:relative;
+  background:radial-gradient(circle at 50% 50%,#170a26 0%,#0a0512 72%,#07030d 100%);
+  box-shadow:0 0 0 1px #8f55d044,0 0 16px #5b2a8a40,inset 0 0 14px #000;transition:box-shadow .5s,transform .25s}
+.xorb:hover{transform:scale(1.05)}
+.xorb.listening,.xorb.thinking,.xorb.speaking{box-shadow:0 0 0 1px #e2c3ffaa,0 0 22px #c48bff88,0 0 46px #a66be944,inset 0 0 12px #000}
+.xorb canvas{width:100%;height:100%;display:block;border-radius:50%}
+.xorb:focus-visible{outline:2px solid #c69aff;outline-offset:3px}
+@media (max-width:480px){.xorb{width:54px;height:54px}}
+/* ===== فلش‌کارت ===== */
+.flashcard{cursor:pointer;min-height:160px;margin:10px 0;padding:22px 18px;border:1px solid #a66be955;border-radius:18px;
+  background:radial-gradient(120% 140% at 15% 0%,#2a1545 0%,#140a22 55%,#0b0614 100%);box-shadow:0 10px 40px #0008,0 0 30px #7d42c222;
+  display:flex;flex-direction:column;justify-content:center;user-select:none;transition:transform .2s,box-shadow .3s}
+.flashcard:hover{transform:translateY(-2px);box-shadow:0 14px 44px #000a,0 0 36px #9b5beb33}
+#revQ{font-size:19px;line-height:1.9;white-space:pre-wrap;text-align:center;color:#f1e6ff}
+#revA{font-size:16.5px;line-height:1.9;white-space:pre-wrap;text-align:center;color:#d9b8ff;border-top:1px dashed #a66be955;margin-top:14px;padding-top:14px}
+#revTap{text-align:center;margin-top:10px}
+#revVoice.active{background:#3a1d5c;border-color:#c18bff;color:#fff}
+/* ===== منوی تنظیمات: دسته‌ها و جستجو ===== */
+.setnav{position:sticky;top:-26px;z-index:5;margin:0 -26px 10px;padding:12px 26px 10px;background:linear-gradient(180deg,rgba(25,15,39,.99) 70%,rgba(25,15,39,.92));backdrop-filter:blur(10px);border-bottom:1px solid #a66be92b}
+.setnav input{width:100%;box-sizing:border-box;margin:0 0 9px;padding:10px 14px;border-radius:12px;border:1px solid #a66be944;background:#120a1d;color:#f1e6ff;font:inherit;font-size:14px}
+.setnav input:focus{outline:none;border-color:#c18bff;box-shadow:0 0 0 3px #a66be922}
+.setcats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.setcats::-webkit-scrollbar{display:none}
+.setcats button{flex:none;padding:7px 12px;border-radius:999px;border:1px solid #a66be933;background:#1b1029;color:#d4b5ff;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.setcats button.on{background:linear-gradient(145deg,#a66be9,#6732a7);color:#fff;border-color:transparent}
+.setsec{scroll-margin-top:120px}
+.setempty{display:none;text-align:center;padding:24px 0}
+@media (min-width:621px){.setcats{flex-wrap:wrap}}
+@media (max-width:620px){.setnav{top:-16px;margin:0 -13px 10px;padding:10px 13px 8px}}
 </style>
 </head>
 <body>
 <header>
-  <div style="display:flex;gap:6px"><button class="icon-btn" id="pcBtn" title="پل لپ‌تاپ" style="display:none">🖥</button><button class="icon-btn" id="installBtn" title="نصب اکس مثل یک برنامه" style="display:none">📲</button><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده">👂</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="studyBtn" title="درس: جزوه‌ها، فلش‌کارت، برنامهٔ کلاس">📚</button><button class="icon-btn" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)">👤</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div>
+  <details class="top-menu"><summary class="menu-trigger" aria-label="باز کردن منوی امکانات">☰<span>منو</span></summary><div class="menu-items"><button class="icon-btn" id="pcBtn" title="پل لپ‌تاپ" style="display:none">🖥</button><button class="icon-btn" id="installBtn" title="نصب اکس مثل یک برنامه" style="display:none">📲</button><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده">👂</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="studyBtn" title="درس: جزوه‌ها، فلش‌کارت، برنامهٔ کلاس">📚</button><button class="icon-btn" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)">👤</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div></details>
   <div class="brand">A.X.I.O.M</div>
   <button class="icon-btn" id="gear" title="تنظیمات">⚙</button>
 </header>
 
 <div id="stage">
-  <div class="orb" id="orb" title="برای صحبت کلیک کن"></div>
   <div id="status">آماده‌ام.</div>
 </div>
 
@@ -140,7 +478,8 @@
 
 <div id="chip"></div>
 <footer>
-  <button id="mic" title="صحبت کن">🎙</button>
+  <button id="mic" title="صحبت کن" style="display:none">🎙</button>
+  <div class="xorb" id="orb" title="برای صحبت بزن" role="button" tabindex="0" aria-label="صحبت با اکس"><canvas id="orbCv"></canvas></div>
   <button id="attach" title="پیوست: عکس، PDF یا متن">📎</button><input type="file" id="fileIn" accept="image/*,application/pdf,.txt,.md,.csv,.json" style="display:none">
   <input id="input" placeholder="بپرس... (مثلاً: ساعت چنده؟ یا ۲۵×۴)" autocomplete="off">
   <button id="send" title="ارسال">➤</button>
@@ -260,8 +599,17 @@
       صفحهٔ اکس باید باز بماند (قفل‌شدن صفحهٔ گوشی آن را متوقف می‌کند). با دکمهٔ 🎧 بالای صفحه هم روشن/خاموش می‌شود.</p>
     <label class="toggle"><input type="checkbox" id="hpOn"> حالت هدفون روشن</label>
 
+    <h3>🌙 مغز شبانه و یادگیری</h3>
+    <p class="hint">زیر جواب‌های مغز 👍 یا 👎 بزن (یا بگو «عالی بود» / «اشتباه بود»). جواب‌های 👍 «جواب تأییدشده» می‌شوند: اگر دوباره همان را بپرسی، فوری و رایگان از همین‌ها جواب می‌گیری، و مغزها (مخصوصاً مغز آفلاین) از آن‌ها به‌عنوان نمونه یاد می‌گیرند. کارهای سنگین را هم می‌شود «برای شب» گذاشت: وقتی اکس بی‌کار باز است (شب یا هر وقت بی‌کار بود)، با ارزان‌ترین مغز انجامشان می‌دهد و نتیجه را صبح نشان می‌دهد.</p>
+    <div class="brain">
+      <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="lrReuse"> اگر سؤال تکراری بود، از جواب تأییدشده جواب بده (رایگان)</label></div>
+      <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="ngAny"> کارهای شبانه را هر وقت اکس ۱۵ دقیقه بی‌کار بود انجام بده (نه فقط ۰ تا ۷ صبح)</label></div>
+      <div class="row"><button class="icon-btn small" id="ngRun">▶ کارهای صف را الان انجام بده</button><button class="icon-btn small" id="lrClear">پاک کردن جواب‌های تأییدشده</button></div>
+      <div class="hint" id="lrInfo"></div>
+      <div id="ngList"></div>
+    </div>
     <h3>دفتر یادگیری</h3>
-    <p class="hint">جواب‌های مغزها اینجا جمع می‌شود تا در فاز ۳ مغز کوچک با آن‌ها آموزش ببیند. <span id="memCount"></span></p>
+    <p class="hint">همهٔ جواب‌های مغزها اینجا جمع می‌شود (فقط روی همین دستگاه). <span id="memCount"></span></p>
     <div class="actions">
       <button class="icon-btn small" id="exportMem">دانلود حافظه (JSON)</button>
       <button class="icon-btn small" id="clearMem">پاک‌کردن حافظه</button>
@@ -336,10 +684,10 @@
       <div class="row"><b style="flex:1" id="revTitle">🧠 مرور امروز</b><button class="icon-btn small" id="revStart">شروع مرور</button></div>
       <div id="revCard" style="display:none">
         <div class="hint" id="revDeck"></div>
-        <div id="revFace" title="برای دیدن جواب روی کارت بزن" style="cursor:pointer;min-height:150px;margin:8px 0;padding:18px 16px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,#0e2233,#08131d);box-shadow:0 0 24px #00d0ff1a;display:flex;flex-direction:column;justify-content:center;user-select:none">
-          <div id="revQ" style="font-size:19px;line-height:1.9;white-space:pre-wrap;text-align:center"></div>
-          <div id="revA" style="display:none;font-size:16.5px;line-height:1.9;border-top:1px dashed #ffffff33;margin-top:12px;padding-top:12px;white-space:pre-wrap;text-align:center;color:#bff3ff"></div>
-          <div id="revTap" class="hint" style="text-align:center;margin-top:10px">👆 بزن تا جواب را ببینی</div>
+        <div id="revFace" class="flashcard" title="برای دیدن جواب روی کارت بزن">
+          <div id="revQ"></div>
+          <div id="revA" style="display:none"></div>
+          <div id="revTap" class="hint">👆 بزن تا جواب را ببینی</div>
         </div>
         <div class="row" id="revShowRow"><button class="icon-btn" id="revShow" style="flex:1">نمایش جواب (Space)</button></div>
         <div class="row" id="revRate" style="display:none;gap:6px">
@@ -469,6 +817,7 @@ function buildSystemPrompt(noTools, local){
     const list = files.length ? files.join(", ") : "(empty)";
     p += noTools ? NOTOOLS_BUILDER.replace("%FILES%", list) : BUILDER_PROMPT.replace("%PROJECT%", projects.current).replace("%FILES%", list);
   }
+  try{ if(thinkingFor && !builderOn) p += learnedContext(thinkingFor); }catch(e){}
   if(local){ if(facts.length) p += "\nAbout the user: " + facts.slice(-10).map(f => f.text).join("; "); return p; }
   if(facts.length){
     p += "\n\nThings the user asked you to remember about them (use when relevant, don't recite unprompted):\n" +
@@ -557,6 +906,14 @@ function reflex(raw){
   const fa = isPersian(raw);
   const t = toLatinDigits(raw).replace(/[×✕]/g, "*").replace(/÷/g, "/").replace(/٫/g, ".").replace(/[−–]/g, "-").trim();
   const low = t.toLowerCase();
+
+  // مغز شبانه
+  { const m = /^(?:(?:این|اینو|این\s*رو)\s*(?:بذار|بزار|نگه\s*دار)\s*(?:برای|واسه)\s*(?:شب|بعد|بعدا)\s*[:：]?\s*|(?:امشب|شب)\s*(?:روی|رو)?\s*)([\s\S]{8,})$/.exec(t);
+    if(m && !/^(?:چه|چی|کی|کجا)/.test(m[1])) return queueTask(m[1].replace(/\s*(?:رو|را)?\s*(?:انجام\s*بده|کار\s*کن)\s*$/, "")); }
+  if(/^کارهای?\s*شبانه\s*(?:رو|را)?\s*(?:الان\s*)?(?:انجام\s*بده|اجرا\s*کن)$/.test(t)){ setTimeout(() => $("ngRun").click(), 30); return "🌙 دارم کارهای صف را انجام می‌دهم…"; }
+  if(/^(?:نتیجه(?:\s*ی)?\s*)?کارهای?\s*شبانه\s*(?:چی\s*شد|رو\s*بگو|رو\s*نشون\s*بده)?\s*[؟?]?$/.test(t)){ const r = nightReport(true); return r || "کار شبانهٔ تازه‌ای نیست. " + (qLive().filter(x => x.status === "wait").length ? faNum(qLive().filter(x => x.status === "wait").length) + " کار در صف است." : ""); }
+  if(lastAnswer && /^(?:عالی\s*بود|خوب\s*بود|دقیق\s*بود|درست\s*بود|آفرین|یاد\s*بگیر|همینو\s*یاد\s*بگیر|لایک)$/.test(t)){ approve(lastAnswer.q, lastAnswer.a, lastAnswer.brain); const fb = lastAnswer.el && lastAnswer.el.querySelector(".fb"); if(fb) fb.innerHTML = "<span class='hint'>👍 یاد گرفتم.</span>"; return "👍 یاد گرفتم؛ دفعهٔ بعد همین را می‌گویم."; }
+  if(lastAnswer && /^(?:اشتباه\s*بود|غلط\s*بود|درست\s*نبود|بد\s*بود|دیسلایک)$/.test(t)){ disapprove(lastAnswer.q, lastAnswer.a); const q = lastAnswer.q, b = lastAnswer.brain; setTimeout(() => retryOtherBrain(q, b), 300); return "👎 باشه؛ با مغز دیگری دوباره جواب می‌دهم…"; }
 
   // درس
   if(/^(?:امروز|الان)\s*(?:چه|چی)\s*(?:کلاسی|کلاس)\s*(?:دارم|داریم)\s*[؟?]?$|^کلاس(?:\s*های|‌های)?\s*امروز\s*[؟?]?$/.test(t)) return classesText(new Date(), "کلاس‌های امروز");
@@ -917,6 +1274,8 @@ function getTools(){
     }, required:["operation","expression"] } } });
   t.push({ type:"function", function:{ name:"research_topic", description:"Find and READ the best pages about a topic (Google via the laptop bridge when connected, plus AXIOM's search engine). Use when the user wants pages that explain something well, a summary of several sources, or 'search Google for …'. Then rank the pages by how well they explain, summarize, and give their links.",
     parameters:{ type:"object", properties:{ topic:{ type:"string" } }, required:["topic"] } } });
+  t.push({ type:"function", function:{ name:"queue_task", description:"Put a long/heavy job in AXIOM's night queue (done later, when AXIOM is idle at night, with the cheapest brain; result shown in the morning). Use when the user says 'برای شب / امشب / بعداً انجام بده' or asks for a big research/summary that isn't urgent.",
+    parameters:{ type:"object", properties:{ task:{ type:"string", description:"complete standalone instruction" } }, required:["task"] } } });
   t.push({ type:"function", function:{ name:"search_notes", description:"Search the user's own saved study notes (جزوه‌ها, PDFs they added in 📚). ALWAYS use this first when the user asks about their notes, their course, or a medical/school topic they might have notes on. Returns passages with note name and page; cite them like (جزوهٔ X، صفحهٔ Y).",
     parameters:{ type:"object", properties:{ query:{ type:"string" }, note:{ type:"string", description:"optional: limit to one note by name" } }, required:["query"] } } });
   t.push({ type:"function", function:{ name:"read_notes", description:"Read pages of one saved note (for summarizing, making flashcards or quizzes from specific pages). Max ~5 pages per call.",
@@ -969,6 +1328,7 @@ async function runTool(call, sources){
     if(name === "research_topic"){ return await researchTopic(String(args.topic || args.query || ""), sources); }
     if(name === "open_url"){ return await openUrl(args.url); }
     if(name === "phone_action"){ return phoneAction(args); }
+    if(name === "queue_task"){ return queueTask(args.task); }
     if(name === "search_notes"){
       if(!docIndex.length) return "The user has no saved notes yet. Tell them they can add PDFs in 📚 → «افزودن جزوه».";
       const r = searchNotes(String(args.query || ""), 6, args.note);
@@ -1142,7 +1502,9 @@ function localBrain(){
   return { name:"مغز آفلاین (Qwen Coder)", local:true, base:"local", key:"-", model:id, on:true, noTools:true };
 }
 
+let thinkingFor = "";
 async function think(text){
+  thinkingFor = text;
   let ready = brains.filter(b => b.on && b.base.trim() && b.key.trim() && b.model.trim());
   if(builderOn) ready = ready.filter(b => b.coder).concat(ready.filter(b => !b.coder));
   const lb = localBrain();
@@ -1155,7 +1517,7 @@ async function think(text){
     userContent = text + "\n\n[پیوست «" + attachment.name + "» — متن استخراج‌شده:]\n" + attachment.text.slice(0, 15000);
     attachment = null; $("chip").style.display = "none";
   }
-  const messages = [{role:"system", content:buildSystemPrompt()}, ...history.slice(-MAX_TURNS*2), {role:"user", content:userContent}];
+  const messages = [{role:"system", content:buildSystemPrompt()}, ...(nightMode ? [] : history.slice(-MAX_TURNS*2)), {role:"user", content:userContent}];
   const errors = [];
   for(const b of ready){
     setStatus("دارم با «" + b.name + "» فکر می‌کنم…");
@@ -1306,7 +1668,7 @@ async function remember(q, a, brain){
 const $ = id => document.getElementById(id);
 const log = $("log"), orb = $("orb");
 function setStatus(s){ $("status").textContent = s; }
-function setOrb(state){ orb.className = "orb" + (state ? " " + state : ""); }
+function setOrb(state){ orb.className = "xorb" + (state ? " " + state : ""); }
 
 function addMsg(who, text, tag, isErr){
   const d = document.createElement("div");
@@ -1379,6 +1741,16 @@ async function handle(text){
     return;
   }
 
+  // جواب تأییدشدهٔ قبلی برای همین سؤال؟ (رایگان و فوری)
+  { const L = learnedAnswerFor(text);
+    if(L){
+      addMsg("bot", L.a, "🧠 جواب تأییدشده (" + new Date(L.updated || L.t).toLocaleDateString("fa-IR") + ")");
+      const el = log.lastElementChild; const rb = document.createElement("button"); rb.className = "icon-btn small"; rb.style.marginTop = "6px"; rb.textContent = "🔄 جواب تازه بگیر";
+      rb.onclick = () => { rb.remove(); skipLearned = true; handle(text).finally(() => { skipLearned = false; }); }; el.append(rb);
+      history.push({ role:"user", content:text }, { role:"assistant", content:L.a });
+      speak(L.a, isPersian(L.a)); setStatus("آماده‌ام."); return;
+    } }
+
   busy = true; setOrb("thinking"); setSendMode(true);
   const myCtrl = cancelCtrl = new AbortController();
   try{
@@ -1386,6 +1758,7 @@ async function handle(text){
     const { ans, brain, sources } = await Promise.race([think(text), cancelled]);
     history.push({role:"user", content:text}, {role:"assistant", content:ans});
     addMsg("bot", ans, brain + ((sources && sources.length) ? " + 🔍" : ""));
+    addFeedback(log.lastElementChild, text, ans, brain);
     if(sources && sources.length) addSources(sources);
     remember(text, ans, brain);
     setStatus("آماده‌ام.");
@@ -2542,6 +2915,163 @@ async function researchTopic(topic, sources){
   return "Pages read about \"" + topic + "\" (judge which explain it best, summarize, and recommend the best ones with their URLs):\n" + JSON.stringify(read.filter(r => r.text));
 }
 
+/* ======================= مغز شبانه و یادگیری ======================= */
+// learned: [{id, q, a, brain, t, updated, deleted?}] — جواب‌های تأییدشده (👍)
+// queue:   [{id, task, added, status:"wait"|"run"|"done"|"fail", result, brain, claimedBy, claimedAt, done, seen, updated}]
+let nb = { learned:[], queue:[] };
+const lrLive = () => nb.learned.filter(x => !x.deleted);
+const qLive = () => nb.queue.filter(x => !x.deleted);
+async function loadNight(){ nb = Object.assign({ learned:[], queue:[] }, await secureGet("night", {})); renderNight(); pullNight().catch(() => {}); }
+let nbPushT = null;
+function saveNight(){ secureSet("night", nb); renderNight(); clearTimeout(nbPushT); nbPushT = setTimeout(() => pushNight().catch(e => console.warn("night sync", e)), 3000); }
+function mergeById(local, remote){ const m = new Map(local.map(x => [x.id, x])); let ch = false; for(const r of (remote || [])){ const l = m.get(r.id); if(!l || (r.updated || 0) > (l.updated || 0)){ m.set(r.id, r); ch = true; } } return [[...m.values()], ch]; }
+function mergeNight(remote){ if(!remote) return false; let a, b, c1, c2; [a, c1] = mergeById(nb.learned, remote.learned); [b, c2] = mergeById(nb.queue, remote.queue); nb.learned = a; nb.queue = b; return c1 || c2; }
+const NIGHT_PATH = "brain/state.json";
+async function pullNight(){
+  if(!syncReady()) return;
+  const r = await gh("/contents/" + NIGHT_PATH + "?ref=" + SYNC_BRANCH, { headers:{ "Accept":"application/vnd.github.raw" } });
+  if(!r.ok) return;
+  if(mergeNight(await decJSON((await r.text()).trim()))){ await secureSet("night", nb); renderNight(); }
+}
+async function pushNight(){
+  if(!syncReady()) return;
+  await ensureBranch();
+  for(let i = 0; i < 3; i++){
+    let sha = null;
+    const r0 = await gh("/contents/" + NIGHT_PATH + "?ref=" + SYNC_BRANCH, { headers:{ "Accept":"application/vnd.github.object" } });
+    if(r0.ok){ const j = await r0.json(); sha = j.sha; try{ if(j.content) mergeNight(await decJSON(new TextDecoder().decode(unb64(j.content.replace(/\n/g, ""))).trim())); }catch(e){} }
+    const body = { message:"AXIOM brain", branch:SYNC_BRANCH, content: btoa(await encJSON(nb)) }; if(sha) body.sha = sha;
+    const r = await gh("/contents/" + NIGHT_PATH, { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) });
+    if(r.ok){ await secureSet("night", nb); return; }
+    if(r.status !== 409 && r.status !== 422) throw new Error("GitHub HTTP " + r.status);
+  }
+}
+document.addEventListener("visibilitychange", () => { if(!document.hidden && (!LOCKED || UNLOCKED)) pullNight().catch(() => {}); });
+
+/* --- 👍 / 👎 --- */
+let lastAnswer = null;   // { q, a, brain, el }
+function addFeedback(el, q, a, brain){
+  lastAnswer = { q, a, brain, el };
+  const bar = document.createElement("div"); bar.className = "fb"; bar.style.cssText = "display:flex;gap:6px;margin-top:6px;opacity:.8";
+  const mk = (label, title, fn) => { const b = document.createElement("button"); b.className = "icon-btn small"; b.textContent = label; b.title = title; b.onclick = () => fn(b); bar.append(b); return b; };
+  mk("👍", "جواب خوب بود؛ یاد بگیر", () => { approve(q, a, brain); bar.innerHTML = "<span class='hint'>👍 یاد گرفتم.</span>"; });
+  mk("👎", "جواب خوب نبود", () => { disapprove(q, a); bar.innerHTML = ""; const rb = document.createElement("button"); rb.className = "icon-btn small"; rb.textContent = "🔄 با مغز دیگری دوباره جواب بده"; rb.onclick = () => { bar.remove(); retryOtherBrain(q, brain); }; bar.append(rb); });
+  el.append(bar);
+}
+function approve(q, a, brain){
+  const nq = normFa(q).trim();
+  const old = nb.learned.find(x => !x.deleted && normFa(x.q).trim() === nq);
+  if(old){ old.a = a; old.brain = brain; old.updated = Date.now(); }
+  else nb.learned.push({ id:"l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), q, a, brain, t:Date.now(), updated:Date.now() });
+  while(lrLive().length > 2000){ const x = lrLive()[0]; x.deleted = true; x.updated = Date.now(); }
+  searchLr = null; saveNight();
+}
+function disapprove(q, a){ for(const x of nb.learned){ if(!x.deleted && normFa(x.q) === normFa(q) && x.a === a){ x.deleted = true; x.updated = Date.now(); } } searchLr = null; saveNight(); }
+async function retryOtherBrain(q, brainName){
+  const saved = brains.slice();
+  const i = brains.findIndex(b => b.name === brainName);
+  if(i >= 0 && brains.filter(b => b.on).length > 1){ const b = brains.splice(i, 1)[0]; brains.push(b); }
+  try{ skipLearned = true; await handle(q); }finally{ brains = saved; skipLearned = false; }
+}
+let skipLearned = false;
+
+/* --- جستجو در جواب‌های تأییدشده --- */
+let searchLr = null;
+// کلمه‌های پرسشی و محاوره‌ای در مقایسهٔ سؤال‌ها حساب نمی‌شوند (چیست = چیه)
+let QSTOP_ = null; const QSTOP_WORDS = ("چیست چیه چی چه چطور چطوری چگونه چرا کدام کدوم کیه کیست کجاست کجا آیا اصلا لطفا لطفاً بگو بگید توضیح بده یعنی میشه می‌شه هست است هستن هستند دارن دارند داره دارد what is are how why which who where does do explain please");
+const qTokens = t => { if(!QSTOP_) QSTOP_ = new Set(QSTOP_WORDS.split(" ").map(w => stemFa(normFa(w)))); return tokens(t).filter(w => !QSTOP_.has(w)); };
+function lrIndex(){
+  const items = lrLive().map(x => ({ x, toks:qTokens(x.q) }));
+  const df = new Map(); for(const it of items) for(const w of new Set(it.toks)) df.set(w, (df.get(w) || 0) + 1);
+  searchLr = { items, df, N:items.length || 1 };
+}
+function findLearned(q, k){
+  if(!lrLive().length) return [];
+  if(!searchLr) lrIndex();
+  const qt = [...new Set(qTokens(q))]; if(!qt.length) return [];
+  const { items, df, N } = searchLr; const out = [];
+  for(const it of items){
+    const st = new Set(it.toks); let sc = 0, hit = 0;
+    for(const w of qt){ if(st.has(w)){ hit++; sc += Math.log(1 + N / (df.get(w) || 1)); } }
+    if(!hit) continue;
+    const cover = hit / Math.max(qt.length, st.size);   // چقدر دو سؤال شبیه‌اند
+    out.push({ x:it.x, sc, cover });
+  }
+  return out.sort((a, b) => b.cover - a.cover || b.sc - a.sc).slice(0, k || 3);
+}
+const TIME_SENSITIVE = /امروز|امشب|فردا|دیروز|الان|اکنون|این\s*هفته|قیمت|نرخ|دلار|هوا|دما|اخبار|خبر|ساعت|تاریخ|جدید(?:ترین)?|آخرین|today|now|latest|price|weather|news/i;
+function learnedAnswerFor(q){
+  if(skipLearned || !store.get("lrReuse", true) || TIME_SENSITIVE.test(q) || attachment) return null;
+  const best = findLearned(q, 1)[0];
+  return best && best.cover >= 0.85 ? best.x : null;
+}
+function learnedContext(q){
+  const ex = findLearned(q, 3).filter(r => r.cover >= 0.25 && r.cover < 0.999);
+  if(!ex.length) return "";
+  let txt = "\n\nPreviously APPROVED answers by the user on related questions (follow their style and facts if relevant):";
+  for(const r of ex){ txt += "\nQ: " + r.x.q.slice(0, 200) + "\nA: " + r.x.a.slice(0, 500); if(txt.length > 1800) break; }
+  return txt;
+}
+
+/* --- صف کارهای شبانه --- */
+function queueTask(task){
+  const t = String(task || "").trim(); if(!t) return "متن کار خالی است.";
+  nb.queue.push({ id:"q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), task:t, added:Date.now(), status:"wait", updated:Date.now() });
+  saveNight();
+  return "📥 به صف کارهای شبانه اضافه شد: «" + t.slice(0, 80) + "». " + (store.get("ngAny", false) ? "هر وقت اکس ۱۵ دقیقه بی‌کار بماند" : "شب (۰ تا ۷ صبح) اگر اکس روی یکی از دستگاه‌ها باز باشد") + " انجامش می‌دهم و نتیجه را در گزارش صبح می‌گویم.";
+}
+let lastActive = Date.now(), nightBusy = false;
+["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, () => { lastActive = Date.now(); }, { passive:true }));
+function nightWindow(){ const h = new Date().getHours(); return store.get("ngAny", false) || h < 7; }
+async function runNightQueue(force){
+  if(nightBusy || busy || (LOCKED && !UNLOCKED)) return 0;
+  if(!force && (Date.now() - lastActive < 15 * 60000 || !nightWindow())) return 0;
+  try{ await pullNight(); }catch(e){}
+  const me = deviceId();
+  const job = qLive().find(x => x.status === "wait" || (x.status === "run" && Date.now() - (x.claimedAt || 0) > 40 * 60000));
+  if(!job) return 0;
+  nightBusy = true;
+  job.status = "run"; job.claimedBy = me; job.claimedAt = Date.now(); job.updated = Date.now(); saveNight();
+  try{ await pushNight(); }catch(e){}
+  setStatus("🌙 دارم کار شبانه را انجام می‌دهم: " + job.task.slice(0, 50) + "…");
+  try{
+    const saved = brains.slice();
+    nightMode = true;
+    const { ans, brain } = await think("[کار شبانه — بدون عجله، کامل و دقیق انجام بده؛ اگر لازم است بگرد و چند منبع بخوان]\n" + job.task);
+    nightMode = false; brains = saved;
+    job.status = "done"; job.result = ans; job.brain = brain; job.done = Date.now(); job.updated = Date.now();
+  }catch(err){ nightMode = false; job.status = "fail"; job.result = err.message; job.updated = Date.now(); }
+  finally{ nightBusy = false; saveNight(); setStatus("آماده‌ام."); }
+  return 1;
+}
+let nightMode = false;
+setInterval(() => { runNightQueue(false).catch(() => {}); }, 60000);
+function nightReport(markSeen){
+  const done = qLive().filter(x => (x.status === "done" || x.status === "fail") && !x.seen);
+  if(!done.length) return "";
+  const txt = "📬 نتیجهٔ کارهای شبانه:\n\n" + done.map(x => "**" + x.task.slice(0, 120) + "**\n" + (x.status === "done" ? x.result : "❌ انجام نشد: " + x.result)).join("\n\n---\n\n");
+  if(markSeen){ done.forEach(x => { x.seen = true; x.updated = Date.now(); }); saveNight(); }
+  return txt;
+}
+function renderNight(){
+  if(!$("lrInfo")) return;
+  $("lrReuse").checked = store.get("lrReuse", true); $("ngAny").checked = store.get("ngAny", false);
+  const w = qLive().filter(x => x.status === "wait" || x.status === "run").length;
+  $("lrInfo").textContent = "جواب‌های تأییدشده: " + faNum(lrLive().length) + " — کارهای در صف: " + faNum(w);
+  const box = $("ngList"); box.innerHTML = "";
+  qLive().slice(-15).reverse().forEach(x => {
+    const row = document.createElement("div"); row.className = "row";
+    row.innerHTML = "<span style='flex:1'>" + ({ wait:"⏳", run:"🌙", done:"✅", fail:"❌" })[x.status] + " " + escapeHtml(x.task.slice(0, 70)) + "</span>";
+    const del = document.createElement("button"); del.className = "icon-btn small"; del.textContent = "🗑"; del.onclick = () => { x.deleted = true; x.updated = Date.now(); saveNight(); };
+    if(x.status === "done" || x.status === "fail"){ const sh = document.createElement("button"); sh.className = "icon-btn small"; sh.textContent = "نمایش"; sh.onclick = () => { $("settings").classList.remove("open"); addMsg("bot", "**" + x.task + "**\n\n" + x.result, "🌙 " + (x.brain || "")); x.seen = true; x.updated = Date.now(); saveNight(); }; row.append(sh); }
+    row.append(del); box.append(row);
+  });
+}
+$("lrReuse").onchange = e => store.set("lrReuse", e.target.checked);
+$("ngAny").onchange = e => { store.set("ngAny", e.target.checked); renderNight(); };
+$("ngRun").onclick = async () => { $("lrInfo").textContent = "در حال انجام…"; let n = 0; while(await runNightQueue(true)) n++; renderNight(); $("lrInfo").textContent += " — " + faNum(n) + " کار انجام شد."; const r = nightReport(true); if(r){ $("settings").classList.remove("open"); addMsg("bot", r, "مغز شبانه"); } };
+$("lrClear").onclick = () => { if(confirm("همهٔ جواب‌های تأییدشده پاک شوند؟")){ nb.learned.forEach(x => { x.deleted = true; x.updated = Date.now(); }); searchLr = null; saveNight(); } };
+
 /* ======================= درس: جزوه‌ها، جستجو، فلش‌کارت، کوئیز، برنامهٔ کلاس ======================= */
 /* --- ذخیره‌سازی محلی جزوه‌ها (IndexedDB، رمزگذاری‌شده وقتی رمز داری) --- */
 let studyDB = null;
@@ -2910,6 +3440,7 @@ async function morningBrief(force){
   if(study.schedule.length) parts.push(classesText(now, "📚 کلاس‌های امروز"));
   const due = dueCards().length; if(due) parts.push("🧠 " + faNum(due) + " فلش‌کارت برای مرور داری (📚).");
   const todayR = reminders.filter(r => r.at <= endOfToday()); if(todayR.length) parts.push("⏰ یادآورهای امروز:\n" + todayR.map(r => "• " + new Date(r.at).toLocaleTimeString("fa-IR", { hour:"2-digit", minute:"2-digit" }) + " " + r.text).join("\n"));
+  const nr = nightReport(true); if(nr) parts.push(nr);
   const city = store.get("homeCity", "");
   if(city){
     try{ const w = JSON.parse(await weather(city)); parts.push("🌤 " + w.place + ": الان " + faNum(Math.round(w.current.temperature_2m)) + "° — امروز " + faNum(Math.round(w.daily.temperature_2m_min[0])) + "° تا " + faNum(Math.round(w.daily.temperature_2m_max[0])) + "°" + (w.daily.precipitation_probability_max[0] >= 40 ? "، احتمال بارش " + faNum(w.daily.precipitation_probability_max[0]) + "٪ ☔" : "")); }catch(e){}
@@ -4034,7 +4565,7 @@ async function tryUnlock(){
     addMsg("bot", "قفل باز شد. مغزها وصل‌اند. (با بستن یا رفرش صفحه، یا بعد از مدتی بی‌کاری، دوباره رمز می‌خواهم.)", "اکس");
     showComponents(true);
     loadReminders(); loadProjects(); loadPeople().then(() => { renderVoiceLock(); renderShare(); if(people.length) scheduleShare(); }); loadBridge();
-    loadDocs(); loadStudy().then(() => setTimeout(() => morningBrief(false), 1500));
+    loadDocs(); Promise.all([loadStudy(), loadNight()]).then(() => setTimeout(() => morningBrief(false), 1500));
     if(vlEnabled() && store.get("comp.voiceid", false)) getVoiceID().catch(() => {});
     autoWake();
   }catch(err){ out.textContent = "❌ رمز اشتباه است."; }
@@ -4067,7 +4598,7 @@ async function boot(){
   }else{
     facts = store.get("facts", []);
     loadReminders(); loadProjects(); loadPeople().then(() => { renderVoiceLock(); renderShare(); }); loadBridge();
-    loadDocs(); loadStudy().then(() => setTimeout(() => morningBrief(false), 1500));
+    loadDocs(); Promise.all([loadStudy(), loadNight()]).then(() => setTimeout(() => morningBrief(false), 1500));
   }
   if(!LOCKED && !brains.some(b => b.base && b.key && b.model)){
     addMsg("bot", "سلام! من AXIOM هستم؛ می‌تونی «اکس» صدام کنی. رفلکس‌هایم از همین حالا کار می‌کنند (ساعت، تاریخ، تایمر، حساب). برای فکرکردن جدی، از دکمهٔ ⚙ یک مغز به من وصل کن.", "اکس");
@@ -4087,6 +4618,189 @@ $("idleSel").onchange = e => store.set("idleMin", +e.target.value);
 $("lockNow").onclick = () => { if(LOCKED) lockNow(); else $("sealOut").textContent = "قفل فقط وقتی کار می‌کند که فایل تنظیمات روی سایت باشد."; };
 boot();
 if(store.get("piperOn", false)) getPiper().catch(() => {});
+
+/* ======================= گوی سه‌بعدی (canvas) ======================= */
+(function(){
+  const box = $("orb"), cv = $("orbCv"); if(!cv) return;
+  const ctx = cv.getContext("2d");
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // حلقه‌ها: شیب (tx,tz)، شعاع، نوع خط، سرعت چرخش خودشان
+  const RINGS = [
+    {tx:1.20, tz:0.30, r:0.92, dash:[10,3], tick:36, sp: 0.55, w:1.25},
+    {tx:0.35, tz:1.05, r:0.84, dash:[2,2],  tick:0,  sp:-0.80, w:1.2},
+    {tx:1.55, tz:-0.6, r:0.76, dash:[22,6], tick:24, sp: 0.95, w:1.1},
+    {tx:0.80, tz:2.10, r:0.66, dash:[6,4],  tick:0,  sp:-1.25, w:1.1},
+    {tx:1.35, tz:1.60, r:0.98, dash:[1,5],  tick:72, sp: 0.30, w:0.9},
+  ];
+  const N = 96;
+  let W=0, H=0, dpr=1, t=0, last=performance.now(), mix=0, spd=0.35, raf=0, visible=true;
+  function size(){
+    dpr = Math.min(3, window.devicePixelRatio||1);
+    const r = cv.getBoundingClientRect(); const s = Math.max(40, Math.round(r.width||60));
+    if(W !== s*dpr){ W = H = s*dpr; cv.width = W; cv.height = H; }
+  }
+  const lerp=(a,b,k)=>a+(b-a)*k;
+  function col(k, a){ // بنفش تیره ← بنفش روشن
+    const c0=[112,58,178], c1=[226,196,255];
+    return `rgba(${Math.round(lerp(c0[0],c1[0],k))},${Math.round(lerp(c0[1],c1[1],k))},${Math.round(lerp(c0[2],c1[2],k))},${a.toFixed(3)})`;
+  }
+  function rot(p, ax, ay, az){
+    let [x,y,z]=p, c, s;
+    c=Math.cos(ax); s=Math.sin(ax); [y,z]=[y*c-z*s, y*s+z*c];
+    c=Math.cos(ay); s=Math.sin(ay); [x,z]=[x*c+z*s, -x*s+z*c];
+    c=Math.cos(az); s=Math.sin(az); [x,y]=[x*c-y*s, x*s+y*c];
+    return [x,y,z];
+  }
+  function draw(){
+    const st = box.className;
+    const active = /listening|thinking|speaking/.test(st);
+    const tgt = active ? 1 : 0;
+    mix = lerp(mix, tgt, 0.06);
+    const wantSpd = /listening/.test(st) ? 2.2 : /thinking/.test(st) ? 1.7 : /speaking/.test(st) ? 1.4 : 0.35;
+    spd = lerp(spd, wantSpd, 0.05);
+    const now = performance.now(); const dt = Math.min(0.05,(now-last)/1000); last = now;
+    t += dt*spd;
+    const pulse = /speaking/.test(st) ? 1 + 0.06*Math.sin(now/110) : 1;
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
+    const cx=W/2, cy=H/2, R=W*0.43*pulse;
+    // هاله
+    let g = ctx.createRadialGradient(cx,cy,R*0.1,cx,cy,R*1.15);
+    g.addColorStop(0, col(mix, 0.10+0.25*mix)); g.addColorStop(0.55, col(mix, 0.05+0.08*mix)); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R*1.15,0,7); ctx.fill();
+    // شبکهٔ کم‌رنگ کره (نصف‌النهارها)
+    ctx.lineWidth = 0.6*dpr;
+    for(let m=0;m<6;m++){
+      const pts=[]; for(let i=0;i<=48;i++){ const a=i/48*Math.PI*2; pts.push(rot([Math.cos(a)*0.6, Math.sin(a)*0.6, 0], 0.4, t*0.4+m*Math.PI/6, 0.2)); }
+      seg(pts, R, cx, cy, 0.10+0.10*mix, null);
+    }
+    // حلقه‌ها
+    const segs=[];
+    RINGS.forEach((rg,ri)=>{
+      const spin = t*rg.sp*2.0;
+      const pts=[];
+      for(let i=0;i<=N;i++){ const a=i/N*Math.PI*2+spin; pts.push(rot([Math.cos(a)*rg.r, Math.sin(a)*rg.r, 0], rg.tx + t*0.25, t*0.55 + ri*0.7, rg.tz)); }
+      const per = rg.dash[0]+rg.dash[1];
+      for(let i=0;i<N;i++){
+        if((i % per) >= rg.dash[0]) continue;
+        const p=pts[i], q=pts[i+1]; segs.push({z:(p[2]+q[2])/2, a:p, b:q, w:rg.w, tick:false});
+      }
+      if(rg.tick){ for(let i=0;i<N;i+=Math.max(1,Math.round(N/rg.tick))){ const p=pts[i]; const o=[p[0]*1.09,p[1]*1.09,p[2]*1.09]; segs.push({z:p[2], a:p, b:o, w:rg.w*0.8, tick:true}); } }
+    });
+    segs.sort((u,v)=>u.z-v.z);
+    // پشت حلقه‌ها، بعد هسته، بعد جلو
+    const back = segs.filter(s=>s.z<0), front = segs.filter(s=>s.z>=0);
+    drawSegs(back, R, cx, cy);
+    // هستهٔ کره
+    const cr = R*0.30*(1+0.04*Math.sin(now/600));
+    g = ctx.createRadialGradient(cx-cr*0.35, cy-cr*0.4, cr*0.05, cx, cy, cr);
+    g.addColorStop(0, col(Math.min(1,mix+0.55), 0.95)); g.addColorStop(0.35, col(mix, 0.85));
+    g.addColorStop(0.8, `rgba(${Math.round(lerp(30,90,mix))},${Math.round(lerp(10,40,mix))},${Math.round(lerp(55,140,mix))},0.95)`);
+    g.addColorStop(1, "rgba(8,3,16,0.9)");
+    ctx.shadowColor = col(mix, 0.9); ctx.shadowBlur = (8+18*mix)*dpr;
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,cr,0,7); ctx.fill(); ctx.shadowBlur=0;
+    // برق روی هسته
+    g = ctx.createRadialGradient(cx-cr*0.4, cy-cr*0.45, 0, cx-cr*0.4, cy-cr*0.45, cr*0.55);
+    g.addColorStop(0,"rgba(255,255,255,0.55)"); g.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,cr,0,7); ctx.fill();
+    drawSegs(front, R, cx, cy);
+    // حلقهٔ بیرونی ثابت با درجه‌بندی
+    ctx.lineWidth = 1*dpr; ctx.strokeStyle = col(mix, 0.35+0.3*mix);
+    ctx.beginPath(); ctx.arc(cx,cy,R*1.04,0,7); ctx.stroke();
+    for(let i=0;i<60;i++){ const a=i/60*Math.PI*2 - t*0.3; const L=(i%5===0?0.07:0.035)*R;
+      ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*R*1.04, cy+Math.sin(a)*R*1.04); ctx.lineTo(cx+Math.cos(a)*(R*1.04-L), cy+Math.sin(a)*(R*1.04-L)); ctx.stroke(); }
+  }
+  function proj(p, R, cx, cy){ const k = 1/(1 - p[2]*0.18); return [cx + p[0]*R*k, cy + p[1]*R*k]; }
+  function seg(pts, R, cx, cy, alpha){
+    ctx.strokeStyle = col(mix, alpha); ctx.beginPath();
+    pts.forEach((p,i)=>{ const [x,y]=proj(p,R,cx,cy); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke();
+  }
+  function drawSegs(list, R, cx, cy){
+    ctx.lineCap="round";
+    for(const s of list){
+      const depth = (s.z+1)/2; // 0 پشت، 1 جلو
+      const a = (0.18 + 0.82*depth) * (s.tick ? 0.75 : 1);
+      ctx.lineWidth = s.w*dpr*(0.7+0.6*depth);
+      ctx.strokeStyle = col(Math.min(1, mix + (s.tick?0.1:0)), a);
+      const [x1,y1]=proj(s.a,R,cx,cy), [x2,y2]=proj(s.b,R,cx,cy);
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+  }
+  function loop(){ raf=0; if(!visible) return; size(); draw(); if(!reduce || /listening|thinking|speaking/.test(box.className)) raf=requestAnimationFrame(loop); }
+  window.orbKick = function(){ if(!raf){ last=performance.now(); raf=requestAnimationFrame(loop); } };
+  document.addEventListener("visibilitychange", ()=>{ visible = !document.hidden; if(visible) orbKick(); });
+  new MutationObserver(orbKick).observe(box, {attributes:true, attributeFilter:["class"]});
+  window.addEventListener("resize", orbKick);
+  box.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); box.click(); } });
+  window.__orbDraw = ()=>{ size(); draw(); };
+  orbKick();
+})();
+
+/* ======================= منوی تنظیمات: دسته‌بندی + جستجو ======================= */
+(function(){
+  const sheet = document.querySelector("#settings .sheet"); if(!sheet || sheet.querySelector(".setnav")) return;
+  const CATS = [
+    ["all","همه"],
+    ["brain","🧠 مغزها", /مغز|استخر/],
+    ["voice","🎙 صدا", /صدا|شنیدن|هدفون/],
+    ["search","🔍 جستجو", /جستجو/],
+    ["memory","💾 حافظه و همگام‌سازی", /حافظه|همگام|ذخیره|دفتر یادگیری/],
+    ["device","🖥 لپ‌تاپ و گوشی", /پل|لپ|گوشی/],
+    ["privacy","🛡 امنیت و حریم", /امنیت|حریم|چهره/],
+  ];
+  const h3s = [...sheet.querySelectorAll(":scope > h3")];
+  const secs = [];
+  h3s.forEach(h=>{
+    const sec = document.createElement("div"); sec.className="setsec";
+    h.before(sec);
+    let n = h; const stop = el => !el || el.tagName==="H3" || (el.classList && el.classList.contains("setsec")) || !!el.querySelector?.("#closeSet") || el.id==="closeSet";
+    const nodes=[h]; n = h.nextElementSibling;
+    while(!stop(n)){ nodes.push(n); n = n.nextElementSibling; }
+    nodes.forEach(x=>sec.appendChild(x));
+    const txt = h.textContent;
+    // «مغز شبانه و یادگیری» → مغزها (اولین تطبیق)، «صدا و حریم…» → حریم
+    let cat = "other";
+    if(/حریم|چهره/.test(txt)) cat="privacy";
+    else { for(const c of CATS.slice(1)){ if(c[2].test(txt)){ cat=c[0]; break; } } }
+    sec.dataset.cat = cat; secs.push(sec);
+  });
+  const nav = document.createElement("div"); nav.className="setnav";
+  nav.innerHTML = '<input id="setSearch" type="search" placeholder="🔎 جستجو در تنظیمات… (مثلاً: توکن، صدا، پل)" autocomplete="off"><div class="setcats" id="setCats"></div>';
+  const h2 = sheet.querySelector(":scope > h2"); (h2 ? h2.nextElementSibling : sheet.firstChild).before(nav);
+  const empty = document.createElement("p"); empty.className="hint setempty"; empty.textContent="چیزی پیدا نشد."; 
+  ($("closeSet").closest("#settings .sheet > *") || sheet.lastChild).before(empty);
+  const catsEl = nav.querySelector("#setCats"), q = nav.querySelector("#setSearch");
+  let cur = "all";
+  CATS.filter(c=>c[0]==="all" || secs.some(s=>s.dataset.cat===c[0])).forEach(c=>{
+    const b=document.createElement("button"); b.type="button"; b.dataset.cat=c[0]; b.textContent=c[1];
+    b.onclick=()=>{ cur=c[0]; q.value=""; apply(); sheet.closest("#settings").scrollTop=0; sheet.scrollTop=0; };
+    catsEl.appendChild(b);
+  });
+  if(secs.some(s=>s.dataset.cat==="other")){ const b=document.createElement("button"); b.type="button"; b.dataset.cat="other"; b.textContent="⚙ سایر"; b.onclick=()=>{cur="other";q.value="";apply();}; catsEl.appendChild(b); }
+  const norm = s => (s||"").toLowerCase().replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\u200c/g," ").replace(/\s+/g," ");
+  function apply(){
+    const term = norm(q.value.trim()); let shown=0;
+    secs.forEach(s=>{
+      let ok;
+      if(term){ const parts = term.split(" ").filter(Boolean); const hay = norm(s.textContent + " " + [...s.querySelectorAll("input,select,textarea")].map(i=>i.placeholder||"").join(" ")); ok = parts.every(p=>hay.includes(p)); }
+      else ok = cur==="all" || s.dataset.cat===cur;
+      s.style.display = ok ? "" : "none"; if(ok) shown++;
+    });
+    [...catsEl.children].forEach(b=>b.classList.toggle("on", !term && b.dataset.cat===cur));
+    empty.style.display = shown ? "none" : "block";
+    // پاراگراف معرفی بالای منو فقط در «همه»
+    const intro = nav.nextElementSibling; if(intro && intro.tagName==="P" && !intro.classList.contains("setempty")) intro.style.display = (cur==="all" && !term) ? "" : "none";
+  }
+  q.addEventListener("input", apply);
+  q.addEventListener("keydown", e=>{ if(e.key==="Escape"){ q.value=""; apply(); } });
+  window.settingsGo = function(cat){ cur = cat; q.value=""; apply(); };
+  apply();
+})();
+
+/* منوی بالا: بعد از انتخاب یک گزینه، یا کلیک بیرون از آن، بسته شود */
+(function(){ const d=document.querySelector("details.top-menu"); if(!d) return;
+  d.querySelector(".menu-items").addEventListener("click", e=>{ if(e.target.closest("button")) d.open=false; });
+  document.addEventListener("click", e=>{ if(d.open && !d.contains(e.target)) d.open=false; });
+})();
 </script>
 </body>
 </html>
