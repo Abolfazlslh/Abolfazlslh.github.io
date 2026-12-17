@@ -336,8 +336,11 @@
       <div class="row"><b style="flex:1" id="revTitle">🧠 مرور امروز</b><button class="icon-btn small" id="revStart">شروع مرور</button></div>
       <div id="revCard" style="display:none">
         <div class="hint" id="revDeck"></div>
-        <div id="revQ" style="font-size:17px;line-height:1.9;margin:8px 0;white-space:pre-wrap"></div>
-        <div id="revA" style="display:none;font-size:15.5px;line-height:1.9;border-top:1px solid #ffffff22;padding-top:8px;white-space:pre-wrap"></div>
+        <div id="revFace" title="برای دیدن جواب روی کارت بزن" style="cursor:pointer;min-height:150px;margin:8px 0;padding:18px 16px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,#0e2233,#08131d);box-shadow:0 0 24px #00d0ff1a;display:flex;flex-direction:column;justify-content:center;user-select:none">
+          <div id="revQ" style="font-size:19px;line-height:1.9;white-space:pre-wrap;text-align:center"></div>
+          <div id="revA" style="display:none;font-size:16.5px;line-height:1.9;border-top:1px dashed #ffffff33;margin-top:12px;padding-top:12px;white-space:pre-wrap;text-align:center;color:#bff3ff"></div>
+          <div id="revTap" class="hint" style="text-align:center;margin-top:10px">👆 بزن تا جواب را ببینی</div>
+        </div>
         <div class="row" id="revShowRow"><button class="icon-btn" id="revShow" style="flex:1">نمایش جواب (Space)</button></div>
         <div class="row" id="revRate" style="display:none;gap:6px">
           <button class="icon-btn small" data-r="1" style="flex:1">❌ یادم نبود<br><span class="hint"></span></button>
@@ -345,9 +348,10 @@
           <button class="icon-btn small" data-r="3" style="flex:1">✅ خوب<br><span class="hint"></span></button>
           <button class="icon-btn small" data-r="4" style="flex:1">🌟 آسان<br><span class="hint"></span></button>
         </div>
-        <div class="row"><button class="icon-btn small" id="revEdit">✏️ ویرایش</button><button class="icon-btn small" id="revDel">🗑 حذف کارت</button><span style="flex:1"></span><button class="icon-btn small" id="revStop">پایان مرور</button></div>
+        <div class="row"><button class="icon-btn small" id="revVoice">🎙 مرور صوتی: خاموش</button><button class="icon-btn small" id="revEdit">✏️ ویرایش</button><button class="icon-btn small" id="revDel">🗑 حذف کارت</button><span style="flex:1"></span><button class="icon-btn small" id="revStop">پایان مرور</button></div>
       </div>
       <div class="hint" id="revOut"></div>
+      <div class="hint">🎙 دستورهای صوتی مرور: «جواب» · «یادم نبود» · «سخت» · «خوب» · «آسان» · «دوباره بخون» · «حذفش کن» · «بسه». می‌توانی جوابت را هم بلند بگویی تا اکس جواب درست را نشانت بدهد.</div>
     </div>
     <div class="brain">
       <div class="row"><b style="flex:1">📄 جزوه‌های من</b><button class="icon-btn small" id="docAdd">➕ افزودن جزوه</button><input type="file" id="docFile" accept=".pdf,.txt,.md,image/*" multiple style="display:none"></div>
@@ -557,7 +561,9 @@ function reflex(raw){
   // درس
   if(/^(?:امروز|الان)\s*(?:چه|چی)\s*(?:کلاسی|کلاس)\s*(?:دارم|داریم)\s*[؟?]?$|^کلاس(?:\s*های|‌های)?\s*امروز\s*[؟?]?$/.test(t)) return classesText(new Date(), "کلاس‌های امروز");
   if(/^فردا\s*(?:چه|چی)\s*(?:کلاسی|کلاس)\s*(?:دارم|داریم)\s*[؟?]?$|^کلاس(?:\s*های|‌های)?\s*فردا\s*[؟?]?$/.test(t)) return classesText(new Date(Date.now() + DAY), "کلاس‌های فردا");
-  if(/^(?:بریم\s*)?(?:مرور\s*(?:کنیم|کن)?|کارت\s*(?:ها|‌ها)?\s*(?:ی|ٔ)?\s*امروز(?:\s*رو)?(?:\s*بپرس)?|فلش\s*کارت\s*(?:ها|‌ها)?(?:\s*رو)?\s*(?:مرور\s*کنیم|بیار))$/.test(t)){ setTimeout(() => { openStudy(); revDone = 0; revNext(); }, 50); const n = dueCards().length; return n ? "بریم! " + faNum(n) + " کارت برای امروز. 🧠" : "امروز کارتی برای مرور نمانده. 👌"; }
+  if(/^(?:فلش\s*کارت\s*(?:ها|‌ها)?(?:\s*ی\s*من)?|بخش\s*درس|درس\s*(?:ها|‌ها)?|کتابخونه|کتابخانه|جزوه\s*(?:ها|‌ها)?(?:\s*ی\s*من)?|برنامه\s*ی?\s*کلاس\s*(?:ها|‌ها)?)\s*(?:رو|را)?\s*(?:باز\s*کن|نشون\s*بده|بیار)$/.test(t)){ setTimeout(openStudy, 30); return "📚 باز شد."; }
+  if(/^(?:مرور\s*صوتی|(?:بریم\s*)?(?:با\s*صدا|صوتی)\s*مرور\s*کنیم|کارت\s*(?:ها|‌ها)?\s*(?:رو|را)?\s*(?:برام|واسم)\s*بخون)$/.test(t)){ setTimeout(() => { openStudy(); setReviewVoice(true); revDone = 0; revNext(); if(revCur) setTimeout(speakCard, 900); }, 50); const n = dueCards().length; return n ? "مرور صوتی: " + faNum(n) + " کارت. سؤال را می‌خوانم؛ جوابت را بگو." : "امروز کارتی برای مرور نمانده. 👌"; }
+  if(/^(?:بریم\s*)?(?:مرور\s*(?:کنیم|کن)?|کارت\s*(?:ها|‌ها)?\s*(?:ی|ٔ)?\s*امروز(?:\s*رو)?(?:\s*بپرس)?|فلش\s*کارت\s*(?:ها|‌ها)?(?:\s*رو)?\s*(?:مرور\s*کنیم|بیار))$/.test(t)){ const v = viaVoice(); setTimeout(() => { openStudy(); setReviewVoice(v); revDone = 0; revNext(); if(v && revCur) setTimeout(speakCard, 900); }, 50); const n = dueCards().length; return n ? "بریم! " + faNum(n) + " کارت برای امروز. 🧠" + (v ? " سؤال را می‌خوانم؛ جوابت را بگو." : "") : "امروز کارتی برای مرور نمانده. 👌"; }
   if(/^گزارش\s*(?:صبح|امروز)(?:\s*(?:رو|را)?\s*بده)?$/.test(t)){ setTimeout(() => morningBrief(true), 30); return "📋"; }
 
   // دستورهای آمادهٔ لپ‌تاپ و گوشی (بدون هوش مصنوعی)
@@ -969,7 +975,7 @@ async function runTool(call, sources){
       return r.length ? JSON.stringify(r) : "Nothing found in the notes for that. Notes: " + docIndex.map(d => d.name).join(", ");
     }
     if(name === "read_notes"){ return readNotes(String(args.note || ""), args.from_page, args.to_page); }
-    if(name === "save_flashcards"){ const n = addCards(args.deck, args.cards); return "Saved " + n + " new flashcards in deck '" + args.deck + "' (duplicates skipped). " + dueCards().length + " cards are due now. Tell the user they can review in 📚."; }
+    if(name === "save_flashcards"){ const n = addCards(args.deck, args.cards); studyVoicePending = ""; return "Saved " + n + " new flashcards in deck '" + args.deck + "' (duplicates skipped). " + dueCards().length + " cards are due now. Tell the user they can review in 📚."; }
     if(name === "show_quiz"){ return showQuiz(args.title, args.questions); }
     if(name === "save_schedule"){
       const list = (args.classes || []).filter(c => c && c.title && dayIndex(c.day) >= 0).map(c => ({ day:String(c.day).trim(), start:String(c.start || ""), end:String(c.end || ""), title:String(c.title), place:String(c.place || ""), teacher:String(c.teacher || "") }));
@@ -1340,9 +1346,13 @@ const NAME_RE = /^\s*(?:(?:هی|سلام|ببین|hey|hi|ok|okay)\s*[,،]?\s*)?(
 function stripName(t){ return t.replace(NAME_RE, "").trim(); }
 
 let busy = false;
+let voiceAt = 0;
+function heard(t){ voiceAt = Date.now(); handle(t); }
+const viaVoice = (ms) => Date.now() - voiceAt < (ms || 4000);
 async function handle(text){
   text = (text || "").trim();
   if(!text || busy) return;
+  if(studyVoiceCommand(stripName(text) || text)){ $("input").value = ""; return; }
   addMsg("me", text);
   $("input").value = "";
   const fa = isPersian(text);
@@ -1354,6 +1364,11 @@ async function handle(text){
     addMsg("bot", hi, "اکس"); speak(hi, fa); return;
   }
   text = called;
+
+  // دستورهای صوتی مرور فلش‌کارت و کوئیز (بی‌صدا در گفتگو)
+  if(studyVoiceCommand(text)){ $("input").value = ""; return; }
+  // «از جزوهٔ … فلش‌کارت بساز / کوئیز بده»: اسم جزوه را دقیق پیدا کن و دستور روشن به مغز بده
+  { const st = studyIntent(text); if(st && st.reply){ addMsg("bot", st.reply, "درس"); speak(st.reply, true); return; } if(st && st.text) text = st.text; }
 
   const r = reflex(text);
   if(r === ""){ return; }
@@ -2672,15 +2687,16 @@ let revCur = null, revDone = 0;
 function revNext(){
   const due = dueCards(); revCur = due[0] || null;
   $("revTitle").textContent = "🧠 مرور امروز — " + faNum(due.length) + " کارت";
-  if(!revCur){ $("revCard").style.display = "none"; $("revOut").textContent = revDone ? "🎉 تمام شد! امروز " + faNum(revDone) + " کارت مرور کردی." : (liveCards().length ? "امروز کارتی برای مرور نمانده. 👌" : "هنوز کارتی نداری؛ از اکس بخواه از جزوه‌ات فلش‌کارت بسازد."); return; }
+  if(!revCur){ if(reviewVoice && revDone){ speak("آفرین! مرور امروز تمام شد. " + faNum(revDone) + " کارت.", true); setReviewVoice(false); } $("revCard").style.display = "none"; $("revOut").textContent = revDone ? "🎉 تمام شد! امروز " + faNum(revDone) + " کارت مرور کردی." : (liveCards().length ? "امروز کارتی برای مرور نمانده. 👌" : "هنوز کارتی نداری؛ از اکس بخواه از جزوه‌ات فلش‌کارت بسازد."); return; }
   $("revCard").style.display = "block"; $("revDeck").textContent = "📂 " + revCur.deck + (revCur.src ? " — " + revCur.src : "");
-  $("revQ").textContent = revCur.q; $("revA").textContent = revCur.a; $("revA").style.display = "none";
+  $("revQ").textContent = revCur.q; $("revA").textContent = revCur.a; $("revA").style.display = "none"; $("revTap").style.display = "block";
   $("revShowRow").style.display = "flex"; $("revRate").style.display = "none";
   [1, 2, 3, 4].forEach(r => { $("revRate").querySelector("[data-r='" + r + "'] .hint").textContent = ivlLabel(schedule(revCur, r)); });
 }
-function revShow(){ if(!revCur) return; $("revA").style.display = "block"; $("revShowRow").style.display = "none"; $("revRate").style.display = "flex"; }
+$("revFace").onclick = () => { if(revCur && $("revA").style.display === "none"){ revShow(); if(reviewVoice) speakCard(); } };
+function revShow(){ if(!revCur) return; $("revA").style.display = "block"; $("revTap").style.display = "none"; $("revShowRow").style.display = "none"; $("revRate").style.display = "flex"; }
 function revRate(r){ if(!revCur) return; const i = study.cards.findIndex(c => c.id === revCur.id); if(i >= 0) study.cards[i] = schedule(revCur, r); revDone++; saveStudy(); revNext(); }
-$("revStart").onclick = () => { revDone = 0; $("revOut").textContent = ""; revNext(); };
+$("revStart").onclick = () => { revDone = 0; $("revOut").textContent = ""; revNext(); $("revBox").scrollIntoView({ block:"start", behavior:"smooth" }); if(reviewVoice) speakCard(); };
 $("revShow").onclick = revShow;
 $("revRate").querySelectorAll("button").forEach(b => b.onclick = () => revRate(+b.dataset.r));
 $("revStop").onclick = () => { $("revCard").style.display = "none"; revCur = null; };
@@ -2695,6 +2711,106 @@ document.addEventListener("keydown", e => {
   if(e.code === "Space"){ e.preventDefault(); revShow(); }
   else if(/^[1-4]$/.test(e.key) && $("revRate").style.display !== "none") revRate(+e.key);
 });
+
+/* --- مرور صوتی و دستورهای صوتی (بدون لمس صفحه) --- */
+let reviewVoice = false;
+const studyOpen = () => $("study") && $("study").style.display === "flex";
+const reviewing = () => studyOpen() && !!revCur && $("revCard").style.display !== "none";
+function setReviewVoice(on){ reviewVoice = !!on; $("revVoice").textContent = "🎙 مرور صوتی: " + (on ? "روشن" : "خاموش"); $("revVoice").classList.toggle("active", !!on); }
+$("revVoice").onclick = () => { setReviewVoice(!reviewVoice); if(reviewVoice && revCur) speakCard(); };
+function speakCard(){ if(!revCur) return; if($("revA").style.display === "none") speak("سؤال: " + revCur.q, true); else speak("جواب: " + revCur.a + ". خوب بود یا سخت؟", true); listenWhenQuiet(); }
+// اگر صدایی پخش نشد (مثلاً صدا خاموش است)، خودش شروع به گوش دادن کند
+function listenWhenQuiet(){ setTimeout(() => { if(!axiomSpeaking) listenSoon(); }, 600); }
+function listenSoon(){ if(!(reviewVoice && reviewing()) && !quizListening()) return; if(axiomSpeaking) return; if(listening || (mediaRec && mediaRec.state === "recording") || (vk && vk.mode !== "wake") || (srw && srw.mode === "command")) return; try{ toggleMic(); }catch(e){} }
+function afterSpeechListen(){ if((reviewVoice && reviewing()) || quizListening()) listenSoon(); }
+const SIMPLE = t => normFa(t).replace(/[.,!?؟،:؛«»"']/g, " ").replace(/\s+/g, " ").trim();
+function similarAnswer(said, ans){
+  const a = new Set(tokens(ans)), b = tokens(said); if(!a.size || !b.length) return 0;
+  let hit = 0; for(const w of b) if(a.has(w) || [...a].some(x => x.length >= 3 && (x.startsWith(w) || w.startsWith(x)))) hit++;
+  return hit / Math.max(1, Math.min(a.size, b.length));
+}
+function studyVoiceCommand(raw){
+  const t = SIMPLE(toLatinDigits ? toLatinDigits(raw) : raw);
+  if(!t) return false;
+  if(reviewing()){
+    const shown = $("revA").style.display !== "none";
+    if(/^(?:دوباره\s*(?:بخون|بگو)|تکرار\s*کن|چی\s*گفتی|سوال\s*(?:رو)?\s*بخون)$/.test(t)){ speakCard(); return true; }
+    if(/^(?:بسه|کافیه|تموم|تمام|پایان(?:\s*مرور)?|خسته\s*شدم|بعدا|خروج|ببند|مرور\s*(?:رو)?\s*تموم\s*کن)$/.test(t)){ $("revStop").click(); setReviewVoice(false); const m = "باشه، مرور تمام شد. امروز " + faNum(revDone) + " کارت مرور کردی."; setStatus(m); speak(m, true); return true; }
+    if(/^(?:حذفش\s*کن|این\s*کارت\s*(?:رو)?\s*حذف\s*کن|پاکش\s*کن)$/.test(t)){ $("revDel").click(); setStatus("کارت حذف شد."); if(reviewVoice) speakCard(); return true; }
+    if(/^(?:مرور\s*صوتی\s*(?:رو)?\s*خاموش\s*کن|ساکت\s*شو)$/.test(t)){ setReviewVoice(false); setStatus("مرور صوتی خاموش شد."); return true; }
+    const rate = /^(?:یادم\s*نبود|نمی\s*دونم|نمیدونم|بلد\s*نبودم|نه|غلط(?:\s*بود)?|اشتباه(?:\s*بود)?|هیچی)$/.test(t) ? 1
+      : /^(?:سخت(?:\s*بود)?|سخته|به\s*سختی|یکم\s*سخت)$/.test(t) ? 2
+      : /^(?:خوب(?:\s*بود)?|بلد\s*بودم|درست(?:ه|\s*بود)?|آره|یادم\s*بود|اوکی|ok|good)$/.test(t) ? 3
+      : /^(?:آسان|آسون|راحت|خیلی\s*(?:راحت|آسون|آسان)|easy)$/.test(t) ? 4 : 0;
+    if(rate){ if(!shown) revShow(); revRate(rate); setStatus(["", "❌ دوباره ۱۰ دقیقهٔ دیگر", "😓 سخت", "✅ خوب", "🌟 آسان"][rate]); if(reviewVoice) setTimeout(speakCard, 200); return true; }
+    if(/^(?:جواب(?:ش)?(?:\s*(?:رو|را))?(?:\s*(?:بگو|نشون\s*بده|بده))?|نشون\s*بده|برگردون|پشتش|ببینم)$/.test(t)){ revShow(); if(reviewVoice) speakCard(); return true; }
+    // هر چیز دیگری قبل از دیدن جواب = جواب کاربر
+    if(!shown){
+      revShow(); const sim = similarAnswer(raw, revCur.a);
+      const m = (sim >= 0.6 ? "درسته! 👌 " : sim >= 0.3 ? "تقریباً. " : "") + "جواب: " + revCur.a + ". خوب بود یا سخت؟";
+      setStatus("تو گفتی: «" + raw + "»"); speak(m, true); return true;
+    }
+    if(reviewVoice){ speak("بگو یادم نبود، سخت، خوب یا آسان.", true); return true; }
+    return false;
+  }
+  if(quizListening() && quizPick(t)) return true;
+  return false;
+}
+// انتخاب گزینهٔ کوئیز با صدا: «گزینه دو»، «دومی»، «ب»، «۳»
+let curQuiz = null;   // { d, qs, answered:Set, voice }
+function quizListening(){ return !!(curQuiz && curQuiz.voice && curQuiz.answered.size < curQuiz.qs.length && document.body.contains(curQuiz.d)); }
+function quizPick(t){
+  const m = /^(?:گزینه(?:\s*ی)?\s*|جواب\s*)?(1|2|3|4|یک|اول|یکی|دو|دوم|دومی|سه|سوم|سومی|چهار|چهارم|چهارمی|الف|ب|ج|د)(?:\s*(?:ه|است|درسته|رو\s*میزنم))?$/.exec(t);
+  if(!m) { if(/^(?:بسه|تموم|پایان)$/.test(t)){ curQuiz.voice = false; speak("باشه.", true); return true; } if(/^(?:دوباره\s*(?:بخون|بگو)|تکرار\s*کن)$/.test(t)){ speakQuizQ(); return true; } return false; }
+  const map = { "1":0,"یک":0,"اول":0,"یکی":0,"الف":0, "2":1,"دو":1,"دوم":1,"دومی":1,"ب":1, "3":2,"سه":2,"سوم":2,"سومی":2,"ج":2, "4":3,"چهار":3,"چهارم":3,"چهارمی":3,"د":3 };
+  const qi = curQuiz.qs.findIndex((q, i) => !curQuiz.answered.has(i)); if(qi < 0) return false;
+  const btns = curQuiz.d.querySelectorAll("[data-qi='" + qi + "'] button"); const b = btns[map[m[1]]];
+  if(!b){ speak("این سؤال فقط " + faNum(btns.length) + " گزینه دارد.", true); return true; }
+  b.click(); return true;
+}
+function speakQuizQ(){
+  if(!curQuiz) return; const qi = curQuiz.qs.findIndex((q, i) => !curQuiz.answered.has(i)); if(qi < 0) return;
+  listenWhenQuiet();
+  const q = curQuiz.qs[qi]; speak("سؤال " + faNum(qi + 1) + ": " + q.q + ". " + q.options.map((o, i) => "گزینهٔ " + ["یک","دو","سه","چهار","پنج","شش"][i] + ": " + o).join(". "), true);
+}
+
+/* --- «از جزوهٔ … فلش‌کارت بساز / کوئیز بده» با صدا یا متن --- */
+const ORD = { "اول":0, "اولی":0, "دوم":1, "دومی":1, "سوم":2, "سومی":2, "چهارم":3, "پنجم":4 };
+function findDocIn(text){
+  if(!docIndex.length) return null;
+  const T = normFa(text), tt = tokens(text);
+  const om = /جزوه\s*(?:ی|ٔ)?\s*(اول|اولی|دوم|دومی|سوم|سومی|چهارم|پنجم|آخر|آخری|جدید|تازه)/.exec(T);
+  if(om){ if(/آخر|جدید|تازه/.test(om[1])) return docIndex[0]; const i = ORD[om[1]]; return docIndex[docIndex.length - 1 - i] || null; }
+  let best = null, bs = 0;
+  for(const d of docIndex){
+    const nt = tokens(d.name); if(!nt.length) continue;
+    let hit = 0; for(const w of nt) if(tt.some(x => x === w || (w.length >= 3 && x.length >= 3 && (x.startsWith(w) || w.startsWith(x))))) hit++;
+    let sc = hit / nt.length; if(T.includes(normFa(d.name))) sc = 2;
+    if(sc > bs){ bs = sc; best = d; }
+  }
+  return bs >= 0.5 ? best : (docIndex.length === 1 && /جزوه/.test(T) ? docIndex[0] : null);
+}
+function studyIntent(raw){
+  const t = toLatinDigits ? toLatinDigits(raw) : raw, T = normFa(t);
+  const wantCards = /(?:فلش\s*کارت|کارت)/.test(T) && /(?:بساز|درست\s*کن|تولید|بنویس|می\s*خوام|بده)/.test(T);
+  const wantQuiz = /(?:کوئیز|کوییز|آزمون|امتحان|تست)/.test(T) && /(?:بده|بگیر|بساز|درست\s*کن|تولید|ازم|می\s*خوام)/.test(T);
+  if(!wantCards && !wantQuiz) return null;
+  if(!/جزوه|صفحه|از\s/.test(T) && !findDocIn(t)) return null;
+  if(!docIndex.length) return /جزوه/.test(T) ? { reply:"هنوز جزوه‌ای اضافه نکرده‌ای. از 📚 ← «افزودن جزوه» یک PDF اضافه کن." } : null;
+  const d = findDocIn(t);
+  if(!d){ return /جزوه/.test(T) ? { reply:"کدام جزوه؟ جزوه‌هایت: " + docIndex.map((x, i) => "«" + x.name + "»").join("، ") } : null; }
+  const pm = /صفحه\s*(?:ی|ٔ|های|‌های)?\s*(\d+)(?:\s*(?:تا|-|الی)\s*(\d+))?/.exec(t);
+  let from = pm ? +pm[1] : 1, to = pm ? +(pm[2] || pm[1]) : Math.min(d.pages, 5);
+  if(to < from) [from, to] = [to, from];
+  const cm = /(\d+)\s*(?:تا|عدد)?\s*(?:سوال|سؤال|کارت|فلش|تست)/.exec(t); const n = cm ? Math.min(30, +cm[1]) : (wantQuiz ? 5 : 12);
+  const range = "صفحه‌های " + from + " تا " + to + " (از " + d.pages + " صفحه)";
+  const text = wantQuiz
+    ? "با read_notes جزوهٔ «" + d.name + "» " + range + " را بخوان و یک کوئیز " + n + " سؤالی چهارگزینه‌ای با show_quiz بساز. عنوان: " + d.name + "."
+    : "با read_notes جزوهٔ «" + d.name + "» " + range + " را بخوان و " + n + " فلش‌کارت دقیق با save_flashcards بساز (deck: «" + d.name + "»، src با شمارهٔ صفحه).";
+  if(viaVoice(8000)) studyVoicePending = wantQuiz ? "quiz" : "cards";
+  return { text };
+}
+let studyVoicePending = "";
 
 /* --- برنامهٔ کلاس‌ها --- */
 const faD = x => String(x).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
@@ -2758,14 +2874,16 @@ function showQuiz(title, qs){
   let score = 0, answered = 0; const wrongSet = new Set();
   d.innerHTML = "<b>📝 " + escapeHtml(title || "کوئیز") + "</b>";
   qs.forEach((q, qi) => {
-    const box = document.createElement("div"); box.style.cssText = "margin-top:10px;border-top:1px solid #ffffff22;padding-top:8px";
+    const box = document.createElement("div"); box.style.cssText = "margin-top:10px;border-top:1px solid #ffffff22;padding-top:8px"; box.dataset.qi = qi;
     box.innerHTML = "<div style='margin-bottom:6px'>" + faNum(qi + 1) + ". " + escapeHtml(q.q) + "</div>";
+    q.options = q.options.slice(0, 6);
     const ans = Math.max(0, Math.min(q.options.length - 1, +q.answer || 0));
     q.options.forEach((o, oi) => {
       const b = document.createElement("button"); b.className = "icon-btn small"; b.style.cssText = "display:block;width:100%;text-align:right;margin:3px 0"; b.textContent = o;
       b.onclick = () => {
         box.querySelectorAll("button").forEach(x => x.disabled = true);
-        const ok = oi === ans; if(ok) score++; else wrongSet.add(qi); answered++;
+        const ok = oi === ans; if(ok) score++; else wrongSet.add(qi); answered++; if(curQuiz && curQuiz.d === d) curQuiz.answered.add(qi);
+        if(curQuiz && curQuiz.d === d && curQuiz.voice){ const fb = (ok ? "درسته! " : "نه، جواب درست: " + q.options[ans] + ". ") + (q.explain || ""); if(answered < qs.length){ speak(fb, true); setTimeout(() => { const wait = setInterval(() => { if(!axiomSpeaking){ clearInterval(wait); speakQuizQ(); } }, 300); }, 400); } else speak(fb + " نتیجه: " + faNum(score) + " از " + faNum(qs.length) + ".", true); }
         b.style.background = ok ? "#1e7d4b" : "#8a2a2a"; box.querySelectorAll("button")[ans].style.background = "#1e7d4b";
         const ex = document.createElement("div"); ex.className = "hint"; ex.textContent = (ok ? "✅ درست! " : "❌ جواب درست: " + q.options[ans] + ". ") + (q.explain || ""); box.append(ex);
         if(answered === qs.length){ const s = document.createElement("div"); s.style.cssText = "margin-top:10px;font-weight:bold"; s.textContent = "نتیجه: " + faNum(score) + " از " + faNum(qs.length) + (score === qs.length ? " 🏆" : ""); d.append(s);
@@ -2776,6 +2894,9 @@ function showQuiz(title, qs){
     d.append(box);
   });
   log.appendChild(d); log.scrollTop = log.scrollHeight;
+  curQuiz = { d, qs, answered:new Set(), voice: studyVoicePending === "quiz" || viaVoice(120000) };
+  studyVoicePending = "";
+  if(curQuiz.voice) setTimeout(() => { speak("کوئیز آماده است. با گفتن شمارهٔ گزینه جواب بده.", true); const wait = setInterval(() => { if(!axiomSpeaking){ clearInterval(wait); speakQuizQ(); } }, 400); }, 300);
   return "Quiz with " + qs.length + " questions is shown to the user as interactive buttons. Do not repeat the questions or answers; just say good luck in one short line.";
 }
 
@@ -3192,6 +3313,7 @@ function setSpeaking(on){
   }else{
     speakGraceT = setTimeout(() => {
       axiomSpeaking = false;
+      setTimeout(afterSpeechListen, 150);
       if(srw && srw.paused){ srw.paused = false; try{ srw.rec.start(); }catch(e){} }
     }, 700);
   }
@@ -3264,7 +3386,7 @@ function voskOnText(t){
     const m = wakeMatch(t);
     if(!m) return;
     const rest = m[1].trim();
-    if(rest.split(/\s+/).filter(Boolean).length >= 2){ handle("اکس " + rest); return; }
+    if(rest.split(/\s+/).filter(Boolean).length >= 2){ heard("اکس " + rest); return; }
     vk.mode = "command"; setListeningUI(true);
     speak("بله؟", true);
     vk.cmdTimer = setTimeout(voskBackToIdle, 9000);
@@ -3273,7 +3395,7 @@ function voskOnText(t){
   // حالت دستور یا یک‌باره
   $("input").value = "";
   voskBackToIdle();
-  handle(t);
+  heard(t);
 }
 function voskResumeAfterSpeech(){ setSpeaking(false); }
 /* بیدارباش با تشخیص گفتار مرورگر (وقتی Vosk دانلود نشده) — Chrome و Edge */
@@ -3286,12 +3408,12 @@ function srwOnText(t){
   if(srw.mode === "wake"){
     const m = wakeMatch(t); if(!m) return;
     const rest = (m[1] || "").trim();
-    if(rest.split(/\s+/).filter(Boolean).length >= 2){ handle("اکس " + rest); return; }
+    if(rest.split(/\s+/).filter(Boolean).length >= 2){ heard("اکس " + rest); return; }
     srw.mode = "command"; setListeningUI(true); speak("بله؟", true);
     clearTimeout(srw.timer); srw.timer = setTimeout(srwBackToWake, 10000);
     return;
   }
-  $("input").value = ""; srwBackToWake(); handle(t);
+  $("input").value = ""; srwBackToWake(); heard(t);
 }
 function srwStart(){
   if(srw) return true;
@@ -3484,7 +3606,7 @@ async function toggleRecorder(){
       const txt = whOn() ? await whisperTranscribe(blob) : await cloudTranscribe(blob);
       setOrb("");
       if(!txt){ setStatus("صدایی نشنیدم."); return; }
-      handle(txt);
+      heard(txt);
     }catch(err){ setOrb(""); setStatus("تبدیل صدا به متن کار نکرد: " + err.message); }
   };
   mediaRec.start();
@@ -3536,7 +3658,7 @@ function toggleMic(){
     let txt = ""; let final = false;
     for(const r of ev.results){ txt += r[0].transcript; if(r.isFinal) final = true; }
     $("input").value = txt;
-    if(final){ rec.stop(); handle(txt); }
+    if(final){ rec.stop(); heard(txt); }
   };
   rec.onerror = ev => {
     if(ev.error === "network" && speechReady()){
