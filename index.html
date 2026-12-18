@@ -418,7 +418,7 @@ footer{background:rgba(7,4,13,.94);border-color:#a66be926}
   background:radial-gradient(circle at 50% 50%,#170a26 0%,#0a0512 72%,#07030d 100%);
   box-shadow:0 0 0 1px #8f55d044,0 0 16px #5b2a8a40,inset 0 0 14px #000;transition:box-shadow .5s,transform .25s}
 .xorb:hover{transform:scale(1.05)}
-.xorb.listening,.xorb.thinking,.xorb.speaking{box-shadow:0 0 0 1px #e2c3ffaa,0 0 22px #c48bff88,0 0 46px #a66be944,inset 0 0 12px #000}
+.xorb.listening,.xorb.thinking,.xorb.speaking{background:radial-gradient(circle at 50% 50%,#2a1150 0%,#170a2e 70%,#0d0619 100%);box-shadow:0 0 0 1px #b57cffaa,0 0 22px #a865ff88,0 0 46px #8f4be844,inset 0 0 12px #000}
 .xorb canvas{width:100%;height:100%;display:block;border-radius:50%}
 .xorb:focus-visible{outline:2px solid #c69aff;outline-offset:3px}
 @media (max-width:480px){.xorb{width:54px;height:54px}}
@@ -443,14 +443,99 @@ footer{background:rgba(7,4,13,.94);border-color:#a66be926}
 .setempty{display:none;text-align:center;padding:24px 0}
 @media (min-width:621px){.setcats{flex-wrap:wrap}}
 @media (max-width:620px){.setnav{top:-16px;margin:0 -13px 10px;padding:10px 13px 8px}}
+
+/* ===================== طراحی جدید: شیشه + نور محیطی + لبهٔ براق ===================== */
+html{background:#05030a}
+body{background:
+  radial-gradient(42vw 42vw at 14% 26%,#7d3fd030,transparent 70%),
+  radial-gradient(48vw 48vw at 88% 82%,#4c1f8a38,transparent 70%),
+  radial-gradient(32vw 32vw at 72% 12%,#c06bff16,transparent 70%),
+  linear-gradient(145deg,#05030a,#090510 55%,#05030a)!important}
+header{background:rgba(7,4,13,.55)!important;backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2)}
+header{justify-content:space-between}
+#menuBtn{order:1;font-size:18px;width:44px;height:42px}
+#gear{order:3;font-size:18px;width:44px;height:42px}
+.brand{order:2!important;margin:0!important;display:flex;align-items:center;gap:11px;letter-spacing:0!important}
+.brand .logo{width:38px;height:38px;flex:none;filter:drop-shadow(0 0 10px #a66be988)}
+.brand b{letter-spacing:.42em;font-weight:800;color:#e4ccff;text-shadow:0 0 18px #a66be966}
+@media(max-width:480px){.brand .logo{width:30px;height:30px}.brand b{letter-spacing:.24em}}
+/* شیشه */
+.bot,.me,#dock,#input,#attach,header .icon-btn,.sheet,.wx{
+  backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+.bot{background:linear-gradient(155deg,rgba(32,19,50,.72),rgba(12,7,20,.78))!important}
+.me{background:linear-gradient(145deg,rgba(66,33,104,.86),rgba(36,18,59,.86))!important}
+/* لبهٔ براق که دنبال نشانگر می‌آید (Specular rim) */
+.rim{position:relative}
+.rim::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:radial-gradient(var(--rs,170px) var(--rs,170px) at var(--mx,30%) var(--my,-20%),rgba(244,228,255,var(--ri,.55)),rgba(180,124,255,calc(var(--ri,.55)*.45)) 38%,transparent 72%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+.inwrap{position:relative;flex:1;min-width:0;display:flex;border-radius:14px}
+.inwrap #input{flex:1;width:100%}
+/* داک عمودی سمت چپ */
+#dock{position:fixed;z-index:6;left:14px;top:calc(var(--hh,66px) + 12px);bottom:14px;width:232px;direction:rtl;display:flex;flex-direction:column;gap:3px;padding:10px;overflow-y:auto;scrollbar-width:none;
+  background:linear-gradient(155deg,rgba(38,22,58,.62),rgba(12,7,21,.72));border:1px solid #ffffff14;border-radius:18px;box-shadow:0 14px 40px #0008,inset 0 1px #ffffff12;transition:transform .28s ease,opacity .28s}
+#dock::-webkit-scrollbar{display:none}
+#dock h4{margin:4px 8px 6px;font-size:11px;color:#a593c2;font-weight:600}
+#dock hr{border:0;border-top:1px solid #a66be92b;margin:7px 4px}
+#dock .di{display:flex!important;width:100%;justify-content:flex-start;align-items:center;gap:11px;padding:8px 9px;min-height:0;border-radius:12px;background:transparent;border:1px solid transparent;color:#e3d2fb;font-size:13.5px;text-align:right;box-shadow:none}
+#dock .di[style*="display:none"],#dock .di[style*="display: none"]{display:none!important}
+#dock .di i{font-style:normal;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#1c1030;border:1px solid #a66be933;font-size:15px;flex:none}
+#dock .di span{flex:1;display:flex;flex-direction:column;line-height:1.45}
+#dock .di small{color:#8d7aa9;font-size:10.5px}
+#dock .di:hover{background:#a66be91f;border-color:#a66be944}
+#dock .di.active{background:#a66be926;border-color:#a66be966}
+#dock .di.active i{background:linear-gradient(145deg,#a66be9,#6732a7);border-color:transparent}
+#dock .badge{font-style:normal;min-width:20px;padding:1px 6px;border-radius:99px;background:#a66be9;color:#fff;font-size:11px;text-align:center}
+#dockScrim{display:none;position:fixed;inset:0;z-index:5;background:#0008;backdrop-filter:blur(3px)}
+@media(min-width:900px){
+  body.dock-on #stage,body.dock-on #bld,body.dock-on #chip,body.dock-on footer{margin-left:258px}
+  body.dock-on #log{width:min(calc(100% - 258px),980px);margin-left:calc(258px + max(0px,(100% - 258px - 980px)/2));margin-right:auto}
+  body:not(.dock-on) #dock{transform:translateX(-120%);opacity:0;pointer-events:none}
+}
+@media(max-width:899px){
+  #dock{left:10px;bottom:92px;width:252px;transform:translateX(-120%);opacity:0;pointer-events:none;background:linear-gradient(155deg,rgba(40,22,62,.94),rgba(14,8,24,.97))}
+  body.dock-open #dock{transform:none;opacity:1;pointer-events:auto}
+  body.dock-open #dockScrim{display:block}
+}
+/* ===================== کارت آب‌وهوا ===================== */
+.wx{align-self:flex-end;width:min(680px,94%);padding:16px 18px;border-radius:18px;border:1px solid #ffffff14;
+  background:linear-gradient(155deg,rgba(32,19,50,.74),rgba(12,7,20,.8));box-shadow:0 14px 40px #0007;animation:msgIn .25s ease-out}
+.wx .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.wx .ic{font-size:46px;line-height:1}
+.wx .temp{font-size:46px;font-weight:800;line-height:1;color:#fff}
+.wx .meta{font-size:12.5px;color:#a593c2;line-height:1.85;flex:1;min-width:180px}
+.wx .meta b{color:#efe4ff;font-size:14.5px}
+.wx .tabs{display:flex;gap:6px;margin:12px 0 10px;overflow-x:auto;scrollbar-width:none}
+.wx .tabs::-webkit-scrollbar{display:none}
+.wx .tabs button{flex:none;white-space:nowrap;padding:5px 12px;border-radius:99px;font:inherit;font-size:12px;border:1px solid #a66be933;background:#1b1029;color:#d4b5ff;cursor:pointer}
+.wx .tabs button.on{background:linear-gradient(145deg,#a66be9,#6732a7);color:#fff;border-color:transparent}
+.wx .pane{min-height:60px}
+.wx .hours{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:#60388b transparent}
+.wx .h{flex:none;width:62px;text-align:center;padding:8px 0;border-radius:12px;background:#ffffff08;border:1px solid #ffffff10;font-size:12px;color:#cbb8e6}
+.wx .h b{display:block;font-size:14px;margin:3px 0;color:#fff}
+.wx .h em{display:block;font-style:normal;font-size:11px;color:#8fc3ff}
+.wx .h.day0{border-color:#a66be955}
+.wx .days{display:grid;gap:2px}
+.wx .d{display:grid;grid-template-columns:78px 26px 46px 1fr 46px 46px;align-items:center;gap:8px;font-size:13px;padding:6px 4px;border-bottom:1px solid #ffffff08}
+.wx .d .rng{position:relative;height:6px;border-radius:9px;background:#ffffff10}
+.wx .d .rng i{position:absolute;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#5aa6ff,#c18bff,#ff9c6b)}
+.wx .d .pp{color:#8fc3ff;font-size:11.5px;text-align:center}
+.wx .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.wx .cell{padding:10px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff10;font-size:12px;color:#a593c2}
+.wx .cell b{display:block;font-size:17px;color:#fff;margin-top:3px}
+.wx .src{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:12px;padding-top:8px;border-top:1px solid #ffffff12;font-size:11.5px;color:#b994ea}
+.wx .src a{color:#d4b5ff;text-decoration:none;border-bottom:1px solid #a66be966}
+@media(max-width:560px){.wx .temp{font-size:38px}.wx .d{grid-template-columns:58px 22px 38px 1fr 40px 40px;font-size:12px}}
 </style>
 </head>
 <body>
 <header>
-  <details class="top-menu"><summary class="menu-trigger" aria-label="باز کردن منوی امکانات">☰<span>منو</span></summary><div class="menu-items"><button class="icon-btn" id="pcBtn" title="پل لپ‌تاپ" style="display:none">🖥</button><button class="icon-btn" id="installBtn" title="نصب اکس مثل یک برنامه" style="display:none">📲</button><button class="icon-btn" id="langBtn" title="زبان میکروفون">FA</button><button class="icon-btn" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده">👂</button><button class="icon-btn" id="hpBtn" title="حالت هدفون (AirPods)">🎧</button><button class="icon-btn" id="studyBtn" title="درس: جزوه‌ها، فلش‌کارت، برنامهٔ کلاس">📚</button><button class="icon-btn" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)">👤</button><button class="icon-btn" id="compBtn" title="اجزای این دستگاه">🧩</button><button class="icon-btn" id="bldBtn" title="حالت برنامه‌نویس">🧑‍💻</button></div></details>
-  <div class="brand">A.X.I.O.M</div>
+  <button class="icon-btn" id="menuBtn" title="منو" aria-label="باز و بسته کردن منو">☰</button>
+  <div class="brand"><svg class="logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="axLg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e6ff"/><stop offset=".55" stop-color="#b47cff"/><stop offset="1" stop-color="#5a2a8f"/></linearGradient></defs><rect x="3" y="3" width="58" height="58" rx="17" fill="#160b24" stroke="url(#axLg)" stroke-width="1.6"/><path d="M12 49 L27 15 L35 33" fill="none" stroke="url(#axLg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 15 L53 49 M53 15 L35 46" fill="none" stroke="url(#axLg)" stroke-width="5" stroke-linecap="round"/><path d="M17.5 37 L31 37" stroke="#e7d0ff" stroke-width="2.4" stroke-linecap="round"/><circle cx="27" cy="15" r="3.4" fill="#fff" opacity=".95"/></svg><b>A.X.I.O.M</b></div>
   <button class="icon-btn" id="gear" title="تنظیمات">⚙</button>
 </header>
+<div id="dockScrim"></div>
+<nav id="dock" aria-label="امکانات اکس"><h4>امکانات</h4><button class="icon-btn di" id="studyBtn" title="درس: جزوه‌ها، فلش‌کارت، برنامهٔ کلاس"><i>📚</i><span>درس<small>جزوه، فلش‌کارت، کوییز</small></span></button><button class="icon-btn di" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده"><i>👂</i><span>بیدارباش<small>با گفتن «اکس» گوش بده</small></span></button><button class="icon-btn di" id="hpBtn" title="حالت هدفون (AirPods)"><i>🎧</i><span>حالت هدفون<small>AirPods و بلوتوث</small></span></button><button class="icon-btn di" id="langBtn" title="زبان میکروفون"><i>FA</i><span>زبان میکروفون<small>فارسی / انگلیسی</small></span></button><button class="icon-btn di" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)"><i>👤</i><span>چهره و صدا<small>تشخیص چهره</small></span></button><button class="icon-btn di" id="bldBtn" title="حالت برنامه‌نویس"><i>🧑‍💻</i><span>برنامه‌نویس<small>ساختن و اجرای کد</small></span></button><hr><h4>دستگاه</h4><button class="icon-btn di" id="pcBtn" title="پل لپ‌تاپ" style="display:none"><i>🖥</i><span>پل لپ‌تاپ<small>کنترل برنامه‌ها</small></span></button><button class="icon-btn di" id="compBtn" title="اجزای این دستگاه"><i>🧩</i><span>اجزای دستگاه<small>مدل‌ها و دانلودها</small></span></button><button class="icon-btn di" id="installBtn" title="نصب اکس مثل یک برنامه" style="display:none"><i>📲</i><span>نصب اکس<small>مثل یک برنامه</small></span></button><hr><button class="icon-btn di" id="dockGear" title="تنظیمات"><i>⚙</i><span>تنظیمات<small>همهٔ تنظیمات اکس</small></span></button></nav>
 
 <div id="stage">
   <div id="status">آماده‌ام.</div>
@@ -481,7 +566,7 @@ footer{background:rgba(7,4,13,.94);border-color:#a66be926}
   <button id="mic" title="صحبت کن" style="display:none">🎙</button>
   <div class="xorb" id="orb" title="برای صحبت بزن" role="button" tabindex="0" aria-label="صحبت با اکس"><canvas id="orbCv"></canvas></div>
   <button id="attach" title="پیوست: عکس، PDF یا متن">📎</button><input type="file" id="fileIn" accept="image/*,application/pdf,.txt,.md,.csv,.json" style="display:none">
-  <input id="input" placeholder="بپرس... (مثلاً: ساعت چنده؟ یا ۲۵×۴)" autocomplete="off">
+  <div class="inwrap rim"><input id="input" placeholder="بپرس... (مثلاً: ساعت چنده؟ یا ۲۵×۴)" autocomplete="off"></div>
   <button id="send" title="ارسال">➤</button>
 </footer>
 
@@ -1253,7 +1338,7 @@ function getTools(){
     { type:"function", function:{ name:"read_page", description:"Read the full text of a web page (from web_search results).",
       parameters:{ type:"object", properties:{ url:{ type:"string" } }, required:["url"] } } }
   );
-  t.push({ type:"function", function:{ name:"weather", description:"Current weather and 3-day forecast for a city (any language).",
+  t.push({ type:"function", function:{ name:"weather", description:"Current weather and 7-day forecast (ECMWF model) for a city (any language).",
     parameters:{ type:"object", properties:{ city:{ type:"string" } }, required:["city"] } } });
   t.push({ type:"function", function:{ name:"prayer_times", description:"Islamic prayer times (Shia/Tehran method: fajr, sunrise, dhuhr, maghrib, isha, midnight) for a city on a date.",
     parameters:{ type:"object", properties:{ city:{ type:"string" }, date:{ type:"string", description:"YYYY-MM-DD, optional (Gregorian)" } }, required:["city"] } } });
@@ -1732,6 +1817,8 @@ async function handle(text){
   // «از جزوهٔ … فلش‌کارت بساز / کوئیز بده»: اسم جزوه را دقیق پیدا کن و دستور روشن به مغز بده
   { const st = studyIntent(text); if(st && st.reply){ addMsg("bot", st.reply, "درس"); speak(st.reply, true); return; } if(st && st.text) text = st.text; }
 
+  // آب‌وهوا: بدون مغز، مستقیم از مدل ECMWF
+  if(await weatherReflex(text)) return;
   const r = reflex(text);
   if(r === ""){ return; }
   if(r !== null){
@@ -2058,9 +2145,11 @@ async function geocode(place){
   return r;
 }
 async function weather(place){
-  const g = await geocode(place);
-  const w = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`);
-  return JSON.stringify({ place: g.name + "، " + (g.country || ""), current: w.current, daily: w.daily,
+  // همان دادهٔ دقیق ECMWF که رفلکس آب‌وهوا استفاده می‌کند
+  const d = await wxData(place), n = Math.min(7, d.daily.time.length), D = {};
+  ["time","weather_code","temperature_2m_max","temperature_2m_min","precipitation_sum","precipitation_probability_max","wind_speed_10m_max"].forEach(k => { if(d.daily[k]) D[k] = d.daily[k].slice(0, n); });
+  return JSON.stringify({ place: d.place + "، " + d.country, model: d.model, current: d.cur, daily: D,
+    air_quality_us_aqi: d.aq && d.aq.current ? d.aq.current.us_aqi : null,
     weather_code_meaning: "0 clear, 1-3 partly cloudy, 45/48 fog, 51-57 drizzle, 61-67 rain, 71-77 snow, 80-82 showers, 95-99 thunderstorm" });
 }
 async function prayerTimes(place, dateStr){
@@ -3394,7 +3483,7 @@ async function pushStudy(){
   }
 }
 document.addEventListener("visibilitychange", () => { if(!document.hidden && (!LOCKED || UNLOCKED)) pullStudy().catch(() => {}); });
-function updateStudyBadge(){ const n = dueCards().length; const b = $("studyBtn"); if(b) b.textContent = n ? "📚" + faNum(n) : "📚"; }
+function updateStudyBadge(){ const n = dueCards().length; const b = $("studyBtn"); if(!b) return; const i = b.querySelector("i"); if(i) i.textContent = "📚"; let bd = b.querySelector(".badge"); if(n){ if(!bd){ bd = document.createElement("em"); bd.className = "badge"; b.appendChild(bd); } bd.textContent = faNum(n); } else if(bd) bd.remove(); }
 
 /* --- کوئیز تعاملی داخل گفتگو --- */
 function showQuiz(title, qs){
@@ -4456,7 +4545,7 @@ $("exportMem").onclick = async () => {
 $("clearMem").onclick = async () => { if(confirm("دفتر یادگیری پاک شود؟")){ await secureSet("memory", []); renderBrains(); } };
 $("clearChat").onclick = () => { clearChat(); $("settings").classList.remove("open"); };
 
-function syncLangBtn(){ $("langBtn").textContent = micLang === "fa-IR" ? "FA" : "EN"; }
+function syncLangBtn(){ ($("langBtn").querySelector("i") || $("langBtn")).textContent = micLang === "fa-IR" ? "FA" : "EN"; }
 $("langBtn").onclick = () => { micLang = micLang === "fa-IR" ? "en-US" : "fa-IR"; store.set("micLang", micLang); syncLangBtn(); setStatus(micLang === "fa-IR" ? "میکروفون: فارسی" : "Mic: English"); };
 syncLangBtn();
 
@@ -4619,6 +4708,209 @@ $("lockNow").onclick = () => { if(LOCKED) lockNow(); else $("sealOut").textConte
 boot();
 if(store.get("piperOn", false)) getPiper().catch(() => {});
 
+
+/* ======================= آب‌وهوا بدون مغز =======================
+   منبع: مدل ECMWF IFS با دقت ۹ کیلومتر (دقیق‌ترین مدل جهانی) از راه Open-Meteo — رایگان، بدون کلید.
+   هر مقداری که ECMWF نداشته باشد (UV، طلوع/غروب، روز شانزدهم) از «بهترین مدل» Open-Meteo پر می‌شود.
+   کیفیت هوا از Open-Meteo Air Quality (مدل CAMS). */
+const WMO = {0:["☀️","صاف"],1:["🌤","تقریباً صاف"],2:["⛅","نیمه‌ابری"],3:["☁️","ابری"],45:["🌫","مه"],48:["🌫","مه یخ‌زده"],51:["🌦","نم‌نم باران"],53:["🌦","نم‌نم باران"],55:["🌦","نم‌نم باران شدید"],56:["🌧","نم‌نم یخ‌زده"],57:["🌧","نم‌نم یخ‌زده"],61:["🌧","باران سبک"],63:["🌧","باران"],65:["🌧","باران شدید"],66:["🌧","باران یخ‌زده"],67:["🌧","باران یخ‌زده"],71:["🌨","برف سبک"],73:["🌨","برف"],75:["❄️","برف سنگین"],77:["🌨","دانهٔ برف"],80:["🌦","رگبار سبک"],81:["🌧","رگبار"],82:["⛈","رگبار شدید"],85:["🌨","رگبار برف"],86:["❄️","رگبار برف شدید"],95:["⛈","رعدوبرق"],96:["⛈","رعدوبرق و تگرگ"],99:["⛈","رعدوبرق و تگرگ شدید"]};
+const wmo = c => WMO[c] || ["🌡", ""];
+const WX_RE = /(?:^|[\s،,])(?:آب\s*و\s*هوا[ی]?|آب‌وهوا[ی]?|هوا[ی]?|دما[ی]?|بارون|باران|برف|بارش|کیفیت\s*هوا|آلودگی|شاخص\s*uv|uv|طلوع|غروب|پیش\s*‌?\s*بینی)(?=$|[\s،,.!?؟])|\b(?:weather|forecast)\b/i;
+const WX_NOT = /اذان|نماز|شرعی|بدن|جوش|ذوب|اتاق|پردازنده|cpu|gpu|کارت\s*گرافیک|لپ\s*‌?تاپ|گوشی|باتری|چرا|علت|توضیح|یعنی\s*چی|فرق|شعر|داستان|ترانه|مقاله|انشا|بنویس/i;
+const WX_STOP = new Set(("آب و هوا هوای آب‌وهوا آب‌وهوای دما دمای بارون باران برف بارش کیفیت آلودگی شاخص uv طلوع غروب آفتاب خورشید پیش بینی پیش‌بینی " +
+  "امروز فردا پس پس‌فردا پسفردا امشب این هفته هفتهٔ هفته‌ی آینده ساعتی ساعت به روزانه روز روزه روزهٔ ۷ 7 ۱۵ ۱۶ 15 16 پانزده شانزده دو چند " +
+  "چطوره چطور چه چیه چی چقدره چقدر چنده است هست هستش میاد می‌آد میباره می‌باره داره دارد بگو بهم برام برامون من ما در توی تو برای شهر رو را هم اکس یه یک کلی " +
+  "باد رطوبت احتمال وضعیت درجه حرارت خوبه سرده گرمه سرد گرم ببینم نشون نشان بده بدید اونجا الان اکنون حالا ریزگرد غبار گرد اطلاعات کامل همه دقیق دقیقش " +
+  "فردای پس‌فردای پسفردای امروزی کیه کی کِی کیست کجا کدوم کدومه ساعتیش روزانه‌اش هفتگی ماهانه بعد بعدی میشه می‌شه خواهد بود شد قراره قرار تا از با و یا weather forecast in the today tomorrow what is how for at week").split(/\s+/));
+function wxIntent(t){
+  if(!WX_RE.test(t) || WX_NOT.test(t) || t.length > 90) return null;
+  let tab = "hourly", day = 0;
+  if(/پس\s*‌?\s*فردا|پسفردا/.test(t)) day = 2; else if(/فردا|tomorrow/i.test(t)) day = 1;
+  if(/هفته|روزانه|چند\s*روز|[۷7]\s*روز|daily|week/i.test(t)) tab = "daily";
+  if(/[۱1][۵۶56]\s*روز|پانزده|شانزده|دو\s*هفته|طولانی/.test(t)) tab = "long";
+  if(/کیفیت|آلودگی|aqi|ریزگرد|غبار/i.test(t)) tab = "air";
+  if(/طلوع|غروب|uv|آفتاب/i.test(t)) tab = "sun";
+  const words = t.split(/[\s،,.!?؟:;«»"'()]+/).filter(Boolean).filter(w => !WX_STOP.has(w.toLowerCase()) && !/^(?:هوا|دما|بارو?ن|برف)/.test(w));
+  const city = words.slice(0, 3).join(" ");
+  return { tab, day, city };
+}
+const wxCache = new Map();
+function wxFill(a, b){
+  if(!a) return b; if(!b) return a;
+  const n = a.time ? a.time.length : 0;
+  for(const k of Object.keys(b)){
+    if(k === "time") continue;
+    if(!Array.isArray(b[k])){ if(a[k] == null) a[k] = b[k]; continue; }
+    if(!Array.isArray(a[k]) || a[k].every(v => v == null)){ a[k] = b[k].slice(0, n || b[k].length); continue; }
+    for(let i = 0; i < a[k].length; i++) if(a[k][i] == null && b[k][i] != null) a[k][i] = b[k][i];
+  }
+  return a;
+}
+async function wxData(place){
+  const g = await geocode(place);
+  const key = g.latitude.toFixed(2) + "," + g.longitude.toFixed(2);
+  const c = wxCache.get(key); if(c && Date.now() - c.t < 10 * 60e3) return c.d;
+  const ll = `latitude=${g.latitude}&longitude=${g.longitude}&timezone=auto`;
+  const C = "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,pressure_msl,visibility,is_day";
+  const H = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility";
+  const D = "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max";
+  const base = "https://api.open-meteo.com/v1/forecast?" + ll;
+  const [ec, bm, aq, en] = await Promise.allSettled([
+    getJSON(`${base}&models=ecmwf_ifs&current=${C}&hourly=${H}&daily=${D}&forecast_days=15`, 15000),
+    getJSON(`${base}&current=${C}&hourly=${H},uv_index&daily=${D},sunrise,sunset,daylight_duration,uv_index_max&forecast_days=16`, 15000),
+    getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?${ll}&current=us_aqi,pm2_5,pm10,dust,ozone,nitrogen_dioxide&hourly=us_aqi&forecast_days=2`, 15000),
+    getJSON("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=" + encodeURIComponent(place), 8000)
+  ]);
+  const ok = r => r.status === "fulfilled" && r.value && r.value.hourly ? r.value : null;
+  const E = ok(ec), B = ok(bm);
+  if(!E && !B) throw new Error("سرویس آب‌وهوا جواب نداد. اینترنت را چک کن و دوباره بپرس.");
+  const M = E || B;
+  if(E && B){ E.current = wxFill(E.current, B.current); wxFill(E.hourly, B.hourly); wxFill(E.daily, B.daily); }
+  // روز شانزدهم فقط در «بهترین مدل» هست
+  const longDaily = B && B.daily && (!E || B.daily.time.length > E.daily.time.length) ? B.daily : M.daily;
+  const enName = en.status === "fulfilled" && en.value && en.value.results && en.value.results[0] ? en.value.results[0].name : "";
+  const d = { place: g.name, admin: g.admin1 || "", country: g.country || "", enName, lat: g.latitude, lon: g.longitude,
+    model: E ? "ECMWF IFS ۹ کیلومتری" : "بهترین مدل موجود Open-Meteo",
+    cur: M.current, hourly: M.hourly, daily: M.daily, longDaily, aq: aq.status === "fulfilled" ? aq.value : null };
+  wxCache.set(key, { t: Date.now(), d });
+  return d;
+}
+const r0 = v => faNum(Math.round(v));
+const deg = v => v == null ? "—" : r0(v) + "°";
+const wxHour = s => faD(String(parseInt(s.slice(11, 13), 10)));
+const wxDayName = (s, i) => i === 0 ? "امروز" : i === 1 ? "فردا" : new Date(s + "T12:00").toLocaleDateString("fa-IR", { weekday:"long" });
+const wxDate = s => new Date(s + "T12:00").toLocaleDateString("fa-IR", { month:"long", day:"numeric" });
+const WDIR = ["شمال","شمال‌شرق","شرق","جنوب‌شرق","جنوب","جنوب‌غرب","غرب","شمال‌غرب"];
+const wdir = d => d == null ? "" : WDIR[Math.round(d / 45) % 8];
+function aqiCat(v){
+  if(v == null) return ["—", "#888"];
+  return v <= 50 ? ["خوب","#5fd38d"] : v <= 100 ? ["قابل قبول","#e7d35a"] : v <= 150 ? ["ناسالم برای گروه‌های حساس","#f0a04b"] : v <= 200 ? ["ناسالم","#ef5d5d"] : v <= 300 ? ["بسیار ناسالم","#b05ce6"] : ["خطرناک","#8f2d45"];
+}
+function wxNowIdx(d){ const p = String(d.cur.time || "").slice(0, 13); const i = d.hourly.time.findIndex(t => t.slice(0, 13) === p); return i < 0 ? 0 : i; }
+function wxSummary(d, tab, day){
+  const D = d.daily, c = d.cur, [, desc] = wmo(c.weather_code);
+  const rain = i => (D.precipitation_probability_max && D.precipitation_probability_max[i] >= 30) ? `، احتمال بارش ${faNum(D.precipitation_probability_max[i])}٪` : "";
+  const range = i => `بین ${r0(D.temperature_2m_min[i])} تا ${r0(D.temperature_2m_max[i])} درجه`;
+  if(tab === "air"){
+    const a = d.aq && d.aq.current; if(!a || a.us_aqi == null) return `دادهٔ کیفیت هوا برای ${d.place} در دسترس نیست.`;
+    return `شاخص کیفیت هوای ${d.place} الان ${faNum(Math.round(a.us_aqi))} است؛ یعنی «${aqiCat(a.us_aqi)[0]}». ذرات PM2.5: ${faNum(Math.round(a.pm2_5))} میکروگرم.`;
+  }
+  if(tab === "sun"){
+    const S = d.longDaily; if(!S.sunrise) return "دادهٔ طلوع و غروب در دسترس نیست.";
+    const tm = s => faD(s.slice(11, 16));
+    return `در ${d.place} امروز طلوع ${tm(S.sunrise[0])} و غروب ${tm(S.sunset[0])} است` + (S.uv_index_max ? `؛ بیشترین شاخص UV امروز ${faNum(Math.round(S.uv_index_max[0]))}.` : ".");
+  }
+  if(tab === "daily" || tab === "long"){
+    const L = tab === "long" ? d.longDaily : D, n = tab === "long" ? L.time.length : Math.min(7, L.time.length);
+    const mins = L.temperature_2m_min.slice(0, n), maxs = L.temperature_2m_max.slice(0, n);
+    let wet = -1, wp = 0; (L.precipitation_probability_max || []).slice(0, n).forEach((p, i) => { if(p > wp){ wp = p; wet = i; } });
+    return `${d.place} در ${faNum(n)} روز آینده: دما بین ${r0(Math.min(...mins))} تا ${r0(Math.max(...maxs))} درجه` + (wp >= 30 ? `؛ بیشترین احتمال بارش ${wxDayName(L.time[wet], wet)} با ${faNum(wp)}٪.` : "؛ بارش قابل توجهی پیش‌بینی نشده.");
+  }
+  if(day > 0) return `${day === 1 ? "فردا" : "پس‌فردا"} در ${d.place}: ${wmo(D.weather_code[day])[1]}، ${range(day)}${rain(day)}.`;
+  return `الان در ${d.place} ${r0(c.temperature_2m)} درجه و ${desc} است؛ احساس دما ${r0(c.apparent_temperature)}. امروز ${range(0)}${rain(0)}.`;
+}
+function wxCard(d, tab, day){
+  const el = document.createElement("div"); el.className = "wx"; el.dir = "rtl";
+  const c = d.cur, [ic, desc] = wmo(c.weather_code);
+  const aqNow = d.aq && d.aq.current && d.aq.current.us_aqi != null ? d.aq.current.us_aqi : null;
+  el.innerHTML = `<div class="top"><div class="ic">${ic}</div><div class="temp">${deg(c.temperature_2m)}</div>
+    <div class="meta"><b>${escapeHtml(d.place)}</b>${d.admin && d.admin !== d.place ? " · " + escapeHtml(d.admin) : ""} · ${desc}<br>
+    احساس دما ${deg(c.apparent_temperature)} · رطوبت ${faNum(Math.round(c.relative_humidity_2m))}٪ · باد ${r0(c.wind_speed_10m)} کیلومتر ${wdir(c.wind_direction_10m) ? "از " + wdir(c.wind_direction_10m) : ""}${aqNow != null ? ` · <span style="color:${aqiCat(aqNow)[1]}">هوا: ${aqiCat(aqNow)[0]}</span>` : ""}</div></div>
+    <div class="sum" style="margin-top:10px;font-size:14px;line-height:1.9"></div>
+    <div class="tabs"></div><div class="pane"></div>
+    <div class="src"><span>— رفلکس آب‌وهوا (بدون مغز)</span><span>مدل: ${d.model}</span><span>بروزرسانی: ${faD(String(c.time || "").slice(11, 16))}</span>
+    <a target="_blank" rel="noopener" href="https://www.accuweather.com/en/search-locations?query=${encodeURIComponent(d.enName || d.place)}">دیدن در AccuWeather ↗</a></div>`;
+  const TABS = [["hourly","ساعتی"],["daily","۷ روزه"],["long",faNum(d.longDaily.time.length) + " روزه"],["air","کیفیت هوا"],["sun","طلوع، غروب، UV"],["more","جزئیات الان"]];
+  const tabsEl = el.querySelector(".tabs"), pane = el.querySelector(".pane"), sum = el.querySelector(".sum");
+  let hDay = day;
+  const H = d.hourly;
+  const panes = {
+    hourly(){
+      let from, to;
+      if(hDay === 0){ from = wxNowIdx(d); to = from + 24; } else { from = H.time.findIndex(t => t.slice(0, 10) === d.daily.time[hDay]); if(from < 0) from = 0; to = from + 24; }
+      const chips = [0, 1, 2].map(i => `<button data-hd="${i}" class="${i === hDay ? "on" : ""}">${["امروز","فردا","پس‌فردا"][i]}</button>`).join("");
+      let s = `<div class="tabs" style="margin:0 0 8px">${chips}</div><div class="hours">`;
+      for(let i = from; i < Math.min(to, H.time.length); i++){
+        const p = H.precipitation_probability ? H.precipitation_probability[i] : null;
+        s += `<div class="h${i === from && hDay === 0 ? " day0" : ""}">${i === from && hDay === 0 ? "الان" : wxHour(H.time[i])}<b>${wmo(H.weather_code[i])[0]} ${deg(H.temperature_2m[i])}</b>${p != null && p >= 10 ? `<em>💧${faNum(p)}٪</em>` : `<em>&nbsp;</em>`}</div>`;
+      }
+      return s + "</div>";
+    },
+    daily(){ return dayRows(d.daily, Math.min(7, d.daily.time.length)); },
+    long(){ return dayRows(d.longDaily, d.longDaily.time.length); },
+    air(){
+      const a = d.aq && d.aq.current; if(!a) return `<div class="hint">دادهٔ کیفیت هوا در دسترس نیست.</div>`;
+      const [cat, col] = aqiCat(a.us_aqi);
+      const hx = d.aq.hourly && d.aq.hourly.us_aqi ? Math.max(...d.aq.hourly.us_aqi.slice(0, 24).filter(v => v != null)) : null;
+      const cell = (n, v, u) => `<div class="cell">${n}<b>${v == null ? "—" : faNum(Math.round(v))}${u ? ` <small style="font-size:11px;color:#a593c2">${u}</small>` : ""}</b></div>`;
+      return `<div class="grid"><div class="cell">شاخص کیفیت هوا (AQI)<b style="color:${col}">${a.us_aqi == null ? "—" : faNum(Math.round(a.us_aqi))} · ${cat}</b></div>` +
+        cell("ذرات PM2.5", a.pm2_5, "µg/m³") + cell("ذرات PM10", a.pm10, "µg/m³") + cell("گرد و غبار", a.dust, "µg/m³") + cell("ازن", a.ozone, "µg/m³") + cell("دی‌اکسید نیتروژن", a.nitrogen_dioxide, "µg/m³") +
+        (hx != null && isFinite(hx) ? `<div class="cell">بدترین AQI در ۲۴ ساعت آینده<b style="color:${aqiCat(hx)[1]}">${faNum(Math.round(hx))}</b></div>` : "") + `</div>`;
+    },
+    sun(){
+      const S = d.longDaily; if(!S.sunrise) return `<div class="hint">این داده در دسترس نیست.</div>`;
+      const tm = s => faD(s.slice(11, 16)), dl = s => { const m = Math.round(s / 60); return faNum(Math.floor(m / 60)) + " ساعت و " + faNum(m % 60) + " دقیقه"; };
+      let s = `<div class="grid">`;
+      for(let i = 0; i < 3 && i < S.time.length; i++)
+        s += `<div class="cell">${wxDayName(S.time[i], i)} · ${wxDate(S.time[i])}<b>🌅 ${tm(S.sunrise[i])} · 🌇 ${tm(S.sunset[i])}</b>طول روز: ${dl(S.daylight_duration[i])}${S.uv_index_max ? `<br>بیشترین UV: ${faNum(Math.round(S.uv_index_max[i]))}` : ""}</div>`;
+      return s + "</div>";
+    },
+    more(){
+      const cell = (n, v) => `<div class="cell">${n}<b>${v}</b></div>`;
+      const D = d.daily;
+      return `<div class="grid">` + cell("وزش تند باد", r0(c.wind_gusts_10m) + " کیلومتر") + cell("جهت باد", wdir(c.wind_direction_10m) || "—") +
+        cell("فشار هوا", c.pressure_msl == null ? "—" : r0(c.pressure_msl) + " هکتوپاسکال") + cell("پوشش ابر", faNum(Math.round(c.cloud_cover)) + "٪") +
+        cell("دید", c.visibility == null ? "—" : faNum(Math.round(c.visibility / 100) / 10) + " کیلومتر") +
+        cell("بارش امروز", faNum(Math.round((D.precipitation_sum[0] || 0) * 10) / 10) + " میلی‌متر") +
+        (D.snowfall_sum && D.snowfall_sum[0] ? cell("برف امروز", faNum(Math.round(D.snowfall_sum[0] * 10) / 10) + " سانتی‌متر") : "") +
+        cell("روز / شب", c.is_day ? "روز ☀️" : "شب 🌙") + `</div>`;
+    }
+  };
+  function dayRows(L, n){
+    const lo = Math.min(...L.temperature_2m_min.slice(0, n)), hi = Math.max(...L.temperature_2m_max.slice(0, n)), sp = Math.max(1, hi - lo);
+    let s = `<div class="days">`;
+    for(let i = 0; i < n; i++){
+      const a = (L.temperature_2m_min[i] - lo) / sp * 100, b = (L.temperature_2m_max[i] - lo) / sp * 100, p = L.precipitation_probability_max ? L.precipitation_probability_max[i] : null;
+      s += `<div class="d" title="${wmo(L.weather_code[i])[1]} — ${wxDate(L.time[i])}"><span>${wxDayName(L.time[i], i)}</span><span>${wmo(L.weather_code[i])[0]}</span><span>${deg(L.temperature_2m_min[i])}</span>` +
+        `<div class="rng"><i style="right:${a.toFixed(1)}%;left:${(100 - b).toFixed(1)}%"></i></div><span>${deg(L.temperature_2m_max[i])}</span><span class="pp">${p != null && p >= 10 ? "💧" + faNum(p) + "٪" : ""}</span></div>`;
+    }
+    return s + "</div>";
+  }
+  function show(t){
+    tab = t;
+    tabsEl.innerHTML = TABS.map(([k, n]) => `<button data-t="${k}" class="${k === t ? "on" : ""}">${n}</button>`).join("");
+    pane.innerHTML = panes[t]();
+    sum.textContent = wxSummary(d, t === "more" ? "hourly" : t, t === "hourly" ? hDay : 0);
+  }
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    if(b.dataset.t){ show(b.dataset.t); }
+    else if(b.dataset.hd){ hDay = +b.dataset.hd; show("hourly"); }
+  });
+  show(tab);
+  return el;
+}
+async function weatherReflex(text){
+  const it = wxIntent(text); if(!it) return false;
+  const place = it.city || store.get("homeCity", "") || "تهران";
+  setOrb("thinking"); setStatus("🌤 دارم پیش‌بینی ECMWF را می‌گیرم…");
+  try{
+    let d;
+    try{ d = await wxData(place); }
+    catch(err){
+      if(it.city && /شهر پیدا نشد/.test(err.message)){ const m = `شهر «${it.city}» را پیدا نکردم. اسم شهر را دقیق‌تر بگو (مثلاً «هوای تربت حیدریه»).`; addMsg("bot", m, "آب‌وهوا"); speak(m, true); return true; }
+      throw err;
+    }
+    const card = wxCard(d, it.tab, it.day);
+    log.appendChild(card); log.scrollTop = log.scrollHeight;
+    const s = wxSummary(d, it.tab, it.day);
+    history.push({ role:"user", content:text }, { role:"assistant", content:s });
+    setStatus("آماده‌ام."); speak(s, true);
+  }catch(err){ addMsg("bot", "آب‌وهوا را نتوانستم بگیرم: " + err.message, "خطا", true); setStatus("مشکلی پیش آمد."); }
+  finally{ setOrb(""); }
+  return true;
+}
+
 /* ======================= گوی سه‌بعدی (canvas) ======================= */
 (function(){
   const box = $("orb"), cv = $("orbCv"); if(!cv) return;
@@ -4641,7 +4933,7 @@ if(store.get("piperOn", false)) getPiper().catch(() => {});
   }
   const lerp=(a,b,k)=>a+(b-a)*k;
   function col(k, a){ // بنفش تیره ← بنفش روشن
-    const c0=[112,58,178], c1=[226,196,255];
+    const c0=[92,44,150], c1=[192,138,255];
     return `rgba(${Math.round(lerp(c0[0],c1[0],k))},${Math.round(lerp(c0[1],c1[1],k))},${Math.round(lerp(c0[2],c1[2],k))},${a.toFixed(3)})`;
   }
   function rot(p, ax, ay, az){
@@ -4693,14 +4985,14 @@ if(store.get("piperOn", false)) getPiper().catch(() => {});
     // هستهٔ کره
     const cr = R*0.30*(1+0.04*Math.sin(now/600));
     g = ctx.createRadialGradient(cx-cr*0.35, cy-cr*0.4, cr*0.05, cx, cy, cr);
-    g.addColorStop(0, col(Math.min(1,mix+0.55), 0.95)); g.addColorStop(0.35, col(mix, 0.85));
+    g.addColorStop(0, col(Math.min(1,0.45+mix*0.55), 0.95)); g.addColorStop(0.35, col(mix, 0.85));
     g.addColorStop(0.8, `rgba(${Math.round(lerp(30,90,mix))},${Math.round(lerp(10,40,mix))},${Math.round(lerp(55,140,mix))},0.95)`);
     g.addColorStop(1, "rgba(8,3,16,0.9)");
     ctx.shadowColor = col(mix, 0.9); ctx.shadowBlur = (8+18*mix)*dpr;
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,cr,0,7); ctx.fill(); ctx.shadowBlur=0;
     // برق روی هسته
     g = ctx.createRadialGradient(cx-cr*0.4, cy-cr*0.45, 0, cx-cr*0.4, cy-cr*0.45, cr*0.55);
-    g.addColorStop(0,"rgba(255,255,255,0.55)"); g.addColorStop(1,"rgba(255,255,255,0)");
+    g.addColorStop(0,`rgba(235,215,255,${(0.38-0.12*mix).toFixed(2)})`); g.addColorStop(1,"rgba(235,215,255,0)");
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,cr,0,7); ctx.fill();
     drawSegs(front, R, cx, cy);
     // حلقهٔ بیرونی ثابت با درجه‌بندی
@@ -4800,6 +5092,48 @@ if(store.get("piperOn", false)) getPiper().catch(() => {});
 (function(){ const d=document.querySelector("details.top-menu"); if(!d) return;
   d.querySelector(".menu-items").addEventListener("click", e=>{ if(e.target.closest("button")) d.open=false; });
   document.addEventListener("click", e=>{ if(d.open && !d.contains(e.target)) d.open=false; });
+})();
+
+/* ======================= منوی کناری (داک) ======================= */
+(function(){
+  const dock = $("dock"), body = document.body, wide = () => matchMedia("(min-width:900px)").matches;
+  const setHH = () => { const hd = document.querySelector("header"); if(hd) document.documentElement.style.setProperty("--hh", hd.offsetHeight + "px"); };
+  setHH(); addEventListener("resize", setHH);
+  if(store.get("dockOn", true)) body.classList.add("dock-on");
+  $("menuBtn").onclick = () => {
+    if(wide()){ const on = !body.classList.contains("dock-on"); body.classList.toggle("dock-on", on); store.set("dockOn", on); }
+    else body.classList.toggle("dock-open");
+  };
+  $("dockScrim").onclick = () => body.classList.remove("dock-open");
+  $("dockGear").onclick = () => $("gear").click();
+  dock.addEventListener("click", e => { if(e.target.closest("button") && !wide()) body.classList.remove("dock-open"); });
+  addEventListener("keydown", e => { if(e.key === "Escape") body.classList.remove("dock-open"); });
+})();
+
+/* ======================= لبهٔ براق دنبال نشانگر (SpecularRim) ======================= */
+(function(){
+  const SEL = ".bot,.me,#dock,.inwrap,#send,#attach,header .icon-btn,.wx,#settings .sheet,#study .sheet";
+  const tagRims = root => (root.querySelectorAll ? root : document).querySelectorAll(SEL).forEach(el => el.classList.add("rim"));
+  tagRims(document);
+  new MutationObserver(ms => { for(const m of ms) m.addedNodes.forEach(n => { if(n.nodeType === 1){ if(n.matches(SEL)) n.classList.add("rim"); tagRims(n); } }); })
+    .observe(document.body, { childList:true, subtree:true });
+  let px = -9999, py = -9999, raf = 0;
+  const PROX = 250;
+  function paint(){
+    raf = 0;
+    document.querySelectorAll(".rim").forEach(el => {
+      const r = el.getBoundingClientRect();
+      if(r.bottom < 0 || r.top > innerHeight || !r.width) return;
+      const dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
+      const d = Math.hypot(dx, dy);
+      const k = Math.max(0, 1 - d / PROX);
+      el.style.setProperty("--mx", (px - r.left) + "px");
+      el.style.setProperty("--my", (py - r.top) + "px");
+      el.style.setProperty("--ri", (0.18 + 0.7 * k).toFixed(3));
+    });
+  }
+  addEventListener("pointermove", e => { px = e.clientX; py = e.clientY; if(!raf) raf = requestAnimationFrame(paint); }, { passive:true });
+  addEventListener("pointerleave", () => { px = py = -9999; if(!raf) raf = requestAnimationFrame(paint); });
 })();
 </script>
 </body>
