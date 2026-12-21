@@ -151,15 +151,16 @@ const SCOPE = `<div class="hint scope">ORACLE دربارهٔ <b>سازمان‌�
 /* ---------- داشبورد ---------- */
 function dash(){
   const cs = db.cases().slice(0, 6), ms = db.meetings().filter(m => !m.when || Date.parse(m.when) > Date.now() - 86400000).slice(0, 6);
-  $("view").innerHTML = `<div class="card glass">${SCOPE}</div>
+  $("view").innerHTML = `<div class="card glass">${SCOPE}<div class="row" style="margin-top:10px"><input id="gq" class="f" placeholder="🔍 جستجو در همهٔ پرونده‌ها، منبع‌ها، تحلیل‌ها، یادداشت‌ها و رونوشت‌ها"></div><div id="gRes"></div></div>
   <div class="grid2">
     <div class="card glass"><h3>➕ پروندهٔ تازه</h3>${newCaseForm()}</div>
     <div class="card glass"><h3>🗂 پرونده‌های اخیر</h3>${cs.length ? cs.map(caseItem).join("") : "<div class='empty'>هنوز پرونده‌ای نیست.</div>"}</div>
     <div class="card glass"><h3>🤝 جلسه‌های پیش رو</h3>${ms.length ? ms.map(meetItem).join("") : "<div class='empty'>جلسه‌ای ثبت نشده.</div>"}<div class="row"><button class="btn sm" id="goMeet">➕ جلسهٔ تازه</button></div></div>
   </div>`;
   bindNewCase(); bindItems(); $("goMeet").onclick = () => go("meetings");
+  $("gq").oninput = () => { const r = O.searchAll(db.state, $("gq").value); $("gRes").innerHTML = $("gq").value.trim().length < 2 ? "" : r.length ? r.map(x => `<div class="item" data-${x.kind === "case" ? "case" : "meet"}="${x.id}"><b>${esc(x.title)}</b> <span class="hint">— ${esc(x.where)}</span></div>`).join("") : "<div class='empty'>چیزی پیدا نشد.</div>"; bindItems(); };
 }
-const caseItem = c => `<div class="item" data-case="${c.id}"><b>${esc(c.title)}</b><span class="badge">${esc(O.CASE_TYPES[c.type])}</span><div class="hint">${faD((c.sources || []).filter(s => s.status !== "rejected").length)} منبع · ${faD((c.sources || []).filter(s => s.status === "accepted").length)} تأییدشده · ${fdt(c.updated)}</div></div>`;
+const caseItem = c => `<div class="item" data-case="${c.id}"><b>${esc(c.title)}</b><span class="badge">${esc(O.CASE_TYPES[c.type])}</span>${(c.sources || []).some(s => s.fresh) ? `<span class="badge b-claim">📰 ${faD((c.sources || []).filter(s => s.fresh).length)} خبر تازه</span>` : ""}<div class="hint">${faD((c.sources || []).filter(s => s.status !== "rejected").length)} منبع · ${faD((c.sources || []).filter(s => s.status === "accepted").length)} تأییدشده · ${fdt(c.updated)}</div></div>`;
 const meetItem = m => `<div class="item" data-meet="${m.id}"><b>${esc(m.title)}</b><div class="hint">${fdt(m.when)} · ${faD((m.participants || []).length)} نفر${m.report ? " · گزارش ✔" : m.brief ? " · بریف ✔" : ""}</div></div>`;
 function bindItems(){ document.querySelectorAll("[data-case]").forEach(e => e.onclick = () => go("case", e.dataset.case)); document.querySelectorAll("[data-meet]").forEach(e => e.onclick = () => go("meeting", e.dataset.meet)); }
 function newCaseForm(){
@@ -199,7 +200,7 @@ function caseView(){
   const live = (c.sources || []).filter(s => s.status !== "rejected");
   $("view").innerHTML = `<div class="card glass">
     <div class="row"><h2 class="f" style="margin:0">${esc(c.title)} <span class="badge">${esc(O.CASE_TYPES[c.type])}</span></h2>
-      <button class="btn" id="cMore">🔎 ادامهٔ پژوهش</button><button class="btn pri" id="cAn">🧠 تحلیل با مغز اکس</button></div>
+      <button class="btn" id="cMore">🔎 ادامهٔ پژوهش</button><button class="btn" id="cNews">📰 خبرهای تازه</button><button class="btn pri" id="cAn">🧠 تحلیل با مغز اکس</button></div>
     <div class="hint">${c.aliases && c.aliases.length ? "نام‌های دیگر: " + esc(c.aliases.join("، ")) + " · " : ""}${c.en ? "نام انگلیسی: " + esc(c.en) + " · " : ""}${c.website ? "وب‌سایت: <a href='" + esc(c.website) + "' target='_blank' rel='noopener'>" + esc(c.website) + "</a> · " : ""}${c.context ? "هدف: " + esc(c.context) : ""}</div>
     <pre class="hint" style="white-space:pre-wrap;font-family:inherit;margin:8px 0">${esc(faD(O.researchSummary(c)))}</pre>
     <div class="row"><span class="hint" id="cOut"></span></div>
@@ -207,13 +208,19 @@ function caseView(){
   </div>
   <div class="card glass"><h3>🧠 تحلیل‌ها</h3>${(c.analyses || []).length ? c.analyses.map((a, i) => `<details ${i === 0 ? "open" : ""}><summary class="hint">${fdt(a.at)} · ${esc(a.brain)}</summary>${md(a.body, c)}</details>`).join("") : "<div class='empty'>هنوز تحلیلی نیست. «تحلیل با مغز اکس» را بزن. (مغز فقط از منبع‌های همین پرونده استفاده می‌کند.)</div>"}
     <div class="legend hint"><span>راهنما:</span><span class="badge b-accepted">تأییدشده</span><span class="badge b-claim">ادعای خود سازمان</span><span class="badge b-unreviewed">سرنخ</span><span class="badge b-contested">متناقض</span><span class="badge b-historical">تاریخی</span><span class="badge b-rejected">رد شده</span></div></div>
+  <div class="card glass"><details><summary><b>➕ افزودن منبع (لینک، متن یا فایل)</b></summary>
+    <div class="row"><input id="msUrl" class="f" placeholder="لینک صفحه https://…" dir="ltr"><button class="btn sm" id="msUrlGo">افزودن لینک</button></div>
+    <div class="row"><input id="msTitle" class="f" placeholder="عنوان سند (برای متن یا فایل)"></div>
+    <textarea id="msText" rows="4" placeholder="متن سند، بروشور، ایمیل کاری یا هر متنی که خودت داری"></textarea>
+    <div class="row"><button class="btn sm" id="msTextGo">افزودن متن</button><label class="btn sm">📄 انتخاب فایل PDF یا متنی<input id="msFile" type="file" accept=".pdf,.txt,.md,text/plain,application/pdf" style="display:none"></label><span class="hint" id="msOut"></span></div>
+    <div class="hint">منبع‌های دستی هم «سرنخ» حساب می‌شوند تا خودت تأییدشان کنی.</div></details></div>
   <div class="card glass"><div class="row"><h3 class="f" style="margin:0">📚 منبع‌ها (${faD(live.length)})</h3><select id="sF"><option value="">همه</option>${Object.entries(O.SRC_STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div><div id="sList"></div></div>
   <div class="card glass"><details><summary><b>🕘 تاریخچهٔ جستجو و تغییرات</b></summary>
     <table><tr><th>عبارت</th><th>چرا</th><th>نتیجه</th><th>زمان</th></tr>${(c.queries || []).map(q => `<tr><td>${esc(q.q)}</td><td>${esc(q.why || "")}</td><td>${faD(q.count)}${q.error ? " — " + esc(q.error) : ""}${q.failed && q.failed.length ? "<br><span class='hint'>بی‌جواب: " + esc(q.failed.join("، ")) + "</span>" : ""}</td><td>${fdt(q.at)}</td></tr>`).join("")}</table>
     <h3 style="margin-top:12px">گزارش تغییرات</h3><table>${(c.audit || []).slice().reverse().map(a => `<tr><td>${fdt(a.at)}</td><td>${esc(a.action)}</td><td>${esc(a.detail || "")}</td></tr>`).join("")}</table></details></div>`;
   const drawS = () => {
     const f = $("sF").value, l = (c.sources || []).filter(s => !f || s.status === f);
-    $("sList").innerHTML = l.length ? l.map(s => `<div class="src st-${s.status}" data-s="${s.id}"><div class="t"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <span class="badge b-${s.status}">${O.SRC_STATUS[s.status]}</span>${s.kind === "claim" ? "<span class='badge b-claim'>ادعای خود سازمان</span>" : ""}</div>
+    $("sList").innerHTML = l.length ? l.map(s => `<div class="src st-${s.status}" data-s="${s.id}"><div class="t"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <span class="badge b-${s.status}">${O.SRC_STATUS[s.status]}</span>${s.kind === "claim" ? "<span class='badge b-claim'>ادعای خود سازمان</span>" : ""}${s.fresh ? "<span class='badge b-claim'>📰 تازه</span>" : ""}${s.manual ? "<span class='badge'>دستی</span>" : ""}</div>
       <div class="hint">${esc(s.source)} · پیدا شده با «${esc(s.foundBy)}» · آخرین مشاهده ${fdt(s.lastSeen)}${s.published ? " · انتشار " + esc(s.published) : ""}</div>
       <div style="font-size:13px">${esc((s.snippet || "").slice(0, 400))}</div>${s.note ? `<div class="hint">📝 ${esc(s.note)}</div>` : ""}
       <div class="row"><select data-st>${Object.entries(O.SRC_STATUS).map(([k, v]) => `<option value="${k}"${k === s.status ? " selected" : ""}>${v}</option>`).join("")}</select><button class="btn sm" data-read>📖 خواندن متن کامل</button><button class="btn sm" data-note>📝 یادداشت/مبنای تأیید</button></div></div>`).join("") : "<div class='empty'>منبعی نیست.</div>";
@@ -225,6 +232,12 @@ function caseView(){
     });
   };
   $("sF").onchange = drawS; drawS();
+  if((c.sources || []).some(x => x.fresh)){ setTimeout(async () => { c.sources.forEach(x => delete x.fresh); await db.save({ noSync:true }); }, 1500); }
+  const msDone = async (pr, label) => { $("msOut").textContent = "در حال افزودن…"; try{ const x = await pr; await db.save(); toast("«" + x.title.slice(0, 40) + "» اضافه شد."); render(); }catch(e){ $("msOut").textContent = "❌ " + e.message; } };
+  $("msUrlGo").onclick = () => msDone(O.addManualSource(c, { url:$("msUrl").value }));
+  $("msTextGo").onclick = () => msDone(O.addManualSource(c, { title:$("msTitle").value, text:$("msText").value }));
+  $("msFile").onchange = async e => { const f = e.target.files[0]; if(!f) return; $("msOut").textContent = "خواندن فایل…"; try{ const t = /pdf$/i.test(f.name) || f.type === "application/pdf" ? await O.extractPdfText(f) : (await f.text()).slice(0, 20000); if(!t.trim()) throw new Error("متنی در فایل پیدا نشد (اگر PDF اسکن‌شده است، متن ندارد)."); msDone(O.addManualSource(c, { title:$("msTitle").value || f.name, text:t })); }catch(err){ $("msOut").textContent = "❌ " + err.message; } };
+  $("cNews").onclick = async () => { $("cNews").disabled = true; $("cOut").textContent = "بررسی خبرهای تازه…"; try{ const n = await O.checkNews(c); await db.save(); toast(n ? faD(n) + " خبر تازه اضافه شد." : "خبر تازه‌ای پیدا نشد."); }catch(e){ toast("❌ " + e.message); } render(); };
   $("cMore").onclick = async () => { $("cMore").disabled = true; try{ await runResearch(c, true, $("cOut")); }catch(e){ toast("❌ " + e.message); } render(); };
   $("cAn").onclick = async () => { $("cAn").disabled = true; $("cOut").textContent = "مغز در حال تحلیل است…"; try{ await O.analyzeCase(c, cfg.brains); db.log("analysis", c.title); await db.save(); }catch(e){ toast("❌ " + e.message, 6000); } render(); };
   $("cMd").onclick = () => download(c.title + ".md", O.caseMarkdown(c));
@@ -270,12 +283,13 @@ function meetingView(){
   </div>
   <div class="card glass"><h3>🎙 رونویسی زنده و یادداشت</h3>
     <div class="row">${!SR ? "<span class='hint'>این مرورگر تبدیل گفتار به متن ندارد (Chrome یا Edge لازم است). یادداشت دستی کار می‌کند.</span>" : !ok ? "<span class='hint'>⛔ رونویسی قفل است تا همهٔ شرکت‌کنندگان رضایت بدهند.</span>" : `<button class="btn pri" id="rStart">${recOn ? (recPaused ? "▶ ادامه" : "⏸ مکث") : "● شروع رونویسی"}</button>${recOn ? '<button class="btn danger" id="rStop">⏹ پایان</button><span class="rec"><i></i>' + (recPaused ? "مکث" : "در حال رونویسی") + "</span>" : ""}`}</div>
+    ${ok ? `<div class="row"><label class="btn sm">📁 رونویسی فایل صوتی جلسه<input id="afile" type="file" accept="audio/*,video/*" style="display:none"></label><select id="alang"><option value="fa">فارسی</option><option value="en">انگلیسی</option></select><span class="hint" id="aOut">روی خود دستگاه انجام می‌شود؛ فایل جایی فرستاده یا ذخیره نمی‌شود.</span></div>` : ""}
     <div class="hint">صدا ضبط یا ذخیره نمی‌شود؛ فقط متن. رونوشت‌ها بعد از ${faD((db.state.settings || {}).transcriptDays || 30)} روز خودکار پاک می‌شوند.${m.transcriptExpired ? " (رونوشت قبلی طبق سیاست نگهداری پاک شد)" : ""}</div>
     <div id="trBox" style="max-height:260px;overflow:auto;margin:8px 0">${(m.transcript || []).map((x, i) => `<div class="tr"><span class="hint">${fdt(x.t).split("،").pop()}</span> ${esc(x.text)} <button class="btn sm" data-trd="${i}">✖</button></div>`).join("")}</div>
     ${(m.transcript || []).length ? '<div class="row"><button class="btn sm danger" id="trClear">پاک کردن کل رونوشت</button></div>' : ""}
     <textarea id="mNotes" rows="6" placeholder="یادداشت‌های تو">${esc(m.notes)}</textarea></div>
   <div class="card glass"><h3>🧾 گزارش پس از جلسه</h3>${m.report ? md(m.report.body) + `<div class="hint">${fdt(m.report.at)} · ${esc(m.report.brain)}</div>` : "<div class='empty'>بعد از جلسه، از روی یادداشت و رونوشت ساخته می‌شود.</div>"}
-    <div class="row"><button class="btn pri" id="mRep">🧠 ساخت گزارش</button><button class="btn sm" id="mAsk">✦ کارهای بعدی را به اکس بده</button></div></div>`;
+    <div class="row"><button class="btn pri" id="mRep">🧠 ساخت گزارش</button><button class="btn sm" id="mAsk">✦ کارهای بعدی را به اکس بده</button><button class="btn sm" id="mOrgs">🏢 سازمان‌های نام‌برده</button></div><div id="orgList"></div></div>`;
   const save = async () => { m.updated = Date.now(); await db.save(); };
   $("mW").onchange = async e => { m.when = e.target.value ? new Date(e.target.value).toISOString() : ""; await save(); };
   $("mC").onchange = async e => { m.caseId = e.target.value; await save(); render(); };
@@ -290,6 +304,28 @@ function meetingView(){
   if($("rStop")) $("rStop").onclick = () => stopRec();
   $("mBrief").onclick = async () => { $("mBrief").disabled = true; $("mBrief").textContent = "در حال ساخت…"; try{ await O.meetingBrief(m, c, cfg.brains); await save(); }catch(e){ toast("❌ " + e.message, 6000); } render(); };
   $("mRep").onclick = async () => { $("mRep").disabled = true; $("mRep").textContent = "در حال ساخت…"; try{ await O.meetingReport(m, cfg.brains); db.log("report", m.title); await save(); }catch(e){ toast("❌ " + e.message, 6000); } render(); };
+  if($("afile")) $("afile").onchange = async e => {
+    const f = e.target.files[0]; if(!f) return;
+    if(!O.consentOK(m)){ toast("بدون رضایت همهٔ شرکت‌کنندگان نمی‌شود."); return; }
+    try{
+      db.log("file_transcription_started", m.title + " / " + f.name);
+      const r = await O.transcribeFile(f, t => { if($("aOut")) $("aOut").textContent = t; }, $("alang").value);
+      const base = m.when ? Date.parse(m.when) : Date.now();
+      r.segments.forEach(sg => m.transcript.push({ t:new Date(base + sg.offset * 1000).toISOString(), text:sg.text, from:"file" }));
+      await save(); toast("رونویسی تمام شد: " + faD(r.segments.length) + " بخش."); render();
+    }catch(err){ if($("aOut")) $("aOut").textContent = "❌ " + err.message; }
+  };
+  $("mOrgs").onclick = async () => {
+    const txt = [m.report && m.report.body, m.notes, (m.transcript || []).map(x => x.text).join("\n")].filter(Boolean).join("\n");
+    if(!txt.trim()){ toast("اول یادداشت، رونوشت یا گزارش لازم است."); return; }
+    $("orgList").innerHTML = "<div class='hint'>در حال پیدا کردن…</div>";
+    try{
+      const list = await O.extractOrgs(txt, cfg.brains);
+      $("orgList").innerHTML = list.length ? list.map((o, i) => { const ex = db.findCase(o.name); return `<div class="row"><b>${esc(o.name)}</b><span class="badge">${esc(O.CASE_TYPES[o.type])}</span>${ex ? `<button class="btn sm" data-oc="${ex.id}">باز کردن پرونده</button>` : `<button class="btn sm" data-on="${i}">➕ ساخت پرونده و پژوهش</button>`}</div>`; }).join("") : "<div class='hint'>سازمانی پیدا نشد.</div>";
+      $("orgList").querySelectorAll("[data-oc]").forEach(b => b.onclick = () => go("case", b.dataset.oc));
+      $("orgList").querySelectorAll("[data-on]").forEach(b => b.onclick = async () => { const o = list[+b.dataset.on]; b.disabled = true; b.textContent = "در حال پژوهش…"; const c2 = db.newCase({ type:o.type, title:o.name, context:"نام‌برده در جلسهٔ «" + m.title + "»" }); await db.save(); await runResearch(c2, false, null); go("case", c2.id); });
+    }catch(err){ $("orgList").innerHTML = "<div class='hint'>❌ " + esc(err.message) + "</div>"; }
+  };
   $("mAsk").onclick = () => askAxiom("از گزارش جلسهٔ «" + m.title + "» در ORACLE، کارهای بعدی را یادآوری کن:\n" + (m.report ? m.report.body.slice(0, 1500) : m.notes.slice(0, 1500)));
   $("mMd").onclick = () => download("جلسه " + m.title + ".md", O.meetingMarkdown(m, c));
   $("mDel").onclick = async () => { if(!confirm("جلسه و یادداشت/رونوشتش حذف شود؟")) return; if(recOn) stopRec(); db.delMeeting(m.id); await db.save(); go("meetings"); };
@@ -319,11 +355,14 @@ function settings(){
   <div class="card glass"><h3>🛡 حریم خصوصی و نگهداری</h3>${SCOPE}
     <ul class="hint"><li>فقط منبع‌های عمومی و بدون لاگین؛ بدون دور زدن محدودیت سایت‌ها.</li><li>رونویسی فقط با رضایت همهٔ شرکت‌کنندگان؛ صدا ذخیره نمی‌شود.</li><li>تحلیل‌ها از منبع‌های خود پرونده استفاده می‌کنند و «تحلیل ORACLE» را از «واقعیت منبع» جدا می‌نویسند.</li><li>هیچ صفت حساسی (مذهب، سیاست، سلامت و…) استنباط نمی‌شود.</li></ul>
     <div class="row">رونوشت جلسه‌ها بعد از <input id="sDays" type="number" min="1" max="365" value="${st.transcriptDays}" style="width:80px"> روز پاک شود.</div>
-    <div class="row"><button class="btn danger" id="sWipe">🗑 پاک کردن همهٔ داده‌های ORACLE</button></div></div>
+    <div class="row"><button class="btn sm" id="sExp">⬇ پشتیبان (JSON)</button><label class="btn sm">⬆ بازگردانی پشتیبان<input id="sImp" type="file" accept=".json,application/json" style="display:none"></label><button class="btn danger" id="sWipe">🗑 پاک کردن همهٔ داده‌های ORACLE</button></div>
+    <div class="hint">فایل پشتیبان رمزگذاری‌شده نیست؛ جای امن نگهش دار و جایی آپلودش نکن.</div></div>
   <div class="card glass"><details><summary><b>🧾 گزارش فعالیت (audit)</b></summary><table>${(db.state.audit || []).slice(-100).reverse().map(a => `<tr><td>${fdt(a.at)}</td><td>${esc(a.action)}</td><td>${esc(a.detail || "")}</td></tr>`).join("")}</table></details></div>
   <div class="card glass"><h3>📲 نصب مثل برنامه</h3><div class="hint">در Chrome/Edge: منوی مرورگر ← «نصب ORACLE» یا «Add to Home screen». روی گوشی و لپ‌تاپ هر دو کار می‌کند.</div><div class="hint">ORACLE ${O.VERSION}</div></div>`;
   $("sDays").onchange = async e => { st.transcriptDays = Math.max(1, Math.min(365, +e.target.value || 30)); await db.save(); db.retention(); };
   $("sWipe").onclick = async () => { if(!confirm("همهٔ پرونده‌ها، جلسه‌ها و گزارش‌های ORACLE روی این دستگاه پاک شود؟ (نسخهٔ همگام‌سازی هم با اجرای بعدی جایگزین می‌شود)")) return; await db.wipeAll(); toast("پاک شد."); go("dash"); };
+  $("sExp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([O.exportBackup(db.state)], { type:"application/json" })); a.download = "ORACLE-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); db.log("backup_exported", ""); db.save({ noSync:true }); };
+  $("sImp").onchange = async e => { const f = e.target.files[0]; if(!f) return; try{ const n = await db.importBackup(await f.text()); toast("بازگردانی شد: " + faD(Math.max(0, n)) + " مورد تازه."); render(); }catch(err){ toast("❌ " + err.message); } };
   $("sNow").onclick = async () => { $("sOut").textContent = "…"; try{ await db.pull(); await db.push(); $("sOut").textContent = "✅ همگام شد"; }catch(e){ $("sOut").textContent = "❌ " + e.message; } };
 }
 start().catch(e => { $("view").innerHTML = "<div class='card glass'>خطا: " + esc(e.message) + "</div>"; });

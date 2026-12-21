@@ -286,6 +286,12 @@ export class OracleStore {
   }
   delMeeting(id){ const m = this.getMeeting(id); if(m){ Object.assign(m, { deleted:true, notes:"", transcript:[], brief:null, report:null, participants:[], updated:Date.now() }); this.log("meeting_deleted", m.title); } }
   async wipeAll(){ this.state = EMPTY(); this.state.wipedAt = Date.now(); await this.save(); }
+  async importBackup(txt){
+    const j = JSON.parse(txt); if(!j || j.app !== "ORACLE" || !Array.isArray(j.cases)) throw new Error("این فایل پشتیبان ORACLE نیست.");
+    const n0 = this.state.cases.length + this.state.meetings.length;
+    this.merge({ cases:j.cases, meetings:j.meetings || [] }); this.log("backup_imported", (j.cases.length) + " پرونده");
+    await this.save(); return this.state.cases.length + this.state.meetings.length - n0;
+  }
   /* همگام‌سازی رمزگذاری‌شده در شاخهٔ axiom-data (همان مخزن و توکن اکس) */
   async gh(path, opts){ return fetch("https://api.github.com/repos/" + this.sync.repo.trim() + path, Object.assign({ cache:"no-store" }, opts || {}, { headers:Object.assign({ "Accept":"application/vnd.github+json", "Authorization":"Bearer " + this.sync.token.trim() }, (opts && opts.headers) || {}) })); }
   async encSync(obj){ const salt = crypto.getRandomValues(new Uint8Array(16)), key = await deriveKey(this.pass, salt); return JSON.stringify(Object.assign({ v:1, salt:b64(salt) }, await encWith(key, obj))); }
@@ -322,3 +328,91 @@ export class OracleStore {
     }
   }
 }
+
+/* ======================= افزوده‌های نسخهٔ 2.1 ======================= */
+/* منبع دستی: لینک (خوانده می‌شود)، یا متن/فایل خود کاربر */
+export async function addManualSource(c, o){
+  c.sources = c.sources || []; c.audit = c.audit || [];
+  let { url = "", title = "", text = "" } = o || {};
+  url = String(url).trim();
+  if(url && !/^https?:\/\//.test(url)) throw new Error("لینک باید با http یا https شروع شود.");
+  if(url && c.sources.some(s => s.url === url)) throw new Error("این منبع قبلاً در پرونده هست.");
+  if(url && !text){ text = await readPage(url); }
+  if(!url && !String(text).trim()) throw new Error("لینک یا متن منبع را وارد کن.");
+  const s = { id:uid("s"), title:String(title || (url ? url.replace(/^https?:\/\//, "").slice(0, 80) : "سند واردشده توسط تو")).slice(0, 200), url:url || "", snippet:String(text).slice(0, 400), text:String(text).slice(0, 12000),
+    source:url ? "افزوده‌شده توسط تو (لینک)" : "سند واردشده توسط تو", foundBy:"ورود دستی", status:"unreviewed", lastSeen:now(), added:now(), manual:true };
+  if(!s.url) s.url = "#doc-" + s.id;
+  c.sources.push(s); c.audit.push({ at:now(), action:"manual_source", detail:s.title.slice(0, 80) }); c.updated = Date.now();
+  return s;
+}
+export async function extractPdfText(file, maxPages){
+  const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  const doc = await pdfjs.getDocument({ data:await file.arrayBuffer() }).promise;
+  let out = "";
+  for(let i = 1; i <= Math.min(doc.numPages, maxPages || 40); i++){ const pg = await doc.getPage(i); const tc = await pg.getTextContent(); out += tc.items.map(x => x.str).join(" ") + "\n"; if(out.length > 20000) break; }
+  return out.trim();
+}
+/* خبرهای تازه دربارهٔ پرونده (GDELT) */
+export async function checkNews(c){
+  c.sources = c.sources || [];
+  const q = c.en || c.title;
+  const items = await S["خبرها (GDELT)"](q);
+  let added = 0;
+  for(const x of items){ if(!x.url || c.sources.some(s => s.url === x.url)) continue; c.sources.push({ id:uid("s"), title:String(x.title).slice(0, 200), url:x.url, snippet:x.snippet || "", source:"خبرها (GDELT)", foundBy:"بررسی خبرهای تازه", published:x.published || "", status:"unreviewed", lastSeen:now(), added:now(), fresh:true }); added++; }
+  c.newsCheckedAt = now(); c.queries = c.queries || []; c.queries.push({ q, why:"بررسی خبرهای تازه", at:now(), count:items.length, sources:["خبرها (GDELT)"] });
+  c.updated = Date.now();
+  return added;
+}
+/* سازمان‌ها/محصول‌های نام‌برده در متن جلسه (فقط سازمان؛ نه افراد) */
+export async function extractOrgs(text, brains){
+  const r = await chat(brains, [{ role:"system", content:"Extract ONLY organizations, companies, institutions and products/technologies named in the text. Do NOT include people. Reply with a JSON array of objects {\"name\":string,\"type\":\"company\"|\"organization\"|\"technology\"} and nothing else. Max 12." },
+    { role:"user", content:String(text).slice(0, 12000) }], { maxTokens:600 });
+  const m = /\[[\s\S]*\]/.exec(r.text); if(!m) return [];
+  try{ return JSON.parse(m[0]).filter(x => x && x.name && CASE_TYPES[x.type]).slice(0, 12).map(x => ({ name:String(x.name).slice(0, 100), type:x.type })); }catch(e){ return []; }
+}
+/* جستجو در همهٔ داده‌های ORACLE */
+export function searchAll(state, q){
+  const s = String(q || "").trim().toLowerCase(); if(s.length < 2) return [];
+  const hit = t => String(t || "").toLowerCase().includes(s), out = [];
+  for(const c of state.cases.filter(x => !x.deleted)){
+    if(hit(c.title) || hit(c.context) || (c.aliases || []).some(hit)) out.push({ kind:"case", id:c.id, title:c.title, where:"عنوان پرونده" });
+    (c.sources || []).forEach(x => { if(hit(x.title) || hit(x.snippet) || hit(x.note)) out.push({ kind:"case", id:c.id, title:c.title, where:"منبع: " + x.title.slice(0, 60) }); });
+    (c.analyses || []).forEach(a => { if(hit(a.body)) out.push({ kind:"case", id:c.id, title:c.title, where:"تحلیل " + new Date(a.at).toLocaleDateString("fa-IR") }); });
+  }
+  for(const m of state.meetings.filter(x => !x.deleted)){
+    if(hit(m.title) || hit(m.goal)) out.push({ kind:"meeting", id:m.id, title:m.title, where:"عنوان جلسه" });
+    if(hit(m.notes)) out.push({ kind:"meeting", id:m.id, title:m.title, where:"یادداشت‌ها" });
+    if((m.transcript || []).some(x => hit(x.text))) out.push({ kind:"meeting", id:m.id, title:m.title, where:"رونوشت" });
+    if(m.report && hit(m.report.body)) out.push({ kind:"meeting", id:m.id, title:m.title, where:"گزارش" });
+  }
+  const seen = new Set(); return out.filter(x => { const k = x.kind + x.id + x.where; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0, 50);
+}
+/* رونویسی فایل صوتی جلسه روی خود دستگاه (Whisper فارسی؛ فایل جایی فرستاده یا ذخیره نمی‌شود) */
+let _wh = null;
+export async function transcribeFile(file, onProgress, lang){
+  onProgress = onProgress || (() => {});
+  if(!_wh){
+    const T = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1");
+    let gpu = false; try{ gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); }catch(e){}
+    const prog = p => { if(p && p.status === "progress" && p.total) onProgress("دانلود مدل Whisper (فقط بار اول): ٪" + Math.round(p.loaded * 100 / p.total)); };
+    _wh = await T.pipeline("automatic-speech-recognition", lang === "en" ? "onnx-community/whisper-base" : "onnx-community/whisper-small-fa-ONNX",
+      gpu ? { device:"webgpu", dtype:{ encoder_model:"fp16", decoder_model_merged:"q4" }, progress_callback:prog } : { dtype:{ encoder_model:"q8", decoder_model_merged:"q8" }, progress_callback:prog });
+  }
+  onProgress("خواندن فایل صوتی…");
+  const AC = self.AudioContext || self.webkitAudioContext; const ac = new AC();
+  const dec = await ac.decodeAudioData(await file.arrayBuffer()); try{ ac.close(); }catch(e){}
+  const off = new OfflineAudioContext(1, Math.ceil(dec.duration * 16000), 16000);
+  const src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start();
+  const audio = (await off.startRendering()).getChannelData(0);
+  const seg = 30 * 16000, out = [];
+  for(let i = 0; i < audio.length; i += seg){
+    onProgress("رونویسی: " + Math.min(100, Math.round(i * 100 / audio.length)) + "٪ (" + Math.round(dec.duration / 60) + " دقیقه صدا)");
+    const r = await _wh(audio.subarray(i, Math.min(audio.length, i + seg)), { language:lang === "en" ? "english" : "persian", task:"transcribe" });
+    const t = String((r && r.text) || "").trim();
+    if(t) out.push({ offset:Math.round(i / 16000), text:t });
+  }
+  return { duration:dec.duration, segments:out };
+}
+/* پشتیبان: خروجی JSON (رمزگذاری‌نشده — فقط برای نگهداری امن) و بازگردانی با ادغام */
+export function exportBackup(state){ return JSON.stringify({ app:"ORACLE", version:VERSION, exportedAt:now(), cases:state.cases, meetings:state.meetings, settings:state.settings }, null, 1); }
