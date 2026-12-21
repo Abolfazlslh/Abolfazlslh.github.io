@@ -705,6 +705,20 @@ details.exam summary{cursor:pointer;line-height:1.9}
     <p class="hint">وقتی روشن باشد، فشار دادن دکمهٔ هدفون (در AirPods: فشار ساقه یا دو ضربه) اکس را به گوش دادن می‌اندازد؛ بعد از تمام‌شدن حرفت خودش متوجه می‌شود و جواب را در هدفون می‌گوید. اگر اکس دارد حرف می‌زند، همان دکمه ساکتش می‌کند.
       صفحهٔ اکس باید باز بماند (قفل‌شدن صفحهٔ گوشی آن را متوقف می‌کند). با دکمهٔ 🎧 بالای صفحه هم روشن/خاموش می‌شود.</p>
     <label class="toggle"><input type="checkbox" id="hpOn"> حالت هدفون روشن</label>
+    <div class="brain">
+      <b>دکمه‌های هدفون</b>
+      <div class="hint">یک بار زدن: گوش می‌دهم (یا اگر حرف می‌زنم، ساکت می‌شوم) — دو بار زدن: ساکت شو — سه بار زدن: جواب آخر را دوباره بگو. وقتی گوش دادن شروع و تمام می‌شود، یک «دینگ» کوتاه می‌شنوی.</div>
+      <b style="display:block;margin-top:10px">🗣 میانبر Siri در آیفون (بدون باز بودن اکس)</b>
+      <div class="hint">با این میانبر می‌گویی «Hey Siri، اکس»، حرفت را می‌زنی و اکس باز می‌شود و خودش جواب می‌دهد. آدرس زیر یک کلید مخصوص همین دستگاه دارد؛ آن را جایی نفرست. کارهای خطرناک (تماس، پیامک، بستن برنامه) همچنان تأیید تو را در صفحه می‌خواهند.</div>
+      <div class="row"><input id="sayUrl" readonly dir="ltr" style="flex:1"><button class="icon-btn small" id="sayCopy">کپی</button><button class="icon-btn small" id="sayNew">کلید تازه</button></div>
+      <ol class="hint" style="margin:6px 0 0;padding-inline-start:18px">
+        <li>برنامهٔ Shortcuts (میان‌برها) را باز کن ← ➕ ← اسمش را بگذار «اکس».</li>
+        <li>کار «Dictate Text» (دیکته کردن متن) را اضافه کن و زبانش را فارسی بگذار.</li>
+        <li>کار «URL» را اضافه کن، آدرس بالا را در آن بچسبان و بلافاصله بعد از <code>say=</code> متغیر «Dictated Text» را بگذار.</li>
+        <li>کار «Open URLs» را اضافه کن. تمام.</li>
+      </ol>
+      <div class="hint">در Safari آیفون، پخش خودکار صدا گاهی بدون لمس صفحه مجاز نیست؛ اگر جواب را نشنیدی، دکمهٔ «🔊 پخش صدا» زیر جواب را بزن.</div>
+    </div>
 
     <h3>🌙 مغز شبانه و یادگیری</h3>
     <p class="hint">زیر جواب‌های مغز 👍 یا 👎 بزن (یا بگو «عالی بود» / «اشتباه بود»). جواب‌های 👍 «جواب تأییدشده» می‌شوند: اگر دوباره همان را بپرسی، فوری و رایگان از همین‌ها جواب می‌گیری، و مغزها (مخصوصاً مغز آفلاین) از آن‌ها به‌عنوان نمونه یاد می‌گیرند. کارهای سنگین را هم می‌شود «برای شب» گذاشت: وقتی اکس بی‌کار باز است (شب یا هر وقت بی‌کار بود)، با ارزان‌ترین مغز انجامشان می‌دهد و نتیجه را صبح نشان می‌دهد.</p>
@@ -714,6 +728,15 @@ details.exam summary{cursor:pointer;line-height:1.9}
       <div class="row"><button class="icon-btn small" id="ngRun">▶ کارهای صف را الان انجام بده</button><button class="icon-btn small" id="lrClear">پاک کردن جواب‌های تأییدشده</button></div>
       <div class="hint" id="lrInfo"></div>
       <div id="ngList"></div>
+    </div>
+    <div class="brain">
+      <b>☁ مغز شبانهٔ ابری (بدون روشن ماندن هیچ دستگاهی)</b>
+      <div class="hint">هر شب حدود ساعت ۲، گیت‌هاب کارهای صف را با مدل‌های رایگان GitHub Models (مثل GPT-4.1) انجام می‌دهد، در وب می‌گردد و نتیجه را صبح در گزارش صبحگاهی می‌بینی. کارها و جواب‌ها با «کلید شبانه» رمز می‌شوند. همگام‌سازی گیت‌هاب باید روشن باشد. سهم رایگان محدود است؛ هر شب حداکثر چند کار انجام می‌شود و بقیه برای شب بعد می‌ماند.</div>
+      <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="ncOn"> مغز شبانهٔ ابری روشن</label></div>
+      <div class="row"><input id="ncKeyBox" readonly dir="ltr" style="flex:1" placeholder="کلید شبانه (با روشن کردن ساخته می‌شود)"><button class="icon-btn small" id="ncCopy">کپی کلید</button><button class="icon-btn small" id="ncNew">کلید تازه</button></div>
+      <div class="row"><button class="icon-btn small" id="ncPull">☁ دریافت نتیجه‌ها</button></div>
+      <div class="hint">کلید را <b>فقط</b> در گیت‌هاب بگذار: مخزن ← Settings ← Secrets and variables ← Actions ← New repository secret ← نام: <code>NIGHT_KEY</code>. آن را در چت یا جای دیگری نفرست.</div>
+      <div class="hint" id="ncOut"></div>
     </div>
     <h3>دفتر یادگیری</h3>
     <p class="hint">همهٔ جواب‌های مغزها اینجا جمع می‌شود (فقط روی همین دستگاه). <span id="memCount"></span></p>
@@ -1911,7 +1934,26 @@ async function remember(q, a, brain){
 const $ = id => document.getElementById(id);
 const log = $("log"), orb = $("orb");
 function setStatus(s){ $("status").textContent = s; }
-function setOrb(state){ orb.className = "xorb" + (state ? " " + state : ""); }
+let orbPrev = "";
+function setOrb(state){
+  const was = orbPrev; orbPrev = state || "";
+  orb.className = "xorb" + (state ? " " + state : "");
+  if(orbPrev === "listening" && was !== "listening") earcon(true);
+  else if(was === "listening" && orbPrev !== "listening") earcon(false);
+}
+/* صدای کوتاه «دینگ» در حالت هدفون: بالا رونده = گوش می‌دهم، پایین رونده = تمام شد */
+function earcon(up){
+  if(typeof hpActive === "undefined" || !hpActive) return;
+  try{
+    const C = earcon.c || (earcon.c = new (window.AudioContext || window.webkitAudioContext)());
+    if(C.state === "suspended") C.resume().catch(() => {});
+    const o = C.createOscillator(), g = C.createGain(), t = C.currentTime;
+    o.type = "sine";
+    o.frequency.setValueAtTime(up ? 660 : 880, t); o.frequency.linearRampToValueAtTime(up ? 990 : 520, t + 0.13);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + 0.22);
+  }catch(e){}
+}
 
 function addMsg(who, text, tag, isErr){
   const d = document.createElement("div");
@@ -2062,6 +2104,26 @@ function hpTrigger(){
   toggleMic();
   hpResume();
 }
+/* دو بار زدن دکمهٔ ایرپاد (آهنگ بعدی) = ساکت شو و گوش نده */
+function hpStop(){
+  try{ stopSpeaking(); }catch(e){}
+  try{ speechSynthesis.cancel(); }catch(e){}
+  try{ if(listening && rec) rec.stop(); }catch(e){}
+  try{ if(mediaRec && mediaRec.state === "recording") mediaRec.stop(); }catch(e){}
+  setOrb(""); setStatus("ساکت شدم."); hpResume();
+}
+/* سه بار زدن (آهنگ قبلی) = جواب آخر را دوباره بگو */
+function lastBotText(){
+  if(typeof lastAnswer !== "undefined" && lastAnswer && lastAnswer.a) return lastAnswer.a;
+  const el = [...document.querySelectorAll(".msg.bot")].pop();
+  return el ? el.innerText.replace(/🔊 پخش صدا/g, "").trim() : "";
+}
+function hpRepeat(){
+  const t = lastBotText();
+  if(!t){ setStatus("هنوز جوابی نداده‌ام که تکرار کنم."); hpResume(); return; }
+  try{ stopSpeaking(); }catch(e){}
+  speak(t, /[\u0600-\u06FF]/.test(t)); hpResume();
+}
 function hpResume(){ if(hpActive && hpLoop && hpLoop.paused){ hpLoop.play().catch(() => {}); } }
 function setHeadphone(on){
   store.set("hpOn", !!on);
@@ -2078,9 +2140,10 @@ function setHeadphone(on){
   hpLoop.play().then(() => {
     hpActive = true;
     try{ navigator.mediaSession.metadata = new MediaMetadata({ title:"AXIOM", artist:"دکمهٔ هدفون را بزن تا گوش بدهم" }); }catch(e){}
-    ["play","pause","nexttrack","previoustrack","stop"].forEach(a => { try{ navigator.mediaSession.setActionHandler(a, () => hpTrigger()); }catch(e){} });
+    const acts = { play:hpTrigger, pause:hpTrigger, stop:hpTrigger, nexttrack:hpStop, previoustrack:hpRepeat };
+    Object.keys(acts).forEach(a => { try{ navigator.mediaSession.setActionHandler(a, () => acts[a]()); }catch(e){} });
     try{ navigator.mediaSession.playbackState = "playing"; }catch(e){}
-    setStatus("🎧 حالت هدفون روشن است. دکمهٔ هدفون را بزن و حرف بزن.");
+    setStatus("🎧 حالت هدفون روشن است. یک بار بزن: گوش می‌دهم — دو بار: ساکت — سه بار: تکرار جواب آخر.");
   }).catch(() => setStatus("برای روشن‌شدن حالت هدفون، یک بار روی صفحه بزن."));
 }
 // اگر قبلاً روشن بوده، با اولین لمس صفحه دوباره فعال می‌شود (مرورگرها بدون لمس اجازهٔ پخش نمی‌دهند)
@@ -3454,14 +3517,16 @@ async function researchTopic(topic, sources){
 /* ======================= مغز شبانه و یادگیری ======================= */
 // learned: [{id, q, a, brain, t, updated, deleted?}] — جواب‌های تأییدشده (👍)
 // queue:   [{id, task, added, status:"wait"|"run"|"done"|"fail", result, brain, claimedBy, claimedAt, done, seen, updated}]
-let nb = { learned:[], queue:[] };
+let nb = { learned:[], queue:[], cloud:null };
 const lrLive = () => nb.learned.filter(x => !x.deleted);
 const qLive = () => nb.queue.filter(x => !x.deleted);
-async function loadNight(){ nb = Object.assign({ learned:[], queue:[] }, await secureGet("night", {})); renderNight(); pullNight().catch(() => {}); }
+async function loadNight(){ nb = Object.assign({ learned:[], queue:[], cloud:null }, await secureGet("night", {})); renderNight(); pullNight().then(() => pullCloud()).catch(() => {}); }
 let nbPushT = null;
-function saveNight(){ secureSet("night", nb); renderNight(); clearTimeout(nbPushT); nbPushT = setTimeout(() => pushNight().catch(e => console.warn("night sync", e)), 3000); }
+function saveNight(){ secureSet("night", nb); renderNight(); clearTimeout(nbPushT); nbPushT = setTimeout(() => pushNight().then(() => pushCloud()).catch(e => console.warn("night sync", e)), 3000); }
 function mergeById(local, remote){ const m = new Map(local.map(x => [x.id, x])); let ch = false; for(const r of (remote || [])){ const l = m.get(r.id); if(!l || (r.updated || 0) > (l.updated || 0)){ m.set(r.id, r); ch = true; } } return [[...m.values()], ch]; }
-function mergeNight(remote){ if(!remote) return false; let a, b, c1, c2; [a, c1] = mergeById(nb.learned, remote.learned); [b, c2] = mergeById(nb.queue, remote.queue); nb.learned = a; nb.queue = b; return c1 || c2; }
+function mergeNight(remote){ if(!remote) return false; let a, b, c1, c2, c3 = false; [a, c1] = mergeById(nb.learned, remote.learned); [b, c2] = mergeById(nb.queue, remote.queue); nb.learned = a; nb.queue = b;
+  if(remote.cloud && (!nb.cloud || (remote.cloud.updated || 0) > (nb.cloud.updated || 0))){ nb.cloud = remote.cloud; c3 = true; }
+  return c1 || c2 || c3; }
 const NIGHT_PATH = "brain/state.json";
 async function pullNight(){
   if(!syncReady()) return;
@@ -3482,7 +3547,55 @@ async function pushNight(){
     if(r.status !== 409 && r.status !== 422) throw new Error("GitHub HTTP " + r.status);
   }
 }
-document.addEventListener("visibilitychange", () => { if(!document.hidden && (!LOCKED || UNLOCKED)) pullNight().catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if(!document.hidden && (!LOCKED || UNLOCKED)) pullNight().then(() => pullCloud()).catch(() => {}); });
+
+/* --- ☁ مغز شبانهٔ ابری (GitHub Actions + GitHub Models) ---
+   اکس کارهای منتظر را با «کلید شبانه» رمز می‌کند و در axiom-data:night/cloud.json می‌گذارد.
+   گردش‌کار night.yml هر شب آن‌ها را انجام می‌دهد و نتیجه را رمزدار در night/results.json می‌نویسد.
+   کلید شبانه فقط در GitHub Secrets (NIGHT_KEY) و داخل دادهٔ رمزدار اکس است. */
+const CLOUD_Q = "night/cloud.json", CLOUD_R = "night/results.json";
+const nk64 = buf => { let s = ""; const a = new Uint8Array(buf); for(let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const nkU = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const cloudOn = () => !!(nb.cloud && nb.cloud.on && nb.cloud.key && syncReady());
+function newNightKey(){ const a = new Uint8Array(32); crypto.getRandomValues(a); return nk64(a); }
+async function nkKey(){ return crypto.subtle.importKey("raw", nkU(nb.cloud.key), "AES-GCM", false, ["encrypt", "decrypt"]); }
+async function nkEnc(obj){ const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, await nkKey(), new TextEncoder().encode(JSON.stringify(obj))); return JSON.stringify({ v:1, iv:nk64(iv), ct:nk64(ct) }); }
+async function nkDec(txt){ const j = JSON.parse(txt); const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv:nkU(j.iv) }, await nkKey(), nkU(j.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+let cloudSent = "";
+async function pushCloud(){
+  if(!cloudOn()) return;
+  const tasks = qLive().filter(x => x.status === "wait").map(x => ({ id:x.id, task:x.task, added:x.added }));
+  const sig = tasks.map(x => x.id).join(",");
+  if(sig === cloudSent) return;
+  await ensureBranch();
+  for(let i = 0; i < 3; i++){
+    let sha = null;
+    const r0 = await gh("/contents/" + CLOUD_Q + "?ref=" + SYNC_BRANCH, { headers:{ "Accept":"application/vnd.github.object" } });
+    if(r0.ok){ const j = await r0.json(); sha = j.sha; try{ const cur = await nkDec(new TextDecoder().decode(nkU(j.content.replace(/\n/g, ""))).trim()); if((cur.tasks || []).map(x => x.id).join(",") === sig){ cloudSent = sig; return; } }catch(e){} }
+    else if(!tasks.length){ cloudSent = sig; return; }
+    const body = { message:"AXIOM night queue", branch:SYNC_BRANCH, content:btoa(await nkEnc({ v:1, tasks, at:Date.now() })) }; if(sha) body.sha = sha;
+    const r = await gh("/contents/" + CLOUD_Q, { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) });
+    if(r.ok){ cloudSent = sig; return; }
+    if(r.status !== 409 && r.status !== 422) throw new Error("GitHub HTTP " + r.status);
+  }
+}
+async function pullCloud(){
+  if(!cloudOn()) return 0;
+  const r = await gh("/contents/" + CLOUD_R + "?ref=" + SYNC_BRANCH, { headers:{ "Accept":"application/vnd.github.raw" } });
+  let n = 0;
+  if(r.ok){
+    let res = null; try{ res = await nkDec((await r.text()).trim()); }catch(e){ setStatus("نتیجهٔ مغز شبانهٔ ابری باز نشد؛ کلید شبانه با NIGHT_KEY گیت‌هاب یکی نیست."); }
+    for(const x of (res && res.results) || []){
+      const q = nb.queue.find(y => y.id === x.id);
+      if(q && !q.deleted && (q.status === "wait" || q.status === "run")){
+        q.status = x.status === "done" ? "done" : "fail"; q.result = String(x.result || "").slice(0, 60000); q.brain = x.brain || "☁ مغز شبانه"; q.done = x.done || Date.now(); q.updated = Date.now(); n++;
+      }
+    }
+    if(n) saveNight();
+  }
+  await pushCloud();
+  return n;
+}
 
 /* --- 👍 / 👎 --- */
 let lastAnswer = null;   // { q, a, brain, el }
@@ -3554,7 +3667,7 @@ function queueTask(task){
   const t = String(task || "").trim(); if(!t) return "متن کار خالی است.";
   nb.queue.push({ id:"q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), task:t, added:Date.now(), status:"wait", updated:Date.now() });
   saveNight();
-  return "📥 به صف کارهای شبانه اضافه شد: «" + t.slice(0, 80) + "». " + (store.get("ngAny", false) ? "هر وقت اکس ۱۵ دقیقه بی‌کار بماند" : "شب (۰ تا ۷ صبح) اگر اکس روی یکی از دستگاه‌ها باز باشد") + " انجامش می‌دهم و نتیجه را در گزارش صبح می‌گویم.";
+  return "📥 به صف کارهای شبانه اضافه شد: «" + t.slice(0, 80) + "». " + (cloudOn() ? "امشب حدود ساعت ۲ مغز شبانهٔ ابری انجامش می‌دهد (حتی اگر همهٔ دستگاه‌ها خاموش باشند)، یا زودتر اگر اکس جایی باز و بی‌کار باشد؛" : store.get("ngAny", false) ? "هر وقت اکس ۱۵ دقیقه بی‌کار بماند" : "شب (۰ تا ۷ صبح) اگر اکس روی یکی از دستگاه‌ها باز باشد") + " انجامش می‌دهم و نتیجه را در گزارش صبح می‌گویم.";
 }
 let lastActive = Date.now(), nightBusy = false;
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, () => { lastActive = Date.now(); }, { passive:true }));
@@ -3591,7 +3704,7 @@ function nightReport(markSeen){
 }
 function renderNight(){
   if(!$("lrInfo")) return;
-  $("lrReuse").checked = store.get("lrReuse", true); $("ngAny").checked = store.get("ngAny", false);
+  $("lrReuse").checked = store.get("lrReuse", true); $("ngAny").checked = store.get("ngAny", false); renderCloud();
   const w = qLive().filter(x => x.status === "wait" || x.status === "run").length;
   $("lrInfo").textContent = "جواب‌های تأییدشده: " + faNum(lrLive().length) + " — کارهای در صف: " + faNum(w);
   const box = $("ngList"); box.innerHTML = "";
@@ -3605,6 +3718,22 @@ function renderNight(){
 }
 $("lrReuse").onchange = e => store.set("lrReuse", e.target.checked);
 $("ngAny").onchange = e => { store.set("ngAny", e.target.checked); renderNight(); };
+function renderCloud(){
+  if(!$("ncOn")) return;
+  $("ncOn").checked = !!(nb.cloud && nb.cloud.on);
+  $("ncKeyBox").value = nb.cloud && nb.cloud.key ? nb.cloud.key : "";
+  $("ncOut").textContent = !syncReady() ? "⚠ اول همگام‌سازی گیت‌هاب را تنظیم کن." : cloudOn() ? "روشن است. کارهای منتظر در صف ابری: " + faNum(qLive().filter(x => x.status === "wait").length) : "خاموش است.";
+}
+$("ncOn").onchange = async e => {
+  if(e.target.checked && !syncReady()){ e.target.checked = false; renderCloud(); return; }
+  nb.cloud = Object.assign({}, nb.cloud || {}, { on:e.target.checked, updated:Date.now() });
+  if(nb.cloud.on && !nb.cloud.key) nb.cloud.key = newNightKey();
+  cloudSent = ""; saveNight(); renderCloud();
+  if(nb.cloud.on) $("ncOut").textContent = "✅ روشن شد. حالا کلید را کپی کن و در GitHub Secrets با نام NIGHT_KEY بگذار (فقط یک بار).";
+};
+$("ncCopy").onclick = () => { if(!$("ncKeyBox").value) return; navigator.clipboard.writeText($("ncKeyBox").value).then(() => setStatus("کلید شبانه کپی شد؛ فقط در GitHub Secrets بچسبانش.")).catch(() => $("ncKeyBox").select()); };
+$("ncNew").onclick = () => { if(!confirm("کلید شبانهٔ تازه بسازم؟ باید NIGHT_KEY را در گیت‌هاب هم با کلید تازه عوض کنی، وگرنه مغز ابری کار نمی‌کند.")) return; nb.cloud = Object.assign({}, nb.cloud || {}, { key:newNightKey(), updated:Date.now() }); cloudSent = ""; saveNight(); renderCloud(); };
+$("ncPull").onclick = async () => { $("ncOut").textContent = "در حال دریافت…"; try{ const n = await pullCloud(); $("ncOut").textContent = n ? "✅ " + faNum(n) + " نتیجهٔ تازه آمد. بگو «کارهای شبانه چی شد»." : "نتیجهٔ تازه‌ای نیست."; }catch(err){ $("ncOut").textContent = "❌ " + err.message; } };
 $("ngRun").onclick = async () => { $("lrInfo").textContent = "در حال انجام…"; let n = 0; while(await runNightQueue(true)) n++; renderNight(); $("lrInfo").textContent += " — " + faNum(n) + " کار انجام شد."; const r = nightReport(true); if(r){ $("settings").classList.remove("open"); addMsg("bot", r, "مغز شبانه"); } };
 $("lrClear").onclick = () => { if(confirm("همهٔ جواب‌های تأییدشده پاک شوند؟")){ nb.learned.forEach(x => { x.deleted = true; x.updated = Date.now(); }); searchLr = null; saveNight(); } };
 
@@ -4436,14 +4565,35 @@ function oracleReflex(t){
   }
   return null;
 }
+/* میانبر Siri: ?say=…&k=<کلید این دستگاه> → بعد از باز شدن قفل، مثل حرف زدن فرستاده و جوابش گفته می‌شود */
+let pendingSay = null;
+function sayKey(fresh){ let k = store.get("sayKey", ""); if(!k || fresh){ const a = new Uint8Array(12); crypto.getRandomValues(a); k = [...a].map(x => x.toString(16).padStart(2, "0")).join(""); store.set("sayKey", k); } return k; }
+function renderSay(){ if(!$("sayUrl")) return; $("sayUrl").value = location.origin + location.pathname + "?k=" + sayKey(false) + "&say="; }
+const sayTimer = setInterval(() => {
+  if(!pendingSay){ if(Date.now() - bootAt > 30000) clearInterval(sayTimer); return; }
+  if(LOCKED && !UNLOCKED) return;
+  if(busy || Date.now() - bootAt < 1500) return;
+  const t = pendingSay; pendingSay = null; clearInterval(sayTimer);
+  speakOn = true;
+  if(store.get("hpOn", false) && !hpActive) setHeadphone(true);
+  addMsg("bot", "🗣 از میانبر Siri: «" + t.slice(0, 200) + "»", "اکس");
+  heard(t);
+}, 500);
+const bootAt = Date.now();
 /* پیام از ORACLE: متن را در کادر پیام بگذار (خودکار فرستاده نمی‌شود) */
 try{
   const axOr = new BroadcastChannel("axiom-oracle");
   axOr.onmessage = e => { const d = e.data || {}; if(d.type === "prefill" && typeof d.text === "string"){ $("input").value = d.text.slice(0, 4000); $("input").focus(); axOr.postMessage({ type:"ack" }); } };
 }catch(e){}
 try{
-  const ask = new URLSearchParams(location.search).get("ask");
+  const qs = new URLSearchParams(location.search), ask = qs.get("ask"), say = qs.get("say"), sk = qs.get("k");
   if(ask){ setTimeout(() => { $("input").value = ask.slice(0, 4000); }, 300); window.history.replaceState(null, "", location.pathname); }
+  if(say !== null){
+    window.history.replaceState(null, "", location.pathname);
+    const key = store.get("sayKey", "");
+    if(key && sk === key && say.trim()) pendingSay = say.trim().slice(0, 2000);
+    else if(say.trim()) setTimeout(() => { $("input").value = say.slice(0, 4000); setStatus("کلید میانبر درست نبود؛ متن فقط در کادر گذاشته شد."); }, 300);
+  }
 }catch(e){}
 
 /* --- گزارش صبح --- */
@@ -4459,6 +4609,7 @@ async function morningBrief(force){
   try{ await loadJobs(); const nj = newJobs(); if(nj.length) parts.push("💼 " + faNum(nj.length) + " پروژهٔ فریلنسری تازه پیدا شده" + (nj[0] ? "؛ بهترینش: «" + nj.slice().sort((a, b) => b.score - a.score)[0].title + "»" : "") + " (💼 پروژه‌ها)."); }catch(e){}
   const due = dueCards().length; if(due) parts.push("🧠 " + faNum(due) + " فلش‌کارت برای مرور داری (📚).");
   const todayR = reminders.filter(r => r.at <= endOfToday()); if(todayR.length) parts.push("⏰ یادآورهای امروز:\n" + todayR.map(r => "• " + new Date(r.at).toLocaleTimeString("fa-IR", { hour:"2-digit", minute:"2-digit" }) + " " + r.text).join("\n"));
+  try{ await pullCloud(); }catch(e){}
   const nr = nightReport(true); if(nr) parts.push(nr);
   const city = store.get("homeCity", "");
   if(city){
@@ -5423,7 +5574,7 @@ $("srTest").onclick = async () => {
     "<br>خواندن کامل صفحه‌ها (Jina Reader): " + escapeHtml(pageOk) + "<br><b>" + faNum(res.length) + " نتیجه</b> از منبع‌های در دسترس.";
 };
 function guessRepo(){ const h = location.hostname; return /\.github\.io$/i.test(h) ? h.split(".")[0] + "/" + h : ""; }
-function renderSync(){ $("syRepo").value = sync.repo || guessRepo(); maskInput("syToken", sync.token); $("hpOn").checked = !!store.get("hpOn", false); }
+function renderSync(){ $("syRepo").value = sync.repo || guessRepo(); maskInput("syToken", sync.token); $("hpOn").checked = !!store.get("hpOn", false); renderSay(); }
 $("syRepo").addEventListener("input", e => { sync.repo = e.target.value.trim(); persist(); });
 $("syToken").addEventListener("input", e => { if(LOCKED && !e.target.value) return; sync.token = e.target.value.trim(); persist(); });
 $("syTest").onclick = async () => {
@@ -5441,6 +5592,8 @@ $("syTest").onclick = async () => {
   }catch(err){ out.textContent = "❌ " + (err instanceof TypeError ? "اتصال به GitHub برقرار نشد" : err.message); }
 };
 $("hpOn").onchange = e => setHeadphone(e.target.checked);
+$("sayCopy").onclick = () => { renderSay(); navigator.clipboard.writeText($("sayUrl").value).then(() => setStatus("آدرس میانبر کپی شد.")).catch(() => { $("sayUrl").select(); }); };
+$("sayNew").onclick = () => { if(!confirm("کلید تازه بسازم؟ میانبر قبلی Siri دیگر کار نمی‌کند و باید آدرس تازه را در آن بگذاری.")) return; sayKey(true); renderSay(); setStatus("کلید میانبر عوض شد."); };
 $("spListStt").onclick = () => listSpeechModels("stt", /whisper|transcri|stt|asr|speech-to-text/i, "شنیدن");
 $("spListTts").onclick = () => listSpeechModels("tts", /tts|speech|audio|voice|sound/i, "گفتن");
 
