@@ -1,0 +1,71 @@
+name: مغز شبانهٔ اکس
+
+on:
+  schedule:
+    - cron: "23 22 * * *"      # هر شب حدود ۱:۵۳ بامداد تهران (گیت‌هاب ممکن است کمی دیرتر اجرا کند)
+  workflow_dispatch:            # دکمهٔ «Run workflow» برای اجرای دستی
+
+permissions:
+  contents: write               # نوشتن نتیجهٔ رمزدار در شاخهٔ axiom-data
+  models: read                  # استفادهٔ رایگان از GitHub Models با توکن خود گیت‌هاب
+  actions: write                # روشن نگه داشتن خود این زمان‌بندی
+
+concurrency:
+  group: axiom-night
+  cancel-in-progress: false
+
+jobs:
+  night:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: کد مغز شبانه
+        uses: actions/checkout@v4
+        with:
+          path: app
+          sparse-checkout: night
+
+      - name: شاخهٔ داده (axiom-data)
+        env:
+          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          if git clone --quiet --depth 30 --branch axiom-data "$REPO_URL" data; then
+            echo "axiom-data found"
+          else
+            echo "axiom-data branch not found yet"; mkdir -p data/night
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: انجام کارهای صف
+        env:
+          DATA_DIR: ${{ github.workspace }}/data/night
+          NIGHT_KEY: ${{ secrets.NIGHT_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NIGHT_MAX_TASKS: "4"
+        run: node app/night/runner.mjs
+
+      - name: ذخیره
+        run: |
+          cd data
+          [ -d .git ] || exit 0
+          git config user.name "axiom-bot"
+          git config user.email "axiom-bot@users.noreply.github.com"
+          git add night
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -q -m "night $(date -u +%Y-%m-%d)"
+          for i in 1 2 3 4; do
+            if git push -q origin HEAD:axiom-data; then exit 0; fi
+            git pull -q --rebase origin axiom-data || true
+            sleep $((i * 5))
+          done
+          exit 1
+
+      # گیت‌هاب زمان‌بندی مخزن‌های عمومی را بعد از ۶۰ روز بی‌فعالیتی خاموش می‌کند؛ هر شب دوباره روشنش می‌کنیم.
+      - name: روشن ماندن زمان‌بندی
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/night.yml/enable" && echo "keepalive ok" || echo "keepalive skipped"
