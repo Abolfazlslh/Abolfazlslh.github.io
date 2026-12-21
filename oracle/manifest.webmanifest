@@ -1,0 +1,17 @@
+{
+  "name": "ORACLE — پژوهش و آمادگی جلسه",
+  "short_name": "ORACLE",
+  "id": "/oracle/",
+  "start_url": "/oracle/",
+  "scope": "/oracle/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#04080d",
+  "theme_color": "#06121a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

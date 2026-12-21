@@ -557,7 +557,7 @@ details.exam summary{cursor:pointer;line-height:1.9}
   <button class="icon-btn" id="gear" title="تنظیمات">⚙</button>
 </header>
 <div id="dockScrim"></div>
-<nav id="dock" aria-label="امکانات اکس"><h4>امکانات</h4><button class="icon-btn di" id="studyBtn" title="درس: جزوه‌ها، فلش‌کارت، برنامهٔ کلاس"><i>📚</i><span>درس<small>جزوه، فلش‌کارت، کوییز</small></span></button><button class="icon-btn di" id="jobsBtn" title="پروژه‌های فریلنسری"><i>💼</i><span>پروژه‌ها<small>کارهای فریلنسری تازه</small></span></button><button class="icon-btn di" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده"><i>👂</i><span>بیدارباش<small>با گفتن «اکس» گوش بده</small></span></button><button class="icon-btn di" id="hpBtn" title="حالت هدفون (AirPods)"><i>🎧</i><span>حالت هدفون<small>AirPods و بلوتوث</small></span></button><button class="icon-btn di" id="langBtn" title="زبان میکروفون"><i>FA</i><span>زبان میکروفون<small>فارسی / انگلیسی</small></span></button><button class="icon-btn di" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)"><i>👤</i><span>چهره و صدا<small>تشخیص چهره</small></span></button><button class="icon-btn di" id="bldBtn" title="حالت برنامه‌نویس"><i>🧑‍💻</i><span>برنامه‌نویس<small>ساختن و اجرای کد</small></span></button><hr><h4>دستگاه</h4><button class="icon-btn di" id="pcBtn" title="پل لپ‌تاپ" style="display:none"><i>🖥</i><span>پل لپ‌تاپ<small>کنترل برنامه‌ها</small></span></button><button class="icon-btn di" id="phBtn" title="پل گوشی" style="display:none"><i>📱</i><span>پل گوشی<small>کنترل مستقیم گوشی</small></span></button><button class="icon-btn di" id="compBtn" title="اجزای این دستگاه"><i>🧩</i><span>اجزای دستگاه<small>مدل‌ها و دانلودها</small></span></button><button class="icon-btn di" id="installBtn" title="نصب اکس مثل یک برنامه" style="display:none"><i>📲</i><span>نصب اکس<small>مثل یک برنامه</small></span></button><hr><button class="icon-btn di" id="dockGear" title="تنظیمات"><i>⚙</i><span>تنظیمات<small>همهٔ تنظیمات اکس</small></span></button></nav>
+<nav id="dock" aria-label="امکانات اکس"><h4>امکانات</h4><button class="icon-btn di" id="studyBtn" title="درس: جزوه‌ها، فلش‌کارت، برنامهٔ کلاس"><i>📚</i><span>درس<small>جزوه، فلش‌کارت، کوییز</small></span></button><button class="icon-btn di" id="oracleBtn" title="ORACLE"><i>🔮</i><span>ORACLE<small>پژوهش سازمان‌ها و جلسه‌ها</small></span></button><button class="icon-btn di" id="jobsBtn" title="پروژه‌های فریلنسری"><i>💼</i><span>پروژه‌ها<small>کارهای فریلنسری تازه</small></span></button><button class="icon-btn di" id="wakeBtn" title="بیدارباش: با گفتن «اکس» گوش بده"><i>👂</i><span>بیدارباش<small>با گفتن «اکس» گوش بده</small></span></button><button class="icon-btn di" id="hpBtn" title="حالت هدفون (AirPods)"><i>🎧</i><span>حالت هدفون<small>AirPods و بلوتوث</small></span></button><button class="icon-btn di" id="langBtn" title="زبان میکروفون"><i>FA</i><span>زبان میکروفون<small>فارسی / انگلیسی</small></span></button><button class="icon-btn di" id="faceBtn" title="تشخیص چهره (عکس یا وبکم)"><i>👤</i><span>چهره و صدا<small>تشخیص چهره</small></span></button><button class="icon-btn di" id="bldBtn" title="حالت برنامه‌نویس"><i>🧑‍💻</i><span>برنامه‌نویس<small>ساختن و اجرای کد</small></span></button><hr><h4>دستگاه</h4><button class="icon-btn di" id="pcBtn" title="پل لپ‌تاپ" style="display:none"><i>🖥</i><span>پل لپ‌تاپ<small>کنترل برنامه‌ها</small></span></button><button class="icon-btn di" id="phBtn" title="پل گوشی" style="display:none"><i>📱</i><span>پل گوشی<small>کنترل مستقیم گوشی</small></span></button><button class="icon-btn di" id="compBtn" title="اجزای این دستگاه"><i>🧩</i><span>اجزای دستگاه<small>مدل‌ها و دانلودها</small></span></button><button class="icon-btn di" id="installBtn" title="نصب اکس مثل یک برنامه" style="display:none"><i>📲</i><span>نصب اکس<small>مثل یک برنامه</small></span></button><hr><button class="icon-btn di" id="dockGear" title="تنظیمات"><i>⚙</i><span>تنظیمات<small>همهٔ تنظیمات اکس</small></span></button></nav>
 
 <div id="stage">
   <div id="status">آماده‌ام.</div>
@@ -1073,6 +1073,7 @@ function reflex(raw){
   { const r = studyPlanReflex(t); if(r != null) return r; }
   { const r = routineReflex(t); if(r) return r; }
   { const r = jobsReflex(t); if(r) return r; }
+  { const r = oracleReflex(t); if(r) return r; }
   { const r = deviceReflex(t); if(r) return r; }
 
   // «… رو باز کن»: سایت یا برنامه
@@ -1508,6 +1509,11 @@ function getTools(){
       action:{ type:"string", enum:["call","sms","whatsapp","telegram","email","map","navigate","youtube","web","share","shortcut","open_app"] },
       number:{ type:"string" }, text:{ type:"string" }, query:{ type:"string" }, app:{ type:"string", description:"app name (e.g. whatsapp, تلگرام, نشان, اسنپ) or Android package" },
       url:{ type:"string" }, to:{ type:"string" }, subject:{ type:"string" }, name:{ type:"string", description:"iOS Shortcut name" } }, required:["action"] } } });
+  t.push({ type:"function", function:{ name:"oracle_research", description:"ORACLE (the user's research app): research an ORGANIZATION, COMPANY, TECHNOLOGY, TOPIC or business OPPORTUNITY from public sources, save it as a case and analyze it (facts vs analysis vs unknowns, with sources). Use for meeting prep about a company or for researching a topic in depth. NEVER for researching a person/individual — ORACLE does not profile people.",
+    parameters:{ type:"object", properties:{ title:{ type:"string" }, type:{ type:"string", enum:["company","organization","technology","topic","opportunity"] }, website:{ type:"string" }, context:{ type:"string", description:"why the user wants it (e.g. meeting goal)" }, aliases:{ type:"array", items:{ type:"string" } } }, required:["title","type"] } } });
+  t.push({ type:"function", function:{ name:"oracle_list", description:"List ORACLE cases and upcoming meetings.", parameters:{ type:"object", properties:{} } } });
+  t.push({ type:"function", function:{ name:"oracle_case", description:"Get the summary and latest analysis of an ORACLE case by its title.", parameters:{ type:"object", properties:{ title:{ type:"string" } }, required:["title"] } } });
+  t.push({ type:"function", function:{ name:"oracle_meeting", description:"Get an ORACLE meeting (time, goal, brief, report) by title; make_brief=true builds the pre-meeting brief if missing.", parameters:{ type:"object", properties:{ title:{ type:"string" }, make_brief:{ type:"boolean" } }, required:["title"] } } });
   t.push({ type:"function", function:{ name:"save_routine", description:"Save a named ROUTINE: several laptop/phone actions run in order with one sentence (e.g. «حالت درس»). Use when the user asks to make a routine/mode/«حالت». steps = list of {action, ...args}; actions: open_app {name}, open {target}, open_url {url}, close_app {name}, focus {name}, window {name, op}, keys {keys}, type {text}, media {key: volume_up|volume_down|mute|play_pause|next|previous, times?}, brightness {level 0-100}, notify {text}, show_desktop, lock, power {mode}, clipboard {op,text}, say {text} (AXIOM speaks), wait {seconds}, phone {phone_action, ...} (Android phone bridge actions). Optional time HH:MM (24h) to run daily, days = [0-6] (0=Sunday). Saving a routine with an existing name replaces it.",
     parameters:{ type:"object", properties:{ name:{ type:"string" }, steps:{ type:"array", items:{ type:"object" } }, time:{ type:"string" }, days:{ type:"array", items:{ type:"number" } } }, required:["name","steps"] } } });
   t.push({ type:"function", function:{ name:"run_routine", description:"Run a saved routine by name. Saved routines: " + (routines.map(r => r.name).join("، ") || "none"),
@@ -1556,6 +1562,7 @@ async function runTool(call, sources){
     if(name === "phone_action"){ return phoneAction(args); }
     if(name === "phone_control"){ return await phoneControl(args); }
     if(name === "save_routine"){ return saveRoutineTool(args); }
+    if(/^oracle_/.test(name)){ return await oracleTool(name, args); }
     if(name === "run_routine"){ const r = findRoutine(args.name); if(!r) return "No routine with that name. Saved: " + (routines.map(x => x.name).join(", ") || "none"); return await runRoutine(r); }
     if(name === "queue_task"){ return queueTask(args.task); }
     if(name === "search_notes"){
@@ -4331,7 +4338,7 @@ async function openJobs(){
 }
 function closeJobs(){ $("jobsPanel").style.display = "none"; }
 ["jfCat","jfSrc","jfReg","jfSt","jfMin"].forEach(id => $(id).onchange = renderJobs);
-$("jobsBtn").onclick = openJobs; $("jobsClose").onclick = closeJobs;
+$("jobsBtn").onclick = openJobs; $("oracleBtn").onclick = () => window.open("./oracle/", "_blank"); $("jobsClose").onclick = closeJobs;
 $("jobsRefresh").onclick = async () => { $("jobList").innerHTML = "<div class='hint'>در حال دریافت…</div>"; try{ await loadJobs(true); jobsFilters(); renderJobs(); renderJobStatus(); }catch(e){ $("jobList").innerHTML = "<div class='hint'>دریافت نشد: " + escapeHtml(e.message) + "</div>"; } };
 $("jpScore").onclick = async () => {
   const txt = $("jpText").value.trim(), out = $("jpOut");
@@ -4363,6 +4370,82 @@ function jobsReflex(t){
   return null;
 }
 
+/* ======================= 🔮 ORACLE: پژوهش سازمان‌ها و آمادگی جلسه (هم‌دامنه با اکس) ======================= */
+let oracleMod = null, oracleDb = null;
+async function oracleOpen(){
+  if(oracleDb) return oracleDb;
+  oracleMod = await import("./oracle/core.js");
+  oracleDb = await new oracleMod.OracleStore({ pass:LOCKED ? sessionPass : "", sync:syncReady() ? sync : null }).open();
+  return oracleDb;
+}
+const oracleTime = t => t ? new Date(t).toLocaleString("fa-IR", { weekday:"long", hour:"2-digit", minute:"2-digit" }) : "زمان نامشخص";
+function oracleTodayMeetings(db){ const d0 = dayStart(new Date()).getTime(); return db.meetings().filter(m => m.when && Date.parse(m.when) >= d0 && Date.parse(m.when) < d0 + DAY); }
+async function oracleBrief(){
+  try{ const db = await oracleOpen(); const ms = oracleTodayMeetings(db); return ms.length ? "🤝 جلسه‌های امروز (ORACLE): " + ms.map(m => m.title + " — " + new Date(m.when).toLocaleTimeString("fa-IR", { hour:"2-digit", minute:"2-digit" }) + (m.brief ? "" : " (بریف هنوز ساخته نشده)")).join("، ") : ""; }catch(e){ return ""; }
+}
+/* یادآوری ۱۵ دقیقه قبل از جلسه */
+setInterval(async () => {
+  if(!oracleDb || (LOCKED && !UNLOCKED)) return;
+  try{ await oracleDb.reload(); }catch(e){ return; }
+  const done = store.get("oracleNotified", {});
+  for(const m of oracleDb.meetings()){
+    const t = Date.parse(m.when || ""); if(!t || done[m.id]) continue;
+    const left = t - Date.now();
+    if(left > 0 && left <= 15 * 60000){
+      done[m.id] = Date.now(); store.set("oracleNotified", done);
+      const msg = "🤝 " + faNum(Math.max(1, Math.round(left / 60000))) + " دقیقهٔ دیگر جلسهٔ «" + m.title + "» داری." + (m.brief ? " بریفش در ORACLE آماده است." : " هنوز بریف نساخته‌ای.");
+      addMsg("bot", msg, "ORACLE"); speak(msg, true); try{ if("Notification" in window && Notification.permission === "granted") new Notification("AXIOM 🤝", { body:msg }); }catch(e){}
+    }
+  }
+}, 60000);
+async function oracleTool(name, a){
+  const db = await oracleOpen(), O = oracleMod;
+  if(name === "oracle_research"){
+    const type = O.CASE_TYPES[a.type] ? a.type : "company";
+    let c = db.findCase(a.title);
+    if(!c){ c = db.newCase({ type, title:a.title, aliases:a.aliases || [], website:a.website || "", context:a.context || "" }); }
+    setStatus("🔮 ORACLE: دارم دربارهٔ «" + c.title + "» جستجو می‌کنم…");
+    const r = await O.research(c, { deeper:!!(c.queries && c.queries.length), onStep:t => setStatus("🔮 " + t) });
+    let an = null; try{ setStatus("🔮 ORACLE: تحلیل…"); an = await O.analyzeCase(c, brains); }catch(e){}
+    db.log("research_from_axiom", c.title); await db.save();
+    return "ORACLE case «" + c.title + "»: " + r.queries + " searches, " + r.added + " new sources (" + (c.sources || []).filter(s => s.status !== "rejected").length + " total).\n" + O.researchSummary(c) +
+      (an ? "\n\nAnalysis (separate facts / ORACLE analysis / unknowns; citations refer to the case's sources):\n" + an.body.slice(0, 3500) : "") + "\n\nTell the user the full case, sources and analysis are in ORACLE (🔮).";
+  }
+  if(name === "oracle_list"){
+    const cs = db.cases().slice(0, 15), ms = db.meetings().filter(m => !m.when || Date.parse(m.when) > Date.now() - DAY).slice(0, 10);
+    return "Cases: " + (cs.map(c => c.title + " (" + O.CASE_TYPES[c.type] + ", " + (c.sources || []).length + " sources" + (c.analyses && c.analyses.length ? ", analyzed" : "") + ")").join("; ") || "none") +
+      "\nUpcoming meetings: " + (ms.map(m => m.title + " — " + oracleTime(m.when) + (m.brief ? " (brief ready)" : "")).join("; ") || "none");
+  }
+  if(name === "oracle_case"){
+    const c = db.findCase(a.title); if(!c) return "No ORACLE case with that name.";
+    return O.researchSummary(c) + "\n" + ((c.analyses && c.analyses[0]) ? c.analyses[0].body.slice(0, 4000) : "Not analyzed yet.");
+  }
+  if(name === "oracle_meeting"){
+    const s = String(a.title || "").toLowerCase(); const m = db.meetings().find(x => x.title.toLowerCase().includes(s) || s.includes(x.title.toLowerCase()));
+    if(!m) return "No ORACLE meeting with that name.";
+    if(a.make_brief && !m.brief){ await O.meetingBrief(m, m.caseId ? db.getCase(m.caseId) : null, brains); await db.save(); }
+    return "Meeting «" + m.title + "» — " + oracleTime(m.when) + "\nGoal: " + (m.goal || "-") + "\n" + (m.brief ? "Brief:\n" + m.brief.body.slice(0, 3500) : "No brief yet.") + (m.report ? "\n\nReport:\n" + m.report.body.slice(0, 2500) : "");
+  }
+  return "unknown";
+}
+function oracleReflex(t){
+  if(/^(?:اوراکل|ORACLE)\s*(?:رو|را)?\s*(?:باز\s*کن|بیار|نشون\s*بده)?$/i.test(t)){ window.open("./oracle/", "_blank"); return "🔮 ORACLE را باز کردم."; }
+  if(/^جلسه\s*(?:ها|های)\s*(?:ی)?\s*امروز\s*(?:م)?\s*(?:چیه|کدومه|رو\s*بگو)?\s*[؟?]?$/.test(t)){
+    later(oracleOpen().then(db => { const ms = oracleTodayMeetings(db); return ms.length ? "🤝 جلسه‌های امروز:\n" + ms.map(m => "• " + m.title + " — " + new Date(m.when).toLocaleTimeString("fa-IR", { hour:"2-digit", minute:"2-digit" })).join("\n") : "امروز جلسه‌ای در ORACLE ثبت نشده."; }), "ORACLE");
+    return "🤝";
+  }
+  return null;
+}
+/* پیام از ORACLE: متن را در کادر پیام بگذار (خودکار فرستاده نمی‌شود) */
+try{
+  const axOr = new BroadcastChannel("axiom-oracle");
+  axOr.onmessage = e => { const d = e.data || {}; if(d.type === "prefill" && typeof d.text === "string"){ $("input").value = d.text.slice(0, 4000); $("input").focus(); axOr.postMessage({ type:"ack" }); } };
+}catch(e){}
+try{
+  const ask = new URLSearchParams(location.search).get("ask");
+  if(ask){ setTimeout(() => { $("input").value = ask.slice(0, 4000); }, 300); window.history.replaceState(null, "", location.pathname); }
+}catch(e){}
+
 /* --- گزارش صبح --- */
 async function morningBrief(force){
   if(!force && (!store.get("briefOn", true) || store.get("briefDay", "") === new Date().toDateString())) return;
@@ -4372,6 +4455,7 @@ async function morningBrief(force){
   parts.push((h < 12 ? "صبح بخیر" : h < 17 ? "روز بخیر" : "عصر بخیر") + "! امروز " + new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday:"long", day:"numeric", month:"long" }).format(now) + " است.");
   if(study.schedule.length) parts.push(classesText(now, "📚 کلاس‌های امروز"));
   const eb = examBrief(); if(eb) parts.push(eb);
+  { const ob = await oracleBrief(); if(ob) parts.push(ob); }
   try{ await loadJobs(); const nj = newJobs(); if(nj.length) parts.push("💼 " + faNum(nj.length) + " پروژهٔ فریلنسری تازه پیدا شده" + (nj[0] ? "؛ بهترینش: «" + nj.slice().sort((a, b) => b.score - a.score)[0].title + "»" : "") + " (💼 پروژه‌ها)."); }catch(e){}
   const due = dueCards().length; if(due) parts.push("🧠 " + faNum(due) + " فلش‌کارت برای مرور داری (📚).");
   const todayR = reminders.filter(r => r.at <= endOfToday()); if(todayR.length) parts.push("⏰ یادآورهای امروز:\n" + todayR.map(r => "• " + new Date(r.at).toLocaleTimeString("fa-IR", { hour:"2-digit", minute:"2-digit" }) + " " + r.text).join("\n"));
