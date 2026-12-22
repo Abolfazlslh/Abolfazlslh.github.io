@@ -18,6 +18,7 @@ export async function enc(obj, k){ const iv = globalThis.crypto.getRandomValues(
 export async function dec(txt, k){ const j = JSON.parse(txt); const pt = await subtle.decrypt({ name:"AES-GCM", iv:unb64(j.iv) }, await key(k), unb64(j.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
 
 class RateLimit extends Error {}
+class TooLong extends Error {}
 const timeout = ms => AbortSignal.timeout(ms);
 
 /* ---------- مدل‌ها ---------- */
@@ -32,7 +33,7 @@ export async function pickModels(token, wanted){
   }catch(e){ return want; }
 }
 export async function chat(token, models, messages, maxTokens){
-  let rateHits = 0, lastErr = null;
+  let rateHits = 0, longHits = 0, lastErr = null; const codes = [];
   for(const model of models){
     try{
       const r = await fetch(API + "/inference/chat/completions", {
@@ -40,17 +41,23 @@ export async function chat(token, models, messages, maxTokens){
         headers:{ "Authorization":"Bearer " + token, "Content-Type":"application/json", "Accept":"application/json" },
         body:JSON.stringify({ model, messages, max_tokens:maxTokens || 3000, temperature:0.3 })
       });
-      if(r.status === 429){ rateHits++; lastErr = new Error(model + ": سهم رایگان امروز تمام شده (429)"); continue; }
-      if(!r.ok){ lastErr = new Error(model + ": HTTP " + r.status); continue; }
+      if(r.status === 429){ rateHits++; codes.push(model + ":429"); continue; }
+      if(!r.ok){
+        let code = ""; try{ const j = await r.json(); code = String(((j.error || {}).code) || "").slice(0, 40); }catch(e){}
+        if(r.status === 413 || /tokens_limit|too_large|context_length/i.test(code)) longHits++;
+        codes.push(model + ":" + r.status + (code ? "/" + code : "")); continue;
+      }
       const j = await r.json();
       let text = (((j.choices || [])[0] || {}).message || {}).content || "";
       text = String(text).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-      if(!text){ lastErr = new Error(model + ": جواب خالی"); continue; }
+      if(!text){ codes.push(model + ":empty"); continue; }
       return { text, model };
-    }catch(e){ lastErr = e; }
+    }catch(e){ codes.push(model + ":" + (e.name === "TimeoutError" ? "timeout" : "network")); }
   }
-  if(rateHits === models.length) throw new RateLimit("همهٔ مدل‌ها به سقف رایگان رسیده‌اند");
-  throw lastErr || new Error("هیچ مدلی جواب نداد");
+  const why = codes.join(", ");
+  if(rateHits === models.length) throw new RateLimit("rate: " + why);
+  if(longHits) throw new TooLong("too long: " + why);
+  throw new Error(why || "no models");
 }
 
 /* ---------- جستجو و خواندن وب ---------- */
@@ -121,14 +128,19 @@ export async function doTask(token, models, task){
     const p = await chat(token, models, [{ role:"system", content:PLAN_SYS }, { role:"user", content:task.slice(0, 4000) }], 300);
     const m = p.text.match(/\{[\s\S]*\}/); if(m){ const j = JSON.parse(m[0]); if(Array.isArray(j.queries)) plan = { need_web:j.need_web !== false, queries:j.queries.map(String).filter(Boolean) }; }
   }catch(e){ if(e instanceof RateLimit) throw e; }
-  let ctx = "";
-  if(plan.need_web && plan.queries.length){
-    const src = await research(plan.queries);
-    ctx = src.map((x, i) => "[" + (i + 1) + "] " + x.title + " — " + x.url + "\n" + (x.text || x.snippet || "")).join("\n\n").slice(0, 14000);
+  let src = [];
+  if(plan.need_web && plan.queries.length) src = await research(plan.queries);
+  // سهم رایگان GitHub Models برای هر درخواست حدود ۸ هزار توکن ورودی دارد؛ اگر زیاد شد، کوتاه‌تر می‌کنیم.
+  let lastErr = null;
+  for(const [per, total, out] of [[1200, 6000, 3000], [600, 3000, 2500], [250, 1200, 2000]]){
+    const ctx = src.map((x, i) => "[" + (i + 1) + "] " + x.title + " — " + x.url + "\n" + String(x.text || x.snippet || "").slice(0, per)).join("\n\n").slice(0, total);
+    const user = "Task (queued by the user):\n" + task.slice(0, 3000) + (ctx ? "\n\nSources found tonight:\n" + ctx : "\n\n(No web sources were used.)");
+    try{
+      const a = await chat(token, models, [{ role:"system", content:ANSWER_SYS }, { role:"user", content:user }], out);
+      return { text:a.text, model:a.model };
+    }catch(e){ lastErr = e; if(!(e instanceof TooLong)) throw e; }
   }
-  const user = "Task (queued by the user):\n" + task.slice(0, 6000) + (ctx ? "\n\nSources found tonight:\n" + ctx : "\n\n(No web sources were used.)");
-  const a = await chat(token, models, [{ role:"system", content:ANSWER_SYS }, { role:"user", content:user }], 3500);
-  return { text:a.text, model:a.model };
+  throw lastErr;
 }
 
 /* ---------- اجرای شبانه ---------- */
@@ -153,6 +165,7 @@ export async function runNight({ dir, key: k, token, max, models: wanted, now })
       results.results.push({ id:t.id, status:"done", result:a.text, brain:"☁ " + a.model.split("/").pop(), done:Date.now() });
       done++; changed = true;
     }catch(e){
+      console.log("task", todo.indexOf(t) + 1, "error:", String(e.message || e).slice(0, 300));
       if(e instanceof RateLimit){ status = "rate-limited"; break; }
       const tries = ((results.tries = results.tries || {})[t.id] || 0) + 1; results.tries[t.id] = tries; changed = true;
       if(tries >= 3){ results.results.push({ id:t.id, status:"fail", result:"مغز شبانه بعد از ۳ شب نتوانست این کار را انجام دهد: " + String(e.message || e).slice(0, 200), brain:"☁", done:Date.now() }); failed++; }
