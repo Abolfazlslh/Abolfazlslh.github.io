@@ -3522,7 +3522,7 @@ const lrLive = () => nb.learned.filter(x => !x.deleted);
 const qLive = () => nb.queue.filter(x => !x.deleted);
 async function loadNight(){ nb = Object.assign({ learned:[], queue:[], cloud:null }, await secureGet("night", {})); renderNight(); pullNight().then(() => pullCloud()).catch(() => {}); }
 let nbPushT = null;
-function saveNight(){ secureSet("night", nb); renderNight(); clearTimeout(nbPushT); nbPushT = setTimeout(() => pushNight().then(() => pushCloud()).catch(e => console.warn("night sync", e)), 3000); }
+function saveNight(){ secureSet("night", nb); renderNight(); clearTimeout(nbPushT); nbPushT = setTimeout(() => pushNight().catch(e => console.warn("night sync", e)).then(() => pushCloud()).catch(e => console.warn("cloud queue", e)), 3000); }
 function mergeById(local, remote){ const m = new Map(local.map(x => [x.id, x])); let ch = false; for(const r of (remote || [])){ const l = m.get(r.id); if(!l || (r.updated || 0) > (l.updated || 0)){ m.set(r.id, r); ch = true; } } return [[...m.values()], ch]; }
 function mergeNight(remote){ if(!remote) return false; let a, b, c1, c2, c3 = false; [a, c1] = mergeById(nb.learned, remote.learned); [b, c2] = mergeById(nb.queue, remote.queue); nb.learned = a; nb.queue = b;
   if(remote.cloud && (!nb.cloud || (remote.cloud.updated || 0) > (nb.cloud.updated || 0))){ nb.cloud = remote.cloud; c3 = true; }
@@ -3675,6 +3675,8 @@ function nightWindow(){ const h = new Date().getHours(); return store.get("ngAny
 async function runNightQueue(force){
   if(nightBusy || busy || (LOCKED && !UNLOCKED)) return 0;
   if(!force && (Date.now() - lastActive < 15 * 60000 || !nightWindow())) return 0;
+  // وقتی مغز شبانهٔ ابری روشن است، کارها را خودکار برنمی‌داریم تا مغز ابریِ قوی‌تر انجامشان دهد.
+  if(!force && cloudOn()) return 0;
   try{ await pullNight(); }catch(e){}
   const me = deviceId();
   const job = qLive().find(x => x.status === "wait" || (x.status === "run" && Date.now() - (x.claimedAt || 0) > 40 * 60000));
@@ -3689,8 +3691,17 @@ async function runNightQueue(force){
     const { ans, brain } = await think("[کار شبانه — بدون عجله، کامل و دقیق انجام بده؛ اگر لازم است بگرد و چند منبع بخوان]\n" + job.task);
     nightMode = false; brains = saved;
     job.status = "done"; job.result = ans; job.brain = brain; job.done = Date.now(); job.updated = Date.now();
-  }catch(err){ nightMode = false; job.status = "fail"; job.result = err.message; job.updated = Date.now(); }
-  finally{ nightBusy = false; saveNight(); setStatus("آماده‌ام."); }
+  }catch(err){
+    nightMode = false;
+    if(cloudOn()){
+      // نشد؟ کار را به صف برگردان تا مغز ابری امشب انجامش دهد (به‌جای «انجام نشد»).
+      job.status = "wait"; job.claimedBy = null; job.claimedAt = 0; job.lastErr = String(err.message || err).slice(0, 300); job.updated = Date.now();
+      nightBusy = false; saveNight(); setStatus("این کار روی این دستگاه انجام نشد؛ برای مغز شبانهٔ ابری در صف ماند.");
+      return 0;
+    }
+    job.status = "fail"; job.result = err.message; job.updated = Date.now();
+  }
+  finally{ nightBusy = false; saveNight(); if(!/در صف ماند/.test($("status").textContent)) setStatus("آماده‌ام."); }
   return 1;
 }
 let nightMode = false;
