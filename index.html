@@ -3564,7 +3564,8 @@ async function nkDec(txt){ const j = JSON.parse(txt); const pt = await crypto.su
 let cloudSent = "";
 async function pushCloud(){
   if(!cloudOn()) return;
-  const tasks = qLive().filter(x => x.status === "wait").map(x => ({ id:x.id, task:x.task, added:x.added }));
+  // منتظرها + کارهایی که روی یک دستگاه «انجام نشد» (نه توسط خود مغز ابری) در ۳ روز اخیر
+  const tasks = qLive().filter(x => x.status === "wait" || (x.status === "fail" && !String(x.brain || "").startsWith("☁") && Date.now() - (x.updated || 0) < 3 * 864e5)).map(x => ({ id:x.id, task:x.task, added:x.added }));
   const sig = tasks.map(x => x.id).join(",");
   if(sig === cloudSent) return;
   await ensureBranch();
@@ -3587,8 +3588,8 @@ async function pullCloud(){
     let res = null; try{ res = await nkDec((await r.text()).trim()); }catch(e){ setStatus("نتیجهٔ مغز شبانهٔ ابری باز نشد؛ کلید شبانه با NIGHT_KEY گیت‌هاب یکی نیست."); }
     for(const x of (res && res.results) || []){
       const q = nb.queue.find(y => y.id === x.id);
-      if(q && !q.deleted && (q.status === "wait" || q.status === "run")){
-        q.status = x.status === "done" ? "done" : "fail"; q.result = String(x.result || "").slice(0, 60000); q.brain = x.brain || "☁ مغز شبانه"; q.done = x.done || Date.now(); q.updated = Date.now(); n++;
+      if(q && !q.deleted && (q.status === "wait" || q.status === "run" || (q.status === "fail" && !String(q.brain || "").startsWith("☁")))){
+        q.status = x.status === "done" ? "done" : "fail"; q.seen = false; q.result = String(x.result || "").slice(0, 60000); q.brain = x.brain || "☁ مغز شبانه"; q.done = x.done || Date.now(); q.updated = Date.now(); n++;
       }
     }
     if(n) saveNight();
@@ -3733,7 +3734,7 @@ function renderCloud(){
   if(!$("ncOn")) return;
   $("ncOn").checked = !!(nb.cloud && nb.cloud.on);
   $("ncKeyBox").value = nb.cloud && nb.cloud.key ? nb.cloud.key : "";
-  $("ncOut").textContent = !syncReady() ? "⚠ اول همگام‌سازی گیت‌هاب را تنظیم کن." : cloudOn() ? "روشن است. کارهای منتظر در صف ابری: " + faNum(qLive().filter(x => x.status === "wait").length) : "خاموش است.";
+  $("ncOut").textContent = !syncReady() ? "⚠ اول همگام‌سازی گیت‌هاب را تنظیم کن." : cloudOn() ? "روشن است. کارهای منتظر در صف ابری: " + faNum(qLive().filter(x => x.status === "wait" || (x.status === "fail" && !String(x.brain || "").startsWith("☁") && Date.now() - (x.updated || 0) < 3 * 864e5)).length) : "خاموش است.";
 }
 $("ncOn").onchange = async e => {
   if(e.target.checked && !syncReady()){ e.target.checked = false; renderCloud(); return; }
