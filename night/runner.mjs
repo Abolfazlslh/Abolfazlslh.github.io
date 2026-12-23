@@ -8,6 +8,9 @@ import { pathToFileURL } from "node:url";
 
 const subtle = globalThis.crypto.subtle;
 const API = "https://models.github.ai";
+const LEGACY = "https://models.inference.ai.azure.com";   // آدرس قدیمی‌تر GitHub Models (همان توکن)
+const errCode = e => { const c = e && e.cause; return String((c && (c.code || c.name)) || (e && e.name) || "error") + (c && c.message ? " " + String(c.message).slice(0, 80) : e && e.message ? " " + String(e.message).slice(0, 80) : ""); };
+const HDR = token => ({ "Authorization":"Bearer " + token, "Content-Type":"application/json", "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28" });
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 export const DEFAULT_MODELS = ["openai/gpt-4.1", "deepseek/deepseek-v3-0324", "openai/gpt-4o", "meta/llama-3.3-70b-instruct", "openai/gpt-4.1-mini", "openai/gpt-4o-mini"];
 
@@ -25,21 +28,30 @@ const timeout = ms => AbortSignal.timeout(ms);
 export async function pickModels(token, wanted){
   const want = (wanted && wanted.length ? wanted : DEFAULT_MODELS).map(x => x.trim()).filter(Boolean);
   try{
-    const r = await fetch(API + "/catalog/models", { headers:{ "Authorization":"Bearer " + token, "Accept":"application/json" }, signal:timeout(20000) });
+    const r = await fetch(API + "/catalog/models", { headers:HDR(token), signal:timeout(20000) });
+    console.log("models catalog: HTTP " + r.status);
     if(!r.ok) return want;
     const ids = (await r.json()).map(m => String(m.id || ""));
     const got = want.map(w => ids.find(id => id.toLowerCase() === w.toLowerCase())).filter(Boolean);
     return got.length ? got : want;
-  }catch(e){ return want; }
+  }catch(e){ console.log("models catalog: " + errCode(e)); return want; }
 }
+let useLegacy = false;
 export async function chat(token, models, messages, maxTokens){
-  let rateHits = 0, longHits = 0, lastErr = null; const codes = [];
-  for(const model of models){
+  let rateHits = 0, longHits = 0, netHits = 0; const codes = [];
+  const targets = [];
+  for(const m of models){
+    if(!useLegacy) targets.push({ url:API + "/inference/chat/completions", model:m, label:m });
+    targets.push({ url:LEGACY + "/chat/completions", model:m.split("/").pop(), label:"legacy:" + m.split("/").pop(), legacy:true });
+  }
+  // اول همهٔ مدل‌ها روی آدرس اصلی، بعد روی آدرس قدیمی
+  targets.sort((a, b) => (a.legacy ? 1 : 0) - (b.legacy ? 1 : 0));
+  for(const tg of targets){
+    const model = tg.label;
     try{
-      const r = await fetch(API + "/inference/chat/completions", {
-        method:"POST", signal:timeout(180000),
-        headers:{ "Authorization":"Bearer " + token, "Content-Type":"application/json", "Accept":"application/json" },
-        body:JSON.stringify({ model, messages, max_tokens:maxTokens || 3000, temperature:0.3 })
+      const r = await fetch(tg.url, {
+        method:"POST", signal:timeout(180000), headers:HDR(token),
+        body:JSON.stringify({ model:tg.model, messages, max_tokens:maxTokens || 3000, temperature:0.3 })
       });
       if(r.status === 429){ rateHits++; codes.push(model + ":429"); continue; }
       if(!r.ok){
@@ -47,15 +59,16 @@ export async function chat(token, models, messages, maxTokens){
         if(r.status === 413 || /tokens_limit|too_large|context_length/i.test(code)) longHits++;
         codes.push(model + ":" + r.status + (code ? "/" + code : "")); continue;
       }
-      const j = await r.json();
+      let j; try{ j = JSON.parse(await r.text()); }catch(e){ codes.push(model + ":bad-json"); continue; }
       let text = (((j.choices || [])[0] || {}).message || {}).content || "";
       text = String(text).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
       if(!text){ codes.push(model + ":empty"); continue; }
-      return { text, model };
-    }catch(e){ codes.push(model + ":" + (e.name === "TimeoutError" ? "timeout" : "network")); }
+      if(tg.legacy && !useLegacy && netHits) useLegacy = true;   // آدرس اصلی وصل نمی‌شود؛ از این به بعد مستقیم قدیمی
+      return { text, model:tg.legacy ? tg.model : model };
+    }catch(e){ netHits++; codes.push(model + ":" + (e.name === "TimeoutError" ? "timeout" : "net(" + errCode(e) + ")")); }
   }
   const why = codes.join(", ");
-  if(rateHits === models.length) throw new RateLimit("rate: " + why);
+  if(rateHits && !longHits) throw new RateLimit("rate: " + why);   // سهم امروز تمام شده؛ تلاش ناموفق حساب نمی‌شود
   if(longHits) throw new TooLong("too long: " + why);
   throw new Error(why || "no models");
 }
