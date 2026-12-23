@@ -731,11 +731,11 @@ details.exam summary{cursor:pointer;line-height:1.9}
     </div>
     <div class="brain">
       <b>☁ مغز شبانهٔ ابری (بدون روشن ماندن هیچ دستگاهی)</b>
-      <div class="hint">هر شب حدود ساعت ۲، گیت‌هاب کارهای صف را با مدل‌های رایگان GitHub Models (مثل GPT-4.1) انجام می‌دهد، در وب می‌گردد و نتیجه را صبح در گزارش صبحگاهی می‌بینی. کارها و جواب‌ها با «کلید شبانه» رمز می‌شوند. همگام‌سازی گیت‌هاب باید روشن باشد. سهم رایگان محدود است؛ هر شب حداکثر چند کار انجام می‌شود و بقیه برای شب بعد می‌ماند.</div>
+      <div class="hint">یک ورکر رایگان در حساب Cloudflare خودت هر ۵ دقیقه صف را نگاه می‌کند، در وب می‌گردد و کارها را با Workers AI انجام می‌دهد. کارها و جواب‌ها در گیت‌هاب رمزدارند، ولی خود متن کار برای مدل به Cloudflare می‌رود. همگام‌سازی گیت‌هاب باید روشن باشد. اگر سهم رایگان روز تمام شود، بقیه برای روز بعد می‌ماند.</div>
       <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="ncOn"> مغز شبانهٔ ابری روشن</label></div>
-      <div class="row"><input id="ncKeyBox" readonly dir="ltr" style="flex:1" placeholder="کلید شبانه (با روشن کردن ساخته می‌شود)"><button class="icon-btn small" id="ncCopy">کپی کلید</button><button class="icon-btn small" id="ncNew">کلید تازه</button></div>
+      <div class="row"><button class="icon-btn small" id="ncCopy">🔑 کپی تنظیمات برای Cloudflare</button><button class="icon-btn small" id="ncNew">کلید تازه</button></div>
+      <div class="hint">این متن کلید شبانه و <b>توکن گیت‌هاب</b> تو را دارد. <b>فقط</b> در Cloudflare، بخش Variables and Secrets، از نوع <b>Secret</b> و با نام <code>AXIOM</code> بچسبانش؛ نه در چت، نه در فایل.</div>
       <div class="row"><button class="icon-btn small" id="ncPull">☁ دریافت نتیجه‌ها</button><button class="icon-btn small" id="ncDiag">🩺 بررسی</button></div>
-      <div class="hint">کلید را <b>فقط</b> در گیت‌هاب بگذار: مخزن ← Settings ← Secrets and variables ← Actions ← New repository secret ← نام: <code>NIGHT_KEY</code>. آن را در چت یا جای دیگری نفرست.</div>
       <div class="hint" id="ncOut"></div>
     </div>
     <h3>دفتر یادگیری</h3>
@@ -3549,10 +3549,10 @@ async function pushNight(){
 }
 document.addEventListener("visibilitychange", () => { if(!document.hidden && (!LOCKED || UNLOCKED)) pullNight().then(() => pullCloud()).catch(() => {}); });
 
-/* --- ☁ مغز شبانهٔ ابری (GitHub Actions + GitHub Models) ---
+/* --- ☁ مغز شبانهٔ ابری (Cloudflare Worker + Workers AI) ---
    اکس کارهای منتظر را با «کلید شبانه» رمز می‌کند و در axiom-data:night/cloud.json می‌گذارد.
-   گردش‌کار night.yml هر شب آن‌ها را انجام می‌دهد و نتیجه را رمزدار در night/results.json می‌نویسد.
-   کلید شبانه فقط در GitHub Secrets (NIGHT_KEY) و داخل دادهٔ رمزدار اکس است. */
+   ورکر Cloudflare هر ۵ دقیقه یک قدم از یکی را انجام می‌دهد و نتیجه را رمزدار در night/results.json می‌نویسد.
+   کلید شبانه فقط در Secret به نام AXIOM در Cloudflare و داخل دادهٔ رمزدار اکس است. */
 const CLOUD_Q = "night/cloud.json", CLOUD_R = "night/results.json";
 const nk64 = buf => { let s = ""; const a = new Uint8Array(buf); for(let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 const nkU = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -3562,10 +3562,12 @@ async function nkKey(){ return crypto.subtle.importKey("raw", nkU(nb.cloud.key),
 async function nkEnc(obj){ const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, await nkKey(), new TextEncoder().encode(JSON.stringify(obj))); return JSON.stringify({ v:1, iv:nk64(iv), ct:nk64(ct) }); }
 async function nkDec(txt){ const j = JSON.parse(txt); const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv:nkU(j.iv) }, await nkKey(), nkU(j.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
 let cloudSent = "", cloudErr = "";
+// کارهایی که مغز ابری باید انجام دهد: منتظرها، گیرکرده‌ها، و شکست‌هایی که حکم نهایی مغز ابری (cloudV=2) نیستند
+const cloudWants = x => x.status === "wait" || (x.status === "run" && Date.now() - (x.claimedAt || 0) > 40 * 60000) || (x.status === "fail" && x.cloudV !== 2 && Date.now() - (x.added || 0) < 14 * 864e5);
 async function cloudDiag(){
   const L = [], fa = n => faNum(n);
   const live = qLive(), cnt = st => live.filter(x => x.status === st).length;
-  L.push("نسخه: ابر-۳ | روشن: " + (cloudOn() ? "بله" : "نه") + " | همگام‌سازی: " + (syncReady() ? sync.repo : "تنظیم نشده"));
+  L.push("نسخه: ابر-۵ | روشن: " + (cloudOn() ? "بله" : "نه") + " | همگام‌سازی: " + (syncReady() ? sync.repo : "تنظیم نشده"));
   L.push("صف این دستگاه — منتظر " + fa(cnt("wait")) + "، در حال انجام " + fa(cnt("run")) + "، انجام‌شده " + fa(cnt("done")) + "، انجام‌نشده " + fa(cnt("fail")));
   if(!cloudOn()) return L.join("\n");
   try{
@@ -3581,15 +3583,15 @@ async function cloudDiag(){
   try{
     const r = await gh("/contents/" + CLOUD_R + "?ref=" + SYNC_BRANCH, { headers:{ "Accept":"application/vnd.github.raw" } });
     if(!r.ok) L.push("results.json: هنوز نیست (HTTP " + r.status + ")");
-    else{ try{ const res = await nkDec((await r.text()).trim()); const ids = new Set(live.map(x => x.id)); const m = (res.results || []).filter(x => ids.has(x.id)); L.push("results.json: " + fa((res.results || []).length) + " نتیجه، " + fa(m.length) + " تا مال صف همین دستگاه (" + m.map(x => x.status).join("، ") + ")" + (res.tries ? " | تلاش‌های ناموفق: " + fa(Object.keys(res.tries).length) : "")); }catch(e){ L.push("results.json باز نشد — کلید NIGHT_KEY با کلید اکس یکی نیست"); } }
+    else{ try{ const res = await nkDec((await r.text()).trim()); const ids = new Set(live.map(x => x.id)); const m = (res.results || []).filter(x => ids.has(x.id)); L.push("results.json: " + fa((res.results || []).length) + " نتیجه، " + fa(m.length) + " تا مال صف همین دستگاه (" + m.map(x => x.status).join("، ") + ")" + (res.tries ? " | نیمه‌کاره: " + fa(Object.keys(res.tries).length) : "")); L.push("آخرین نوشتهٔ ورکر Cloudflare: " + (res.worker ? new Date(res.beat).toLocaleString("fa-IR") : "هنوز هیچ")); if(res.err) L.push("آخرین خطای ورکر: " + res.err); }catch(e){ L.push("results.json باز نشد — کلید Cloudflare با کلید اکس یکی نیست"); } }
   }catch(e){ L.push("خواندن results.json خطا داد: " + e.message); }
   if(cloudErr) L.push("آخرین خطای ارسال خودکار: " + cloudErr);
   return L.join("\n");
 }
 async function pushCloud(){
   if(!cloudOn()) return;
-  // منتظرها + کارهایی که روی یک دستگاه «انجام نشد» (نه توسط خود مغز ابری) در ۳ روز اخیر
-  const tasks = qLive().filter(x => x.status === "wait" || (x.status === "fail" && !String(x.brain || "").startsWith("☁") && Date.now() - (x.updated || 0) < 3 * 864e5)).map(x => ({ id:x.id, task:x.task, added:x.added }));
+  // منتظرها + کارهایی که روی یک دستگاه «انجام نشد» (نه توسط خود مغز ابری) 
+  const tasks = qLive().filter(cloudWants).map(x => ({ id:x.id, task:x.task, added:x.added }));
   const sig = tasks.map(x => x.id).join(",");
   if(sig === cloudSent) return;
   await ensureBranch();
@@ -3609,10 +3611,12 @@ async function pullCloud(){
   const r = await gh("/contents/" + CLOUD_R + "?ref=" + SYNC_BRANCH, { headers:{ "Accept":"application/vnd.github.raw" } });
   let n = 0;
   if(r.ok){
-    let res = null; try{ res = await nkDec((await r.text()).trim()); }catch(e){ setStatus("نتیجهٔ مغز شبانهٔ ابری باز نشد؛ کلید شبانه با NIGHT_KEY گیت‌هاب یکی نیست."); }
+    let res = null; try{ res = await nkDec((await r.text()).trim()); }catch(e){ setStatus("نتیجهٔ مغز شبانهٔ ابری باز نشد؛ کلید اکس با Secret کلادفلر یکی نیست."); }
     for(const x of (res && res.results) || []){
       const q = nb.queue.find(y => y.id === x.id);
-      if(q && !q.deleted && (q.status === "wait" || q.status === "run" || (q.status === "fail" && !String(q.brain || "").startsWith("☁")))){
+      if(x.status !== "done" && x.v !== 2) continue;   // شکست‌های نسخهٔ قدیمی مغز ابری
+      if(q && !q.deleted && (q.status === "wait" || q.status === "run" || (q.status === "fail" && q.cloudV !== 2))){
+        q.cloudV = 2;
         q.status = x.status === "done" ? "done" : "fail"; q.seen = false; q.result = String(x.result || "").slice(0, 60000); q.brain = x.brain || "☁ مغز شبانه"; q.done = x.done || Date.now(); q.updated = Date.now(); n++;
       }
     }
@@ -3692,7 +3696,7 @@ function queueTask(task){
   const t = String(task || "").trim(); if(!t) return "متن کار خالی است.";
   nb.queue.push({ id:"q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), task:t, added:Date.now(), status:"wait", updated:Date.now() });
   saveNight();
-  return "📥 به صف کارهای شبانه اضافه شد: «" + t.slice(0, 80) + "». " + (cloudOn() ? "امشب حدود ساعت ۲ مغز شبانهٔ ابری انجامش می‌دهد (حتی اگر همهٔ دستگاه‌ها خاموش باشند)، یا زودتر اگر اکس جایی باز و بی‌کار باشد؛" : store.get("ngAny", false) ? "هر وقت اکس ۱۵ دقیقه بی‌کار بماند" : "شب (۰ تا ۷ صبح) اگر اکس روی یکی از دستگاه‌ها باز باشد") + " انجامش می‌دهم و نتیجه را در گزارش صبح می‌گویم.";
+  return "📥 به صف کارهای شبانه اضافه شد: «" + t.slice(0, 80) + "». " + (cloudOn() ? "مغز ابری معمولاً ظرف یک ساعت انجامش می‌دهد (حتی با دستگاه خاموش)؛" : store.get("ngAny", false) ? "هر وقت اکس ۱۵ دقیقه بی‌کار بماند" : "شب (۰ تا ۷ صبح) اگر اکس روی یکی از دستگاه‌ها باز باشد") + " انجامش می‌دهم و نتیجه را در گزارش صبح می‌گویم.";
 }
 let lastActive = Date.now(), nightBusy = false;
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, () => { lastActive = Date.now(); }, { passive:true }));
@@ -3701,10 +3705,12 @@ async function runNightQueue(force){
   if(nightBusy || busy || (LOCKED && !UNLOCKED)) return 0;
   if(!force && (Date.now() - lastActive < 15 * 60000 || !nightWindow())) return 0;
   // وقتی مغز شبانهٔ ابری روشن است، کارها را خودکار برنمی‌داریم تا مغز ابریِ قوی‌تر انجامشان دهد.
-  if(!force && cloudOn()) return 0;
+  // ولی اگر کاری بیش از ۲۶ ساعت مانده باشد (یعنی مغز ابری نتوانسته)، این دستگاه کمک می‌کند.
+  const late = x => force || !cloudOn() || Date.now() - (x.added || 0) > 26 * 3600000;
+  if(!qLive().some(x => x.status === "wait" && late(x)) && !force && cloudOn()) return 0;
   try{ await pullNight(); }catch(e){}
   const me = deviceId();
-  const job = qLive().find(x => x.status === "wait" || (x.status === "run" && Date.now() - (x.claimedAt || 0) > 40 * 60000));
+  const job = qLive().filter(late).find(x => x.status === "wait" || (x.status === "run" && Date.now() - (x.claimedAt || 0) > 40 * 60000));
   if(!job) return 0;
   nightBusy = true;
   job.status = "run"; job.claimedBy = me; job.claimedAt = Date.now(); job.updated = Date.now(); saveNight();
@@ -3757,18 +3763,23 @@ $("ngAny").onchange = e => { store.set("ngAny", e.target.checked); renderNight()
 function renderCloud(){
   if(!$("ncOn")) return;
   $("ncOn").checked = !!(nb.cloud && nb.cloud.on);
-  $("ncKeyBox").value = nb.cloud && nb.cloud.key ? nb.cloud.key : "";
-  $("ncOut").textContent = !syncReady() ? "⚠ اول همگام‌سازی گیت‌هاب را تنظیم کن." : cloudOn() ? "روشن است. کارهای منتظر در صف ابری: " + faNum(qLive().filter(x => x.status === "wait" || (x.status === "fail" && !String(x.brain || "").startsWith("☁") && Date.now() - (x.updated || 0) < 3 * 864e5)).length) : "خاموش است.";
+  $("ncOut").textContent = !syncReady() ? "⚠ اول همگام‌سازی گیت‌هاب را تنظیم کن." : cloudOn() ? "روشن است. کارهای منتظر در صف ابری: " + faNum(qLive().filter(cloudWants).length) : "خاموش است.";
 }
 $("ncOn").onchange = async e => {
   if(e.target.checked && !syncReady()){ e.target.checked = false; renderCloud(); return; }
   nb.cloud = Object.assign({}, nb.cloud || {}, { on:e.target.checked, updated:Date.now() });
   if(nb.cloud.on && !nb.cloud.key) nb.cloud.key = newNightKey();
   cloudSent = ""; saveNight(); renderCloud();
-  if(nb.cloud.on) $("ncOut").textContent = "✅ روشن شد. حالا کلید را کپی کن و در GitHub Secrets با نام NIGHT_KEY بگذار (فقط یک بار).";
+  if(nb.cloud.on) $("ncOut").textContent = "✅ روشن شد. حالا «کپی تنظیمات برای Cloudflare» را بزن.";
 };
-$("ncCopy").onclick = () => { if(!$("ncKeyBox").value) return; navigator.clipboard.writeText($("ncKeyBox").value).then(() => setStatus("کلید شبانه کپی شد؛ فقط در GitHub Secrets بچسبانش.")).catch(() => $("ncKeyBox").select()); };
-$("ncNew").onclick = () => { if(!confirm("کلید شبانهٔ تازه بسازم؟ باید NIGHT_KEY را در گیت‌هاب هم با کلید تازه عوض کنی، وگرنه مغز ابری کار نمی‌کند.")) return; nb.cloud = Object.assign({}, nb.cloud || {}, { key:newNightKey(), updated:Date.now() }); cloudSent = ""; saveNight(); renderCloud(); };
+$("ncCopy").onclick = async () => {
+  if(!cloudOn()){ $("ncOut").textContent = "⚠ اول مغز شبانهٔ ابری را روشن کن."; return; }
+  try{ await navigator.clipboard.writeText(JSON.stringify({ key:nb.cloud.key, repo:sync.repo.trim(), token:sync.token.trim() })); $("ncOut").textContent = "✅ کپی شد. فقط در Secret به نام AXIOM در Cloudflare بچسبان."; }
+  catch(e){ $("ncOut").textContent = "❌ مرورگر اجازهٔ کپی نداد؛ یک بار روی صفحه بزن و دوباره امتحان کن."; }
+};
+$("ncNew").onclick = () => { if(!nb.cloud || !confirm("کلید شبانهٔ تازه بسازم؟ بعدش باید دوباره «کپی تنظیمات» را بزنی و Secret کلادفلر را عوض کنی.")) return; nb.cloud = Object.assign({}, nb.cloud, { key:newNightKey(), updated:Date.now() }); cloudSent = ""; saveNight(); renderCloud(); };
+// تا وقتی کاری در صف ابری است، هر ۵ دقیقه نتیجه را بگیر
+setInterval(() => { if(document.hidden || (LOCKED && !UNLOCKED) || !cloudOn() || !qLive().some(cloudWants)) return; pullCloud().then(n => { if(n) setStatus("☁ " + faNum(n) + " کار شبانه آماده شد؛ بگو «کارهای شبانه چی شد»."); }).catch(() => {}); }, 5 * 60000);
 $("ncDiag").onclick = async () => { $("ncOut").textContent = "در حال بررسی…"; $("ncOut").style.whiteSpace = "pre-line"; try{ $("ncOut").textContent = await cloudDiag(); }catch(e){ $("ncOut").textContent = "❌ " + e.message; } };
 $("ncPull").onclick = async () => { $("ncOut").textContent = "در حال دریافت…"; try{ const n = await pullCloud(); $("ncOut").textContent = n ? "✅ " + faNum(n) + " نتیجهٔ تازه آمد. بگو «کارهای شبانه چی شد»." : "نتیجهٔ تازه‌ای نیست."; }catch(err){ $("ncOut").textContent = "❌ " + err.message; } };
 $("ngRun").onclick = async () => { $("lrInfo").textContent = "در حال انجام…"; let n = 0; while(await runNightQueue(true)) n++; renderNight(); $("lrInfo").textContent += " — " + faNum(n) + " کار انجام شد."; const r = nightReport(true); if(r){ $("settings").classList.remove("open"); addMsg("bot", r, "مغز شبانه"); } };
