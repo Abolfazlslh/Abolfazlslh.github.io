@@ -734,7 +734,7 @@ details.exam summary{cursor:pointer;line-height:1.9}
       <div class="hint">هر شب حدود ساعت ۲، گیت‌هاب کارهای صف را با مدل‌های رایگان GitHub Models (مثل GPT-4.1) انجام می‌دهد، در وب می‌گردد و نتیجه را صبح در گزارش صبحگاهی می‌بینی. کارها و جواب‌ها با «کلید شبانه» رمز می‌شوند. همگام‌سازی گیت‌هاب باید روشن باشد. سهم رایگان محدود است؛ هر شب حداکثر چند کار انجام می‌شود و بقیه برای شب بعد می‌ماند.</div>
       <div class="row"><label class="toggle" style="width:auto;margin:0"><input type="checkbox" id="ncOn"> مغز شبانهٔ ابری روشن</label></div>
       <div class="row"><input id="ncKeyBox" readonly dir="ltr" style="flex:1" placeholder="کلید شبانه (با روشن کردن ساخته می‌شود)"><button class="icon-btn small" id="ncCopy">کپی کلید</button><button class="icon-btn small" id="ncNew">کلید تازه</button></div>
-      <div class="row"><button class="icon-btn small" id="ncPull">☁ دریافت نتیجه‌ها</button></div>
+      <div class="row"><button class="icon-btn small" id="ncPull">☁ دریافت نتیجه‌ها</button><button class="icon-btn small" id="ncDiag">🩺 بررسی</button></div>
       <div class="hint">کلید را <b>فقط</b> در گیت‌هاب بگذار: مخزن ← Settings ← Secrets and variables ← Actions ← New repository secret ← نام: <code>NIGHT_KEY</code>. آن را در چت یا جای دیگری نفرست.</div>
       <div class="hint" id="ncOut"></div>
     </div>
@@ -3522,7 +3522,7 @@ const lrLive = () => nb.learned.filter(x => !x.deleted);
 const qLive = () => nb.queue.filter(x => !x.deleted);
 async function loadNight(){ nb = Object.assign({ learned:[], queue:[], cloud:null }, await secureGet("night", {})); renderNight(); pullNight().then(() => pullCloud()).catch(() => {}); }
 let nbPushT = null;
-function saveNight(){ secureSet("night", nb); renderNight(); clearTimeout(nbPushT); nbPushT = setTimeout(() => pushNight().catch(e => console.warn("night sync", e)).then(() => pushCloud()).catch(e => console.warn("cloud queue", e)), 3000); }
+function saveNight(){ secureSet("night", nb); renderNight(); clearTimeout(nbPushT); nbPushT = setTimeout(() => pushNight().catch(e => console.warn("night sync", e)).then(() => pushCloud()).then(() => { cloudErr = ""; }).catch(e => { cloudErr = String(e.message || e); console.warn("cloud queue", e); }), 3000); }
 function mergeById(local, remote){ const m = new Map(local.map(x => [x.id, x])); let ch = false; for(const r of (remote || [])){ const l = m.get(r.id); if(!l || (r.updated || 0) > (l.updated || 0)){ m.set(r.id, r); ch = true; } } return [[...m.values()], ch]; }
 function mergeNight(remote){ if(!remote) return false; let a, b, c1, c2, c3 = false; [a, c1] = mergeById(nb.learned, remote.learned); [b, c2] = mergeById(nb.queue, remote.queue); nb.learned = a; nb.queue = b;
   if(remote.cloud && (!nb.cloud || (remote.cloud.updated || 0) > (nb.cloud.updated || 0))){ nb.cloud = remote.cloud; c3 = true; }
@@ -3561,7 +3561,31 @@ function newNightKey(){ const a = new Uint8Array(32); crypto.getRandomValues(a);
 async function nkKey(){ return crypto.subtle.importKey("raw", nkU(nb.cloud.key), "AES-GCM", false, ["encrypt", "decrypt"]); }
 async function nkEnc(obj){ const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, await nkKey(), new TextEncoder().encode(JSON.stringify(obj))); return JSON.stringify({ v:1, iv:nk64(iv), ct:nk64(ct) }); }
 async function nkDec(txt){ const j = JSON.parse(txt); const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv:nkU(j.iv) }, await nkKey(), nkU(j.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
-let cloudSent = "";
+let cloudSent = "", cloudErr = "";
+async function cloudDiag(){
+  const L = [], fa = n => faNum(n);
+  const live = qLive(), cnt = st => live.filter(x => x.status === st).length;
+  L.push("نسخه: ابر-۳ | روشن: " + (cloudOn() ? "بله" : "نه") + " | همگام‌سازی: " + (syncReady() ? sync.repo : "تنظیم نشده"));
+  L.push("صف این دستگاه — منتظر " + fa(cnt("wait")) + "، در حال انجام " + fa(cnt("run")) + "، انجام‌شده " + fa(cnt("done")) + "، انجام‌نشده " + fa(cnt("fail")));
+  if(!cloudOn()) return L.join("\n");
+  try{
+    const r = await gh("/contents/" + CLOUD_Q + "?ref=" + SYNC_BRANCH, { headers:{ "Accept":"application/vnd.github.object" } });
+    if(!r.ok) L.push("cloud.json در گیت‌هاب: نیست (HTTP " + r.status + ")");
+    else{ const j = await r.json(); try{ const c = await nkDec(new TextDecoder().decode(nkU(j.content.replace(/\s/g, ""))).trim()); L.push("cloud.json در گیت‌هاب: " + fa((c.tasks || []).length) + " کار، ارسال‌شده در " + new Date(c.at || 0).toLocaleString("fa-IR")); }catch(e){ L.push("cloud.json هست ولی باز نشد: " + e.message); } }
+  }catch(e){ L.push("خواندن cloud.json خطا داد: " + e.message); }
+  try{ cloudSent = ""; await pushCloud(); L.push("ارسال دوبارهٔ صف: ✅ انجام شد"); }catch(e){ L.push("ارسال دوبارهٔ صف: ❌ " + e.message); }
+  try{
+    const r = await gh("/contents/" + CLOUD_Q + "?ref=" + SYNC_BRANCH, { headers:{ "Accept":"application/vnd.github.object" } });
+    if(r.ok){ const j = await r.json(); const c = await nkDec(new TextDecoder().decode(nkU(j.content.replace(/\s/g, ""))).trim()); L.push("بعد از ارسال، cloud.json: " + fa((c.tasks || []).length) + " کار"); }
+  }catch(e){ L.push("بررسی بعد از ارسال خطا داد: " + e.message); }
+  try{
+    const r = await gh("/contents/" + CLOUD_R + "?ref=" + SYNC_BRANCH, { headers:{ "Accept":"application/vnd.github.raw" } });
+    if(!r.ok) L.push("results.json: هنوز نیست (HTTP " + r.status + ")");
+    else{ try{ const res = await nkDec((await r.text()).trim()); const ids = new Set(live.map(x => x.id)); const m = (res.results || []).filter(x => ids.has(x.id)); L.push("results.json: " + fa((res.results || []).length) + " نتیجه، " + fa(m.length) + " تا مال صف همین دستگاه (" + m.map(x => x.status).join("، ") + ")" + (res.tries ? " | تلاش‌های ناموفق: " + fa(Object.keys(res.tries).length) : "")); }catch(e){ L.push("results.json باز نشد — کلید NIGHT_KEY با کلید اکس یکی نیست"); } }
+  }catch(e){ L.push("خواندن results.json خطا داد: " + e.message); }
+  if(cloudErr) L.push("آخرین خطای ارسال خودکار: " + cloudErr);
+  return L.join("\n");
+}
 async function pushCloud(){
   if(!cloudOn()) return;
   // منتظرها + کارهایی که روی یک دستگاه «انجام نشد» (نه توسط خود مغز ابری) در ۳ روز اخیر
@@ -3745,6 +3769,7 @@ $("ncOn").onchange = async e => {
 };
 $("ncCopy").onclick = () => { if(!$("ncKeyBox").value) return; navigator.clipboard.writeText($("ncKeyBox").value).then(() => setStatus("کلید شبانه کپی شد؛ فقط در GitHub Secrets بچسبانش.")).catch(() => $("ncKeyBox").select()); };
 $("ncNew").onclick = () => { if(!confirm("کلید شبانهٔ تازه بسازم؟ باید NIGHT_KEY را در گیت‌هاب هم با کلید تازه عوض کنی، وگرنه مغز ابری کار نمی‌کند.")) return; nb.cloud = Object.assign({}, nb.cloud || {}, { key:newNightKey(), updated:Date.now() }); cloudSent = ""; saveNight(); renderCloud(); };
+$("ncDiag").onclick = async () => { $("ncOut").textContent = "در حال بررسی…"; $("ncOut").style.whiteSpace = "pre-line"; try{ $("ncOut").textContent = await cloudDiag(); }catch(e){ $("ncOut").textContent = "❌ " + e.message; } };
 $("ncPull").onclick = async () => { $("ncOut").textContent = "در حال دریافت…"; try{ const n = await pullCloud(); $("ncOut").textContent = n ? "✅ " + faNum(n) + " نتیجهٔ تازه آمد. بگو «کارهای شبانه چی شد»." : "نتیجهٔ تازه‌ای نیست."; }catch(err){ $("ncOut").textContent = "❌ " + err.message; } };
 $("ngRun").onclick = async () => { $("lrInfo").textContent = "در حال انجام…"; let n = 0; while(await runNightQueue(true)) n++; renderNight(); $("lrInfo").textContent += " — " + faNum(n) + " کار انجام شد."; const r = nightReport(true); if(r){ $("settings").classList.remove("open"); addMsg("bot", r, "مغز شبانه"); } };
 $("lrClear").onclick = () => { if(confirm("همهٔ جواب‌های تأییدشده پاک شوند؟")){ nb.learned.forEach(x => { x.deleted = true; x.updated = Date.now(); }); searchLr = null; saveNight(); } };
