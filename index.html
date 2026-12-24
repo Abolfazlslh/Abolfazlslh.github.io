@@ -823,6 +823,14 @@ details.exam summary{cursor:pointer;line-height:1.9}
       </div>
       <div class="hint" id="tgOut" style="white-space:pre-line"></div>
     </div>
+    <h3>🧰 ابزارهایی که اکس می‌سازد (جواب بدون مغز)</h3>
+    <div class="brain">
+      <div class="hint">وقتی یک کار تکرارشدنی یا شبیهش را برای بار دوم می‌خواهی، مغز جواب می‌دهد و اکس برایش ابزار می‌سازد و می‌آزماید. از بار سوم خود ابزار انجامش می‌دهد. اگر عجله داری، بعد از بار اول بگو «برای این کار ابزار بساز». ابزارها به اینترنت، کلیدها، گوشی و لپ‌تاپ دسترسی ندارند.</div>
+      <label class="toggle"><input type="checkbox" id="fgOn"> ابزار بساز و استفاده کن</label>
+      <label class="toggle"><input type="checkbox" id="fgAudit"> استفادهٔ اول و هر ۲۵ بار، درستی جواب را با مغز بسنج</label>
+      <div class="hint" id="fgInfo"></div>
+      <div id="fgList"></div>
+    </div>
     <h3>دفتر یادگیری</h3>
     <p class="hint">همهٔ جواب‌های مغزها اینجا جمع می‌شود (فقط روی همین دستگاه). <span id="memCount"></span></p>
     <div class="actions">
@@ -1353,6 +1361,7 @@ function reflex(raw){
   { const r = reminderReflex(t); if(r != null) return r; }
   { const r = studyPlanReflex(t); if(r != null) return r; }
   { const r = routineReflex(t); if(r) return r; }
+  { const r = toolsReflex(t); if(r) return r; }
   { const r = jobsReflex(t); if(r) return r; }
   { const r = oracleReflex(t); if(r) return r; }
   { const r = deviceReflex(t); if(r) return r; }
@@ -1572,15 +1581,15 @@ async function discoverBase(b){
   return null;
 }
 
-async function askBrain(b, messages, tools){
+async function askBrain(b, messages, tools, bigTok){
   try{
-    return await requestOnce(b, messages, tools);
+    return await requestOnce(b, messages, tools, bigTok);
   }catch(err){
     if(!err.retryAddress || err.cancelled) throw err;
     const nb = await discoverBase(b);
     if(!nb || nb === b.base.trim().replace(/\/+$/, "")) throw err;
     b.base = nb; persist();
-    return await requestOnce(b, messages, tools);
+    return await requestOnce(b, messages, tools, bigTok);
   }
 }
 
@@ -1756,6 +1765,8 @@ function builderTools(){
 }
 function getTools(){
   const t = builderOn ? builderTools() : [];
+  if(!builderOn && forgeOn() && thinkingFor){ const H = toolHints(thinkingFor); if(H.length) t.push({ type:"function", function:{ name:"my_tool", description:"Tested tools you built earlier. If one does EXACTLY what the user asks, call it instead of working it out yourself, then give its output to the user unchanged. Tools:\n" + H.map(x => x.id + ": " + x.name + " — " + x.desc + " args: " + JSON.stringify(Object.fromEntries(Object.entries(x.params).map(([k, d]) => [k, d.type === "choice" ? Object.keys(d.choices).slice(0, 40) : d.type])))).join("\n"),
+    parameters:{ type:"object", properties:{ id:{ type:"string", enum:H.map(x => x.id) }, args:{ type:"object" } }, required:["id","args"] } } }); }
   t.push(
     { type:"function", function:{ name:"web_search", description:"Search many sources at once (Wikipedia fa/en, open web indexes, DuckDuckGo; plus PubMed/Europe PMC/Semantic Scholar for medical & science, StackOverflow/GitHub for code). Results are ranked by relevance. For a Persian question ALSO give en_query (the same question in English) so English sources work. Set read_top 1-3 to also get the text of the best pages when snippets are not enough. Cite the URLs you use.",
       parameters:{ type:"object", properties:{ query:{ type:"string" }, en_query:{ type:"string", description:"the same search in English" }, read_top:{ type:"number", description:"0-3: also read the full text of the top results" }, lang:{ type:"string", enum:["fa","en"] } }, required:["query"] } } },
@@ -1842,7 +1853,7 @@ function getTools(){
   return t;
 }
 async function runTool(call, sources){
-  checkCancel();
+  checkCancel(); usedTools.push(call.function && call.function.name);
   let args = {}; try{ args = JSON.parse((call.function && call.function.arguments) || "{}"); }catch(e){}
   const name = call.function && call.function.name;
   try{
@@ -1859,6 +1870,7 @@ async function runTool(call, sources){
       if(!sources.some(s => s.url === u)) sources.unshift({ title: u.replace(/^https?:\/\//, "").slice(0, 40), url:u });
       return txt || "Empty page.";
     }
+    if(name === "my_tool"){ return await useMyTool(args); }
     if(name === "run_code"){ return await runCode(args.language, args.code, args.stdin); }
     if(name === "pc_control"){ return await pcControl(args); }
     if(name === "workspace"){
@@ -2338,6 +2350,9 @@ async function handle(text){
     return;
   }
 
+  // ابزاری که قبلاً برای همین نوع کار ساخته‌ام؟ (بدون مغز)
+  busy = true; try{ if(await answerByTool(text)) return; }finally{ busy = false; }
+
   // جواب تأییدشدهٔ قبلی برای همین سؤال؟ (رایگان و فوری)
   { const L = learnedAnswerFor(text);
     if(L){
@@ -2349,7 +2364,7 @@ async function handle(text){
     } }
 
   busy = true; setOrb("thinking"); setSendMode(true);
-  const myCtrl = cancelCtrl = new AbortController();
+  const myCtrl = cancelCtrl = new AbortController(); usedTools = []; aliasCand = null; const hadFile = !!attachment;
   try{
     const cancelled = new Promise((_, rej) => myCtrl.signal.addEventListener("abort", () => rej(cancelErr())));
     const { ans, brain, sources } = await Promise.race([think(text), cancelled]);
@@ -2357,7 +2372,7 @@ async function handle(text){
     addMsg("bot", ans, brain + ((sources && sources.length) ? " + 🔍" : ""));
     addFeedback(log.lastElementChild, text, ans, brain);
     if(sources && sources.length) addSources(sources);
-    remember(text, ans, brain);
+    remember(text, ans, brain); if(!hadFile) try{ afterBrain(text, ans, brain, sources, log.lastElementChild); }catch(e){ console.warn("forge", e); }
     setStatus("آماده‌ام.");
     speak(ans, isPersian(ans));
   }catch(err){
@@ -3902,11 +3917,11 @@ async function researchTopic(topic, sources){
 let nb = { learned:[], queue:[], cloud:null };
 const lrLive = () => nb.learned.filter(x => !x.deleted);
 const qLive = () => nb.queue.filter(x => !x.deleted);
-async function loadNight(){ nb = Object.assign({ learned:[], queue:[], cloud:null }, await secureGet("night", {})); renderNight(); pullNight().then(() => pullCloud()).catch(() => {}); }
+async function loadNight(){ nb = Object.assign({ learned:[], queue:[], cloud:null }, await secureGet("night", {})); if(!Array.isArray(nb.tools)) nb.tools = []; renderNight(); pullNight().then(() => pullCloud()).catch(() => {}); }
 let nbPushT = null;
 function saveNight(){ secureSet("night", nb); renderNight(); clearTimeout(nbPushT); nbPushT = setTimeout(() => pushNight().catch(e => console.warn("night sync", e)).then(() => pushCloud()).then(() => { cloudErr = ""; }).catch(e => { cloudErr = String(e.message || e); console.warn("cloud queue", e); }), 3000); }
 function mergeById(local, remote){ const m = new Map(local.map(x => [x.id, x])); let ch = false; for(const r of (remote || [])){ const l = m.get(r.id); if(!l || (r.updated || 0) > (l.updated || 0)){ m.set(r.id, r); ch = true; } } return [[...m.values()], ch]; }
-function mergeNight(remote){ if(!remote) return false; let a, b, c1, c2, c3 = false; [a, c1] = mergeById(nb.learned, remote.learned); [b, c2] = mergeById(nb.queue, remote.queue); nb.learned = a; nb.queue = b;
+function mergeNight(remote){ if(!remote) return false; let a, b, c1, c2, c3 = false; [a, c1] = mergeById(nb.learned, remote.learned); [b, c2] = mergeById(nb.queue, remote.queue); nb.learned = a; nb.queue = b; { const [t, c] = mergeById(nb.tools || [], remote.tools); nb.tools = t; const [n, d] = mergeById(nb.seen || [], remote.seen); nb.seen = n.sort((x, y) => x.updated - y.updated).slice(-300); c1 = c1 || c || d; }
   if(remote.cloud && (!nb.cloud || (remote.cloud.updated || 0) > (nb.cloud.updated || 0))){ nb.cloud = remote.cloud; c3 = true; }
   return c1 || c2 || c3; }
 const NIGHT_PATH = "brain/state.json";
@@ -4010,6 +4025,262 @@ async function pullCloud(){
   return n;
 }
 
+/* ======================= ابزارساز: بار اول با مغز، بارهای بعد با ابزار خود اکس =======================
+   بعد از جواب مغز، اگر کار تکرارشدنی باشد، مغز یک تابع کوچک JavaScript و چند «قالب جمله» می‌سازد. ابزار فقط وقتی ذخیره می‌شود که
+   آزمون‌ها را رد کند و یک بازبین تأییدش کند. کد در Worker داخل قاب ایزوله و بدون اینترنت اجرا می‌شود و به کلیدها، حافظه، گوشی و لپ‌تاپ دسترسی ندارد.
+   nb.tools: [{id, name, desc, params, templates, neg, live, code, ex, uses, off, made, updated, deleted?}] — همراه مغز شبانه، رمزدار همگام می‌شود. */
+const toolsLive = () => (nb.tools || []).filter(x => !x.deleted);
+const forgeOn = () => store.get("forgeOn", true);
+const FILL = ["رو","را","لطفا","برام","برایم","واسم","بهم","بگو","بگید","میشه","می شه","می شود","میشود","هست","است","یه","دقیقا","اکس","please","is","the"];
+const NUMW = { "صفر":0,"نیم":.5,"یک":1,"دو":2,"سه":3,"چهار":4,"پنج":5,"شش":6,"شیش":6,"هفت":7,"هشت":8,"نه":9,"ده":10,"یازده":11,"دوازده":12,"سیزده":13,"چهارده":14,"پانزده":15,"پونزده":15,"شانزده":16,"شونزده":16,"هفده":17,"هجده":18,"نوزده":19,"بیست":20,"سی":30,"چهل":40,"پنجاه":50,"شصت":60,"هفتاد":70,"هشتاد":80,"نود":90,"صد":100,"دویست":200,"سیصد":300,"چهارصد":400,"پانصد":500,"پونصد":500,"ششصد":600,"هفتصد":700,"هشتصد":800,"نهصد":900 };
+const NUMM = { "هزار":1e3, "میلیون":1e6, "ملیون":1e6, "میلیارد":1e9 };
+const reEsc = x => x.replace(/[.*+?^${}()|[\]\\\/-]/g, "\\$&");
+// متن پایه (برای برداشتن اسم‌ها همان‌طور که کاربر نوشته) و متن تاشده با همان طول (برای تطبیق)
+const tBase = t => toLatinDigits(String(t || "")).replace(/[\u064B-\u0652\u0670]/g, "").replace(/[\u200c\u200f\u200e]/g, " ").replace(/٫/g, ".").replace(/٬/g, ",").replace(/(\d)(?=\p{L})/gu, "$1 ").replace(/(\p{L})(?=\d)/gu, "$1 ").replace(/[؟?!؛;:«»"()]/g, " ").replace(/[،,.](?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+const tFold = b => Array.from(b).map(c => { const x = normFa(c); return x.length === c.length ? x : c; }).join("");
+const numAlt = () => { const W = Object.keys(NUMW).map(tFold), M = Object.keys(NUMM).map(tFold), l = a => a.sort((x, y) => y.length - x.length).join("|"); return "[-+]?\\d+(?:,\\d{3})*(?:\\.\\d+)?(?:\\s+(?:" + l(M) + "))?|(?:" + l(W.concat(M)) + ")(?:\\s+(?:و\\s+)?(?:" + l(W.concat(M)) + ")(?=\\s|$))*"; };
+function numOf(x){
+  const t = tFold(tBase(x)); let m = /^([-+]?\d+(?:,\d{3})*(?:\.\d+)?)(?:\s+(\S+))?$/.exec(t);
+  const M = {}, W = {}; for(const k in NUMM) M[tFold(k)] = NUMM[k]; for(const k in NUMW) W[tFold(k)] = NUMW[k];
+  if(m){ const n = +m[1].replace(/,/g, ""); return m[2] ? (M[m[2]] ? n * M[m[2]] : NaN) : n; }
+  let tot = 0, cur = 0, any = false; for(const w of t.split(/\s+/)){ if(w === "و") continue; if(w in W){ cur += W[w]; any = true; } else if(w in M){ tot += (cur || 1) * M[w]; cur = 0; any = true; } else return NaN; }
+  return any ? tot + cur : NaN;
+}
+const choiceList = d => { const out = []; for(const k in (d.choices || {})) for(const v of [k].concat(d.choices[k] || [])){ const f = tFold(tBase(v)); if(f) out.push([f, k]); } return out.sort((a, b) => b[0].length - a[0].length); };
+const fillRe = () => "(?:(?:" + FILL.map(f => reEsc(tFold(f)).replace(/ /g, "\\s+")).join("|") + ")(?:\\s+|$))*";
+function compileTpl(tpl, params){
+  const names = [], parts = []; let lit = 0, strong = 0, texts = 0, prevText = false, bad = "";
+  String(tpl).split(/(\{\w+\})/).forEach(seg => {
+    const m = /^\{(\w+)\}$/.exec(seg);
+    if(m){
+      const d = params[m[1]]; if(!d){ bad = "slot " + m[1] + " has no param"; return; } if(names.includes(m[1])){ bad = "slot repeated"; return; } names.push(m[1]);
+      if(d.type === "num"){ parts.push("(" + numAlt() + ")"); strong++; prevText = false; }
+      else if(d.type === "choice"){ const c = choiceList(d); if(!c.length){ bad = "empty choices"; return; } parts.push("(" + c.map(x => reEsc(x[0]).replace(/ /g, "\\s+")).join("|") + ")(?=\\s|$)"); strong++; prevText = false; }
+      else { if(prevText) bad = "two text slots side by side"; parts.push("(\\S.{0,199}?)"); texts++; prevText = true; }
+      return;
+    }
+    let f = tFold(tBase(seg)); if(!f) return;
+    f = (" " + f + " "); FILL.map(tFold).sort((a, b) => b.length - a.length).forEach(w => { while(f.includes(" " + w + " ")) f = f.replace(" " + w + " ", " "); });
+    f.trim().split(/\s+/).filter(Boolean).forEach(w => { parts.push(reEsc(w)); prevText = false; if(qTokens(w).length) lit++; });
+  });
+  if(!bad && texts > 3) bad = "too many text slots";
+  if(!bad && !(lit >= 2 || (lit >= 1 && strong && !texts))) bad = "template too general: " + tpl;
+  if(bad) throw new Error(bad);
+  const F = fillRe(); return { re:new RegExp("^" + F + parts.join("\\s+" + F) + "(?:\\s+" + F + ")?$", "d"), names, w:lit * 3 + strong };
+}
+const tplCache = new WeakMap();
+function tplsOf(t){ let c = tplCache.get(t); if(!c || c.n !== t.templates.length){ c = { n:t.templates.length, l:[] }; for(const x of t.templates) try{ c.l.push(compileTpl(x, t.params)); }catch(e){} tplCache.set(t, c); } return c.l; }
+function matchTool(t, text){
+  const b = tBase(text); if(!b || b.length > 500) return null; const f = tFold(b); let best = null;
+  for(const c of tplsOf(t)){
+    const m = c.re.exec(f); if(!m) continue; const a = {}; let ok = true;
+    c.names.forEach((n, i) => { const [x, y] = m.indices[i + 1], raw = b.slice(x, y).trim(), d = t.params[n];
+      if(d.type === "num"){ a[n] = numOf(raw); if(!Number.isFinite(a[n])) ok = false; }
+      else if(d.type === "choice"){ const k = tFold(raw).replace(/\s+/g, " "), h = choiceList(d).find(z => z[0] === k); if(h) a[n] = h[1]; else ok = false; }
+      else a[n] = raw; });
+    for(const n in t.params) if(!(n in a)){ if(t.params[n].default !== undefined) a[n] = t.params[n].default; else ok = false; }
+    if(ok && (!best || c.w > best.w)) best = { args:a, w:c.w };
+  }
+  return best;
+}
+function findTool(text){ let b = null; for(const t of toolsLive()) if(!t.off){ const m = matchTool(t, text); if(m && (!b || m.w > b.w)) b = { t, args:m.args, w:m.w }; } return b; }
+/* اجرا: قاب ایزوله ← Worker ← بدون شبکه؛ بعد از مهلت کشته می‌شود */
+function runIsolated(code, args, ctx, ms){
+  return new Promise((res, rej) => {
+    const id = "t" + Math.random().toString(36).slice(2), fr = document.createElement("iframe"); fr.setAttribute("sandbox", "allow-scripts"); fr.style.display = "none";
+    const w = '"use strict";const send=self.postMessage.bind(self);const run=(function(){' + code + '\n;return run})();const fa=n=>Number(n).toLocaleString("fa-IR",{maximumFractionDigits:4});' +
+      "(async()=>{try{const c=" + JSON.stringify(ctx) + ";c.fa=fa;const r=await run(" + JSON.stringify(args) + ",c);send({ok:1,r:r===undefined?null:JSON.parse(JSON.stringify(r))})}catch(e){send({ok:0,r:String(e&&e.message||e)})}})()";
+    const J = x => JSON.stringify(x).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
+    const fin = (ok, v) => { clearTimeout(to); window.removeEventListener("message", on); fr.remove(); ok ? res(v) : rej(new Error(String(v).slice(0, 300))); };
+    const on = e => { if(e.source === fr.contentWindow && e.data && e.data.__tool === id) fin(e.data.ok, e.data.r); };
+    const to = setTimeout(() => fin(false, "timeout"), ms || 4000);
+    window.addEventListener("message", on);
+    fr.srcdoc = "<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:\"><script>const s=(o,r)=>parent.postMessage({__tool:" + J(id) + ",ok:o,r:r},'*');try{const k=new Worker(URL.createObjectURL(new Blob([" + J(w) + "],{type:'text/javascript'})));k.onmessage=e=>s(e.data.ok,e.data.r);k.onerror=e=>s(0,e.message||'code error')}catch(e){s(0,e.message)}<\/script>";
+    document.body.append(fr);
+  });
+}
+const LIVE_OK = { convert_currency:a => convertCurrency(+a.amount || 1, a.from, a.to), prayer_times:a => prayerTimes(String(a.city || "تهران"), a.date) };
+async function execTool(t, args){
+  const n = new Date(), part = (o) => +toLatinDigits(new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", o).format(n)).replace(/\D/g, ""), live = {};
+  for(const l of (t.live || []).slice(0, 3)){
+    const a = {}; for(const k in (l.args || {})) a[k] = String(l.args[k]).replace(/\{(\w+)\}/g, (m, x) => x in args ? args[x] : m);
+    const v = await within(LIVE_OK[l.tool](a), 15000); try{ live[l.as] = JSON.parse(v); }catch(e){ live[l.as] = v; }
+  }
+  let o = await runIsolated(t.code, args, { now:+n, tz:-n.getTimezoneOffset(), today:{ jy:part({ year:"numeric" }), jm:part({ month:"numeric" }), jd:part({ day:"numeric" }), gregorian:ymd(n), weekday:n.getDay() }, live });
+  if(o === null) return null;
+  if(typeof o !== "object") o = { text:String(o) };
+  const x = String(o.text || "").trim(); if(!x) throw new Error("empty output");
+  if(/\bNaN\b|\bundefined\b|\[object |\bInfinity\b/.test(x)) throw new Error("bad output: " + x.slice(0, 120));
+  if(x.length > 20000) throw new Error("output too long");
+  const f = o.file && o.file.name && typeof o.file.content === "string" && o.file.content.length < 1e6 ? { name:String(o.file.name).replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(-80), content:o.file.content, mime:/^text\/[\w.+-]+$|^application\/json$|^image\/svg\+xml$/.test(o.file.mime) ? o.file.mime : "text/plain" } : null;
+  return { text:x, file:f };
+}
+/* --- ساختن --- */
+const FORGE_PROMPT = `You turn a solved request into a REUSABLE offline tool, so the same kind of request can later be answered WITHOUT any AI and with NO loss of quality.
+First decide. A tool is right only if a short deterministic program gives an answer as good as yours for every request of this kind: calculations, unit/date/number/calendar conversion, formulas, text transformation, lists or files generated by rules, fixed forms and letters whose wording depends only on a few blanks.
+Reply exactly {"tool":false,"why":"..."} for: explanations, opinions, advice, creative or personalised writing, summaries, translation of free text, news, facts that change (prices, people in office, laws), anything that needs understanding of free text, medicine doses or treatment decisions, small talk, one-off questions.
+Otherwise reply with ONE JSON object, then ONE \`\`\`js code block, nothing else.
+JSON: {"tool":true,"name":"<short Persian name>","desc":"<one Persian sentence: what it covers>",
+"params":{"<ascii>":{"type":"num"|"text"|"choice","choices":{"<canonical ascii>":["<every spelling users say, Persian and English>"]},"default":<optional>}},
+"templates":["<8 to 20 ways a Persian speaker would ask, formal and colloquial, with {param} blanks>"],
+"negatives":["<5 requests that look similar but this tool must NOT answer>"],
+"tests":[{"say":"<full request, different values>","must":["<text or number that must appear in the output, Latin digits>"]}, ... 4 tests incl. an edge case, values you are certain of],
+"live":[{"as":"rate","tool":"convert_currency","args":{"amount":"{n}","from":"usd","to":"irr"}}]}
+Rules:
+- GENERALISE sensibly: "5 kg to pounds" -> all common mass units both ways, not one pair. But stay inside one clear task.
+- Use "choice" (with all spellings) whenever the possible values can be listed; "text" only for free names/subjects. Each template must contain at least two meaningful fixed words, or one plus a num/choice blank. Never two text blanks side by side. No regex in templates. Every template must fill every param without a default.
+- "live" is optional; allowed tools: convert_currency {amount,from,to} -> ctx.live.<as>={rate,result,date,note}, prayer_times {city,date?} -> text. Never hard-code values that change over time.
+- Code: plain JavaScript defining function run(args, ctx). Pure: no network, DOM, imports, eval, timers. ctx = {now, tz, today:{jy,jm,jd,gregorian,weekday(0=Sunday)}, live, fa(n) -> number in Persian digits}. Return a Persian string (light Markdown), or {text, file:{name,mime,content}} when the user wants a file, or null when the values are outside what the tool handles correctly.
+- The output must be as complete, correct and natural as your own answer: same key information, units, steps and cautions.`;
+const JUDGE_PROMPT = `You are a strict reviewer. An offline tool answered requests that an AI assistant would normally answer. For each case check that the tool's answer is CORRECT (recompute numbers yourself), answers exactly what was asked, and is no less useful than the reference (if given). Ignore jokes, tone and wording. Reply with JSON only: {"ok":true} or {"ok":false,"why":"<what is wrong, short, Persian>"}.`;
+const forgeBrains = () => brains.filter(b => b.on && b.base.trim() && b.key.trim() && b.model.trim());
+async function askAny(list, sys, user, tok){
+  let last; for(const b of list){ try{ const m = await askBrain(b, [{ role:"system", content:sys }, { role:"user", content:user }], undefined, tok); if(m.content) return { text:m.content, brain:b.name }; }catch(e){ if(e.cancelled) throw e; last = e; } }
+  throw last || new Error("مغزی در دسترس نیست");
+}
+function firstJSON(t){
+  const i = t.indexOf("{"); if(i < 0) throw new Error("no JSON"); let d = 0, q = false;
+  for(let k = i; k < t.length; k++){ const c = t[k]; if(q){ if(c === "\\") k++; else if(c === '"') q = false; } else if(c === '"') q = true; else if(c === "{") d++; else if(c === "}" && !--d) return { j:JSON.parse(t.slice(i, k + 1)), rest:t.slice(k + 1) }; }
+  throw new Error("JSON is cut off");
+}
+const inOut = (out, m) => { const o = tFold(toLatinDigits(out)).replace(/(\d)[,٬](?=\d{3})/g, "$1").replace(/٫/g, "."), x = tFold(toLatinDigits(String(m))).replace(/(\d)[,٬](?=\d{3})/g, "$1").replace(/٫/g, ".").trim();
+  if(/^-?\d+(\.\d+)?$/.test(x)) return (o.match(/-?\d+(?:\.\d+)?/g) || []).some(n => Math.abs(n - x) <= Math.max(1e-9, Math.abs(x) * 0.002)); return o.includes(x); };
+async function vetTool(raw, q){
+  const { j, rest } = firstJSON(raw); if(!j.tool) return { no:String(j.why || "") };
+  const code = (/```(?:js|javascript)?\s*\n([\s\S]*?)```/.exec(rest) || [])[1]; if(!code || !/\brun\b/.test(code)) throw new Error("missing js code block that defines run(args, ctx)");
+  if(code.length > 14000) throw new Error("code too long"); const w = /\b(fetch|XMLHttpRequest|WebSocket|EventSource|importScripts|import|indexedDB|eval|Function|postMessage|setTimeout|setInterval)\s*\(/.exec(code); if(w) throw new Error("forbidden in code: " + w[1]);
+  const params = {}; for(const k of Object.keys(j.params || {}).slice(0, 8)){ const d = j.params[k]; if(!/^\w{1,24}$/.test(k) || !["num","text","choice"].includes(d && d.type)) throw new Error("bad param " + k); params[k] = { type:d.type }; if(d.type === "choice"){ params[k].choices = {}; for(const c of Object.keys(d.choices || {}).slice(0, 80)) params[k].choices[c] = [].concat(d.choices[c] || []).map(String).slice(0, 30); } if(d.default !== undefined) params[k].default = d.default; }
+  const live = (j.live || []).slice(0, 3); for(const l of live) if(!Object.hasOwn(LIVE_OK, l.tool) || !/^\w{1,24}$/.test(l.as || "")) throw new Error("live tool not allowed: " + l.tool);
+  const t = { id:"t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name:String(j.name || "ابزار").slice(0, 60), desc:String(j.desc || "").slice(0, 200), params, templates:[], neg:(j.negatives || []).map(String).slice(0, 10), live, code, ex:q.slice(0, 200), uses:0 };
+  let err = ""; for(const x of (j.templates || []).slice(0, 30)) try{ compileTpl(x, params); t.templates.push(String(x)); }catch(e){ err = e.message; }
+  if(!t.templates.length) throw new Error("no usable template. " + err);
+  const m = matchTool(t, q); if(!m) throw new Error("no template matches the original request: " + q + (err ? " (" + err + ")" : ""));
+  for(const x of t.neg) if(matchTool(t, x)) throw new Error("a template also matches this negative: " + x);
+  const cases = [], o = await execTool(t, m.args); if(!o) throw new Error("run returned null for the original request"); cases.push([q, o.text]);
+  if((j.tests || []).length < 3) throw new Error("at least 3 tests needed");
+  for(const c of j.tests.slice(0, 6)){
+    const mm = matchTool(t, c.say); if(!mm) throw new Error("no template matches test: " + c.say);
+    const oo = await execTool(t, mm.args); if(!oo) throw new Error("run returned null for test: " + c.say);
+    for(const x of [].concat(c.must || [])) if(!inOut(oo.text + (oo.file ? "\n" + oo.file.content : ""), x)) throw new Error("test «" + c.say + "» must contain " + x + " but output was: " + oo.text.slice(0, 300));
+    cases.push([c.say, oo.text]);
+  }
+  return { t, cases };
+}
+const NO_FORGE = /(?:^|\s)(?:چرا|توضیح|یعنی|معنی|نظرت|پیشنهاد|بهترین|قبلی|همون|همین|اینو|این|اون|ادامه|بیشتر|خلاصه|why|explain|summari[sz]e|opinion)(?:\s|$)|چیست|کیست|(?:دوز|dose|mg\/kg)/i;
+const sigOf = q => qTokens(q.replace(/[0-9۰-۹]+/g, " 0 ")).sort().join(" ").slice(0, 200);
+let usedTools = [], aliasCand = null, forging = false;
+function forgeWorth(q, a, sources){
+  if(!forgeOn() || nightMode || builderOn || q.length > 400 || a.length > 6000 || (sources && sources.length)) return false;
+  if(usedTools.some(x => !["math","run_python","convert_currency","prayer_times"].includes(x))) return false;
+  if(NO_FORGE.test(normFa(q)) || qTokens(q).length < 2 || (nb.seen || []).some(x => x.no && x.id === sigOf(q))) return false;
+  const d = store.get("forgeDay", {}); return d.d !== ymd(new Date()) || d.n < 15;
+}
+/* کارهای یک‌باره خرج ساختن نداشته باشند: بار اول فقط یادداشت می‌شود، بار دوم که کاری شبیهش آمد ابزار ساخته می‌شود.
+   nb.seen: [{id:نشانهٔ جمله بدون عدد, q, no?:ابزارشدنی نیست, updated}] — مثل بقیهٔ nb رمزدار */
+function noteSeen(q, no){
+  const id = sigOf(q), L = (nb.seen || []).filter(x => x.id !== id); L.push(Object.assign({ id, q:q.slice(0, 200), updated:Date.now() }, no ? { no:true } : {}));
+  nb.seen = L.sort((a, b) => a.updated - b.updated).slice(-300); secureSet("night", nb);
+}
+function seenLike(q){
+  const w = new Set(sigOf(q).split(" ")); let best = null, sc = 0;
+  for(const x of nb.seen || []){ if(x.no) continue; const k = x.id.split(" "), hit = k.filter(z => w.has(z)).length, j = hit / (w.size + k.length - hit); if(hit >= 2 && j >= 0.5 && j >= sc){ best = x; sc = j; } }
+  return best;
+}
+async function forge(q, a, brain, el, force, before){
+  if(forging) return "busy"; forging = true;
+  const tag = document.createElement("div"); tag.className = "hint"; tag.style.marginTop = "6px"; tag.textContent = "🧰 دارم می‌بینم می‌شود برایش ابزار ساخت…"; if(el) el.append(tag);
+  try{
+    const d = store.get("forgeDay", {}), today = ymd(new Date()); store.set("forgeDay", { d:today, n:d.d === today ? d.n + 1 : 1 });
+    const all = forgeBrains(), maker = all.filter(b => b.name === brain).concat(all.filter(b => b.name !== brain)), judge = maker.slice(1).concat(maker.slice(0, 1));
+    const ask = "REQUEST:\n" + q + "\n\nYOUR ANSWER WAS:\n" + a.slice(0, 5000) + (before && before !== q ? "\n\nAN EARLIER, SIMILAR REQUEST FROM THE SAME USER (cover it too if it is the same task):\n" + before : ""); let note = "", got = null;
+    for(let i = 0; i < 3 && !got; i++){
+      const m = await askAny(maker, FORGE_PROMPT, ask + note, 4000); let v;
+      try{ v = await vetTool(m.text, q); }catch(e){ note = "\n\nYour previous attempt was rejected: " + e.message + "\nPrevious attempt:\n" + m.text.slice(0, 9000) + "\nReturn a complete corrected tool."; continue; }
+      if("no" in v){ noteSeen(q, true); tag.textContent = force ? "🧰 این کار ابزارشدنی نیست" + (v.no ? ": " + v.no : ".") : ""; return "no"; }
+      const jr = await askAny(judge, JUDGE_PROMPT, v.cases.map((c, k) => "CASE " + (k + 1) + "\nREQUEST: " + c[0] + (k ? "" : "\nREFERENCE ANSWER: " + a.slice(0, 3000)) + "\nTOOL ANSWER: " + c[1].slice(0, 2500)).join("\n\n"), 1500);
+      let ok = {}; try{ ok = firstJSON(jr.text).j; }catch(e){}
+      if(ok.ok === true) got = v.t; else note = "\n\nA reviewer rejected your previous attempt: " + String(ok.why || "unclear").slice(0, 500) + "\nPrevious attempt:\n" + m.text.slice(0, 9000) + "\nReturn a complete corrected tool.";
+    }
+    if(!got){ tag.textContent = force ? "🧰 ابزاری که ساختم از آزمون رد شد؛ نگهش نداشتم." : ""; return "fail"; }
+    got.made = got.updated = Date.now(); nb.tools = (nb.tools || []).concat(got);
+    const L = toolsLive(); if(L.length > 150){ const x = L.slice(0, -1).sort((p, q) => (p.uses || 0) - (q.uses || 0) || p.made - q.made)[0]; x.deleted = true; x.code = ""; x.updated = Date.now(); }
+    saveNight(); tag.textContent = "🧰 ابزار «" + got.name + "» را ساختم و آزمودم؛ دفعهٔ بعد این کار را بدون مغز انجام می‌دهم."; return "ok";
+  }catch(e){ tag.textContent = force ? "🧰 نشد: " + e.message : ""; return "fail"; }
+  finally{ forging = false; if(!tag.textContent) tag.remove(); }
+}
+/* --- استفاده --- */
+function killTool(id){ const t = (nb.tools || []).find(x => x.id === id); if(!t || t.deleted) return; t.deleted = true; t.code = ""; t.updated = Date.now(); saveNight(); }
+function toolSaves(){ return toolsLive().reduce((n, t) => n + (t.uses || 0), 0); }
+async function answerByTool(text){
+  if(!forgeOn() || skipLearned || attachment || builderOn) return false;
+  const h = findTool(text); if(!h) return false;
+  let o; try{ o = await execTool(h.t, h.args); }catch(e){ h.t.fails = (h.t.fails || 0) + 1; if(h.t.fails >= 3){ h.t.off = true; h.t.updated = Date.now(); saveNight(); } console.warn("tool", h.t.name, e); return false; }
+  if(!o) return false;
+  h.t.uses = (h.t.uses || 0) + 1; h.t.fails = 0; h.t.last = Date.now(); secureSet("night", nb); renderTools();
+  addMsg("bot", o.text, "🧰 ابزار «" + h.t.name + "»، بدون مغز"); const el = log.lastElementChild;
+  lastAnswer = { q:text, a:o.text, brain:"", el, tool:h.t.id };
+  const bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"; const mk = (l, f) => { const b = document.createElement("button"); b.className = "icon-btn small"; b.textContent = l; b.onclick = f; bar.append(b); };
+  if(o.file) mk("⬇ " + o.file.name, () => saveFile(o.file.name, o.file.content, o.file.mime));
+  const again = () => { skipLearned = true; handle(text).finally(() => { skipLearned = false; }); };
+  mk("🔄 از مغز بپرس", () => { bar.remove(); again(); }); mk("👎 اشتباه بود", () => { killTool(h.t.id); bar.innerHTML = "<span class='hint'>ابزار حذف شد؛ از مغز می‌پرسم.</span>"; again(); });
+  el.append(bar); history.push({ role:"user", content:text }, { role:"assistant", content:o.text });
+  speak(o.text, isPersian(o.text)); setStatus("آماده‌ام.");
+  if(store.get("forgeAudit", true) && (h.t.uses === 1 || h.t.uses % 25 === 0)) auditTool(h.t, text, o.text, el);
+  return true;
+}
+/* بازرسی در استفادهٔ اول و هر ۲۵ بار: یک سؤال کوتاه از مغز که جواب درست بود یا نه */
+async function auditTool(t, q, a, el){
+  try{
+    const m = await askAny(forgeBrains(), JUDGE_PROMPT, "CASE 1\nREQUEST: " + q + "\nTOOL ANSWER: " + a.slice(0, 3000), 1500), j = firstJSON(m.text).j;
+    if(j.ok !== false) return;
+    t.off = true; t.updated = Date.now(); saveNight();
+    addMsg("bot", "⚠️ بازرسی می‌گوید جواب ابزار «" + t.name + "» احتمالاً درست نبود" + (j.why ? ": " + j.why : "") + "\nخاموشش کردم؛ همان سؤال را دوباره بپرس تا مغز جواب بدهد.", "بازرسی");
+  }catch(e){}
+}
+/* جملهٔ تازه، همان کار: مغز ابزار را صدا می‌زند و اکس قالب جمله را یاد می‌گیرد */
+function toolHints(q){ const w = new Set(qTokens(q)); return toolsLive().filter(t => !t.off).map(t => [t, new Set(qTokens(t.name + " " + t.desc + " " + t.ex + " " + t.templates.join(" "))) ]).map(([t, k]) => [t, [...w].filter(x => k.has(x)).length]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]); }
+async function useMyTool(a){
+  const t = toolsLive().find(x => x.id === a.id && !x.off); if(!t) return "No such tool.";
+  let g = a.args; if(typeof g === "string") g = JSON.parse(g); const v = {};
+  for(const k in t.params){ const d = t.params[k]; let x = (g || {})[k]; if(x === undefined) x = d.default; if(x === undefined) return "Missing " + k; if(d.type === "num"){ x = typeof x === "number" ? x : numOf(x); if(!Number.isFinite(x)) return "Bad number " + k; } else if(d.type === "choice" && !Object.hasOwn(d.choices, x)) return k + " must be one of: " + Object.keys(d.choices).join(", "); v[k] = x; }
+  const o = await execTool(t, v); if(!o) return "The tool can't handle these values; answer yourself."; aliasCand = { t, v, out:o.text }; return o.text;
+}
+function learnAlias(q, ans){
+  const c = aliasCand; aliasCand = null; if(!c || usedTools.length !== 1 || c.t.templates.length >= 45) return false;
+  const nums = toLatinDigits(c.out).match(/\d+(?:\.\d+)?/g) || []; if(nums.length && !nums.some(n => inOut(ans, n))) return false;
+  let b = tBase(q); if(b.length > 300) return false;
+  for(const k in c.t.params){ const d = c.t.params[k], f = tFold(b); let at = -1, len = 0;
+    if(d.type === "num"){ const re = new RegExp("(?<=^|\\s)(?:" + numAlt() + ")(?=\\s|$)", "g"); let m; while((m = re.exec(f))) if(numOf(m[0]) === c.v[k]){ at = m.index; len = m[0].length; break; } }
+    else for(const s of d.type === "choice" ? choiceList(d).filter(x => x[1] === c.v[k]).map(x => x[0]) : [tFold(tBase(c.v[k]))]){ const i = (" " + f + " ").indexOf(" " + s + " "); if(s && i >= 0){ at = i; len = s.length; break; } }
+    if(at < 0){ if(d.default !== undefined && d.default === c.v[k]) continue; return false; } b = b.slice(0, at) + "{" + k + "}" + b.slice(at + len); }
+  try{ compileTpl(b, c.t.params); }catch(e){ return false; }
+  const probe = Object.assign({}, c.t, { templates:[b] }), m = matchTool(probe, q); if(!m || JSON.stringify(m.args, Object.keys(m.args).sort()) !== JSON.stringify(c.v, Object.keys(m.args).sort()) || c.t.neg.some(x => matchTool(probe, x))) return false;
+  c.t.templates.push(b); c.t.updated = Date.now(); saveNight(); return true;
+}
+function afterBrain(q, ans, brain, sources, el){
+  if(usedTools.includes("my_tool")){ if(learnAlias(q, ans)){ const h = document.createElement("div"); h.className = "hint"; h.textContent = "🧰 این جمله را هم یاد گرفتم؛ دفعهٔ بعد بدون مغز."; el.append(h); } return; }
+  if(!forgeWorth(q, ans, sources) || !forgeBrains().length) return;
+  const b = seenLike(q); noteSeen(q); if(b) setTimeout(() => forge(q, ans, brain, el, false, b.q), 1200);
+}
+function toolsReflex(t){
+  if(/^(?:(?:لیست|فهرست)\s*)?ابزار\s*(?:های|ها|هات|‌هات|‌ها|‌های)\s*(?:خودت|ت|تو|اکس)?\s*(?:رو|را)?\s*(?:نشون\s*بده|چیه|چیا\s*هستن|بگو)?$/.test(t)){ setTimeout(() => { $("gear").click(); const q = $("setSearch"); q.value = "ابزارهایی که اکس"; q.dispatchEvent(new Event("input")); }, 30); return "🧰 " + faNum(toolsLive().length) + " ابزار ساخته‌ام و " + faNum(toolSaves()) + " بار به‌جای مغز جواب داده‌ام."; }
+  if(lastAnswer && /^(?:(?:برای|واسه)\s*(?:این|اون)(?:\s*کار)?\s*(?:یه\s*|یک\s*)?ابزار\s*بساز|ابزارش\s*(?:رو|را)?\s*بساز|ازش\s*(?:یه\s*|یک\s*)?ابزار\s*بساز)$/.test(t)){
+    if(lastAnswer.tool) return "برای این کار همین حالا هم ابزار دارم. 🧰"; if(!forgeBrains().length) return "برای ساختن ابزار یک مغز لازم دارم."; const L = lastAnswer; setTimeout(() => forge(L.q, L.a, L.brain, log.lastElementChild, true), 60); return "🧰 باشه، امتحان می‌کنم.";
+  }
+  return null;
+}
+function renderTools(){
+  const box = $("fgList"); if(!box) return; $("fgOn").checked = forgeOn(); $("fgAudit").checked = store.get("forgeAudit", true); const L = toolsLive();
+  $("fgInfo").textContent = L.length ? faNum(L.length) + " ابزار؛ " + faNum(toolSaves()) + " جواب بدون مغز." : "هنوز ابزاری نساخته‌ام. یک کار تکرارشدنی را دو بار بخواه؛ مثلاً «۵ کیلو چند پونده؟»";
+  box.innerHTML = ""; L.slice().sort((a, b) => (b.uses || 0) - (a.uses || 0)).forEach(t => {
+    const d = document.createElement("div"); d.className = "row"; d.style.cssText = "flex-wrap:nowrap;margin:8px 0";
+    d.innerHTML = "<div style='flex:1;min-width:0'><b>" + (t.off ? "⏸ " : "") + escapeHtml(t.name) + "</b><div class='hint' style='margin:0'>" + escapeHtml(t.desc) + "<br>مثلاً: «" + escapeHtml(t.ex) + "» — " + faNum(t.uses || 0) + " بار</div></div>";
+    const mk = (l, ti, f) => { const b = document.createElement("button"); b.className = "icon-btn small"; b.textContent = l; b.title = ti; b.setAttribute("aria-label", ti); b.onclick = f; d.append(b); };
+    mk(t.off ? "▶" : "⏸", t.off ? "روشن" : "خاموش", () => { t.off = !t.off; t.fails = 0; t.updated = Date.now(); saveNight(); }); mk("🗑", "حذف", () => killTool(t.id)); box.append(d);
+  });
+}
+$("fgOn").onchange = e => { store.set("forgeOn", e.target.checked); renderTools(); }; $("fgAudit").onchange = e => store.set("forgeAudit", e.target.checked);
+
 /* --- 👍 / 👎 --- */
 let lastAnswer = null;   // { q, a, brain, el }
 function addFeedback(el, q, a, brain){
@@ -4021,6 +4292,7 @@ function addFeedback(el, q, a, brain){
   el.append(bar);
 }
 function approve(q, a, brain){
+  if(lastAnswer && lastAnswer.tool && lastAnswer.a === a) return;   // خود ابزار نگه داشته شده
   const nq = normFa(q).trim();
   const old = nb.learned.find(x => !x.deleted && normFa(x.q).trim() === nq);
   if(old){ old.a = a; old.brain = brain; old.updated = Date.now(); }
@@ -4028,7 +4300,7 @@ function approve(q, a, brain){
   while(lrLive().length > 2000){ const x = lrLive()[0]; x.deleted = true; x.updated = Date.now(); }
   searchLr = null; saveNight();
 }
-function disapprove(q, a){ for(const x of nb.learned){ if(!x.deleted && normFa(x.q) === normFa(q) && x.a === a){ x.deleted = true; x.updated = Date.now(); } } searchLr = null; saveNight(); }
+function disapprove(q, a){ if(lastAnswer && lastAnswer.tool && lastAnswer.a === a) killTool(lastAnswer.tool); for(const x of nb.learned){ if(!x.deleted && normFa(x.q) === normFa(q) && x.a === a){ x.deleted = true; x.updated = Date.now(); } } searchLr = null; saveNight(); }
 async function retryOtherBrain(q, brainName){
   const saved = brains.slice();
   const i = brains.findIndex(b => b.name === brainName);
@@ -4129,6 +4401,7 @@ function nightReport(markSeen){
   return txt;
 }
 function renderNight(){
+  renderTools();
   if(!$("lrInfo")) return;
   $("lrReuse").checked = store.get("lrReuse", true); $("ngAny").checked = store.get("ngAny", false); renderCloud();
   const w = qLive().filter(x => x.status === "wait" || x.status === "run").length;
@@ -6742,7 +7015,7 @@ const tgStatus = () => !tgInfo ? "➖ ورکر هنوز چیزی از تلگرا
 $("tgCheck").onclick = async () => { $("tgOut").textContent = "در حال بررسی…"; try{ await syncAgenda(); $("tgOut").textContent = tgStatus(); }catch(e){ $("tgOut").textContent = "❌ " + e.message; } };
 
 /* ======================= دفتر خطا + بررسی کامل ======================= */
-const AX_VERSION = "2026.12.23-6";
+const AX_VERSION = "2026.12.24-2";
 const errRing = store.get("errRing", []);
 // کلیدها و توکن‌های خود اکس، حتی اگر داخل متن یک خطا باشند
 function scrub(x){ let t = redactSecrets(String(x || "")); for(const k of [sync.token, bridge.token, phone && phone.token, speech && speech.key, deep && deep.key, nb.cloud && nb.cloud.key, tgCfg().pair, ...brains.map(b => b.key)]) if(k && String(k).trim().length > 3) t = t.split(String(k).trim()).join("•••"); return t; }
